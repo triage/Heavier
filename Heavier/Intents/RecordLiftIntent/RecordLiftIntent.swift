@@ -67,7 +67,7 @@ struct RecordLiftIntent: AppIntent {
         else {
             return nil
         }
-        return String(localized: "Confirm \(name) \(sets) sets of \(reps) at \(weightFormatted) \(units).")
+        return String(localized: "Confirm \(name) \(Lift.setsDescription(sets)) of \(reps) at \(weightFormatted) \(units).")
     }
     
     @MainActor
@@ -154,13 +154,8 @@ struct RecordLiftIntent: AppIntent {
         lift.exercise = exercise
         try context.save() // Save changes on the background context
         
-        let previousDate = exercise.liftsOnPreviousDay()
-        let liftsToday = exercise.liftsToday()
-        
         if let entity = LiftEntity(
             lift: lift,
-            dailyVolume: liftsToday?.volume,
-            previousDate: previousDate,
             context: .record
         ) {
             return .result(value: entity, dialog: IntentDialog(entity.displayRepresentation.title))
