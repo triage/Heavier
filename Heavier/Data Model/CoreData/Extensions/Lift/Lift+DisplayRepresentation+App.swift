@@ -47,7 +47,7 @@ extension Lift {
             volumeMessage = String(localized: ", for a total daily volume of \(dailyVolumeFormatted) \(units)")
         }
         
-        var message = String(localized: "Recorded \(name))\(volumeMessage).")
+        var message = String(localized: "Recorded \(name)\(volumeMessage).")
         if let previousDate = previousDate,
            let dateFormatted = previousDate.date.localizedMonthDayRepresentation {
             let previousDateVolume = Lift.localize(weight: previousDate.lifts.volume)
