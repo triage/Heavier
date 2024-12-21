@@ -11,10 +11,13 @@ import CoreData
 import Introspect
 import UIKit
 import Combine
+import AlertToast
+import ConfettiSwiftUI
 
 struct ExerciseView: View {
     let exercise: Exercise
     
+    @State private var confettiCounter: Int = 10
     @State private var liftViewPresented = false
     @State private var calendarButtonIsVisible = false
     @State private var calendarIsFloating = false
@@ -22,6 +25,8 @@ struct ExerciseView: View {
     @State private var dateSelected: Date?
     
     @StateObject private var lifts: LiftsObservable
+    @State var toastMessage: Lift.Toast?
+    @State var showToast = false
     
     // swiftlint:disable:next weak_delegate
     @StateObject private var scrollViewDelegate = UIScrollViewDelegateObservable()
@@ -124,6 +129,18 @@ struct ExerciseView: View {
     
     @Environment(\.managedObjectContext) var context
     
+    enum Confetti {
+        static let radius = 400.0
+        static let duration = 2.0
+    }
+    
+    func startConfetti() {
+        confettiCounter = 300
+        withAnimation(.easeOut(duration: Confetti.duration)) {
+            confettiCounter = 0
+        }
+    }
+    
     var body: some View {
         return ScrollView {
             ZStack(alignment: .topLeading) {
@@ -189,7 +206,42 @@ struct ExerciseView: View {
         .onChange(of: scrollViewDelegate.offset) { _, newValue in
             onScroll(value: newValue)
         }
-        .overlay(
+        .onReceive(lifts) { updateType in
+            switch updateType {
+            case .inserted(let lift, let didMeetGoal):
+                toastMessage = lift.toast(reason: .inserted)
+                if didMeetGoal {
+                    startConfetti()
+                }
+            case .updated(let lift):
+                toastMessage = lift.toast(reason: .updated)
+            }
+        }.onChange(of: toastMessage) { _, newLift in
+            showToast = toastMessage != nil
+        }
+        .confettiCannon(
+            counter: $confettiCounter,
+            num: 50,
+            rainHeight: 600,
+            openingAngle: .degrees(0),
+            closingAngle: .degrees(180),
+            radius: Confetti.radius
+        )
+        .toast(
+            isPresenting: $showToast,
+            duration: 4,
+            tapToDismiss: true,
+            alert: {
+                AlertToast(
+                    displayMode: .hud,
+                    type: .regular,
+                    title: toastMessage?.title ?? "",
+                    subTitle: toastMessage?.subtitle ?? ""
+                )
+            },
+            onTap: {},
+            completion: { toastMessage = nil }
+        ).overlay(
             CalendarButton {
                 calendarButtonIsVisible.toggle()
                 onTapCalendarButton()

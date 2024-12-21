@@ -35,4 +35,8 @@ extension Array where Element == Lift {
     var isBodyweight: Bool {
         return volume == 0
     }
+    
+    var maximumWeightLift: Lift? {
+        return self.max { $0.weight < $1.weight }
+    }
 }

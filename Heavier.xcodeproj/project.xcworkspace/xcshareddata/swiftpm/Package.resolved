@@ -1,5 +1,5 @@
 {
-  "originHash" : "36162626edf93a62504736b1d853eed9f5575874f2b2cd8890bd7e6b3a2cd3b7",
+  "originHash" : "1bd0af6df53a348262d2ea1a262d0c7f546984107f301100b8b6177318207780",
   "pins" : [
     {
       "identity" : "abseil-cpp-swiftpm",
@@ -11,12 +11,30 @@
       }
     },
     {
+      "identity" : "alerttoast",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/elai950/AlertToast",
+      "state" : {
+        "revision" : "b39252eacd159904afd7d718bba0afabb87f2f2f",
+        "version" : "1.3.9"
+      }
+    },
+    {
       "identity" : "boringssl-swiftpm",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/firebase/boringssl-SwiftPM.git",
       "state" : {
         "revision" : "734a8247442fde37df4364c21f6a0085b6a36728",
         "version" : "0.7.2"
+      }
+    },
+    {
+      "identity" : "confettiswiftui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/simibac/ConfettiSwiftUI",
+      "state" : {
+        "revision" : "f45961f97bbae6fff6e2e64546fea0189425ad92",
+        "version" : "1.1.0"
       }
     },
     {
