@@ -67,7 +67,7 @@ struct RecordLiftIntent: AppIntent {
         else {
             return nil
         }
-        return String(localized: "Confirm \(name) \(sets) sets of \(reps) at \(weightFormatted) \(units).")
+        return String(localized: "Confirm \(name) \(Lift.setsDescription(sets)) of \(reps) at \(weightFormatted) \(units).")
     }
     
     @MainActor

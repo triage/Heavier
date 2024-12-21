@@ -44,7 +44,7 @@ struct LiftEntity {
                    let entryDate = entryDate
                 {
                     let dateFormatted = DateFormatter.Heaver.monthNameFormatter.string(from: entryDate)
-                    let message = String(localized: "Your most recent lift of \(String(message.characters)) was on \(dateFormatted). You did \(sets) sets of \(reps) with \(weightFormatted) \(units).")
+                    let message = String(localized: "Your most recent lift of \(String(message.characters)) was on \(dateFormatted). You did \(Lift.setsDescription(Int(sets))) \(reps) with \(weightFormatted) \(units).")
                     return DisplayRepresentation(title: LocalizedStringResource(stringLiteral: message))
                 }
             }

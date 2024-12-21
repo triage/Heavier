@@ -29,9 +29,12 @@ extension Lift {
     }
     
     func toast(reason: ToastReason) -> Toast? {
-        guard let name = exercise?.name else { return nil }
-        let weight = weightLocalized(units: Settings.shared.units)
-        let weightDescription = weight != nil ? "@\(weight!) \(Settings.shared.units.label)" : ""
+        guard
+            let name = exercise?.name,
+            let weight = weightLocalized(units: Settings.shared.units) else {
+            return nil
+        }
+        let weightDescription = "@\(weight) \(Settings.shared.units.label)"
         return Toast(
             title: String(localized: "\(reason.actionDescription) \(name)"),
             subtitle: String(localized: "\(sets)x\(reps) \(weightDescription)")

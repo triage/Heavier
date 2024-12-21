@@ -24,6 +24,16 @@
         }
       }
     },
+    ", and your biggest lift was %@ of %d at %@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : ", and your biggest lift was %1$@ of %2$d at %3$@ %4$@"
+          }
+        }
+      }
+    },
     ", for a total daily volume of %@ %@" : {
       "localizations" : {
         "en" : {
@@ -67,6 +77,28 @@
         }
       }
     },
+    "%lld sets" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld set"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "new",
+                  "value" : "%lld sets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "${message} ${sets} sets of ${reps} reps at ${weight}" : {
 
     },
@@ -85,12 +117,12 @@
     "Body under construction. Mind on a mission" : {
 
     },
-    "Confirm %@ %lld sets of %lld at %@ %@." : {
+    "Confirm %@ %@ of %lld at %@ %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Confirm %1$@ %2$lld sets of %3$lld at %4$@ %5$@."
+            "value" : "Confirm %1$@ %2$@ of %3$lld at %4$@ %5$@."
           }
         }
       }
@@ -179,12 +211,12 @@
     "Notes" : {
       "comment" : "Notes"
     },
-    "On %@, you lifted %@ %@." : {
+    "On %@, you lifted %@ %@%@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "On %1$@, you lifted %2$@ %3$@."
+            "value" : "On %1$@, you lifted %2$@ %3$@%4$@."
           }
         }
       }
@@ -268,12 +300,12 @@
     "You did it!" : {
 
     },
-    "Your most recent lift of %@ was on %@. You did %d sets of %d with %@ %@." : {
+    "Your most recent lift of %@ was on %@. You did %@ %d with %@ %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Your most recent lift of %1$@ was on %2$@. You did %3$d sets of %4$d with %5$@ %6$@."
+            "value" : "Your most recent lift of %1$@ was on %2$@. You did %3$@ %4$d with %5$@ %6$@."
           }
         }
       }

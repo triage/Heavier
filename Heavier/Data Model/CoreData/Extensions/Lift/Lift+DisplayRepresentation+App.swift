@@ -9,6 +9,15 @@ import Foundation
 
 extension Lift {
     
+    static func setsDescription(_ sets: Int) -> String {
+        return String(localized: "\(sets) sets")
+    }
+    
+    private func shouldAddMaximumMessage(lifts: [Lift]) -> Bool {
+        // only return the extended message on the first lift of the day
+        return lifts.count == 1
+    }
+    
     var displayRepresentation: String? {
         
         guard let exercise = exercise, let name = exercise.name else {
@@ -25,9 +34,9 @@ extension Lift {
         
         let liftsToday = exercise.liftsToday()
         let dailyVolume = liftsToday?.volume
-        var previousDate: LiftsOnDateSummary? = nil
+        var previousDate: (date: Date, lifts: [Lift])? = nil
         if let liftsOnPreviousDay = exercise.liftsOnPreviousDay() {
-            previousDate = LiftsOnDateSummary(date: liftsOnPreviousDay.0, volume: liftsOnPreviousDay.1.volume)
+            previousDate = liftsOnPreviousDay
         }
         
         let units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
@@ -41,12 +50,18 @@ extension Lift {
         var message = String(localized: "Recorded \(name))\(volumeMessage).")
         if let previousDate = previousDate,
            let dateFormatted = previousDate.date.localizedMonthDayRepresentation {
-            let previousDateVolume = Lift.localize(weight: previousDate.volume)
+            let previousDateVolume = Lift.localize(weight: previousDate.lifts.volume)
             if let dailyVolume = dailyVolume {
-                let remaining = previousDate.volume - dailyVolume
+                let remaining = previousDate.lifts.volume - dailyVolume
                 if remaining > 0 {
                     if let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: previousDateVolume as NSNumber) {
-                        let previousMessage = String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units).")
+                        var maximumLiftMessage = ""
+                        if shouldAddMaximumMessage(lifts: liftsToday ?? []),
+                           let maximumLift = previousDate.lifts.maximumWeightLift,
+                           let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: maximumLift.weight) as NSNumber) {
+                            maximumLiftMessage = String(localized: ", and your biggest lift was \(Lift.setsDescription(Int(maximumLift.sets))) of \(maximumLift.reps) at \(weightFormatted) \(units)")
+                        }
+                        let previousMessage = String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units)\(maximumLiftMessage).")
                         message.append("\n\(previousMessage)")
                         if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
                             message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
