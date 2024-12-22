@@ -15,7 +15,7 @@ struct ListView: View {
     
     @StateObject var observer = ListViewObservable()
     
-    @ObservedObject var settings = Settings.shared
+    var settings = Settings.shared
     @Environment(\.managedObjectContext) var context
     
     static let timestampFormatter: DateFormatter = {
@@ -122,8 +122,8 @@ struct ExerciseCell: View {
     @Binding var exerciseSelected: Exercise?
     @Binding var isPresenting: Bool
     
-    @ObservedObject var exercise: Exercise
-    @ObservedObject var settings = Settings.shared
+    var exercise: Exercise
+    var settings = Settings.shared
     
     @Environment(\.managedObjectContext) var context
     

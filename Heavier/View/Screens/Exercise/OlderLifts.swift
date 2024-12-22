@@ -63,7 +63,7 @@ struct OlderLifts: View {
     
     @Environment(\.managedObjectContext) var context
     
-    @StateObject private var lifts: LiftsObservable
+    @State private var lifts: LiftsObservable
     @StateObject private var olderLiftDateSelected = DateObservable()
     
     @State var selectedSectionId: String?

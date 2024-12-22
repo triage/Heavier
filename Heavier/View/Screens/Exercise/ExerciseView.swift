@@ -24,7 +24,7 @@ struct ExerciseView: View {
     @State private var calendaryUnderlayOpacity: Double = 0.0
     @State private var dateSelected: Date?
     
-    @StateObject private var lifts: LiftsObservable
+    @State private var lifts: LiftsObservable
     @State var toastMessage: Lift.Toast?
     @State var showToast = false
     

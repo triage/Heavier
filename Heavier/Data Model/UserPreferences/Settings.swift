@@ -8,7 +8,7 @@
 import Foundation
 import Combine
 
-final class Settings: ObservableObject {
+@Observable final class Settings {
     
     static let shared = Settings()
     
@@ -80,7 +80,7 @@ final class Settings: ObservableObject {
         }
     }
     
-    @Published var units: Units = Units.imperial {
+    var units: Units = Units.imperial {
         didSet {
             UserDefaults.standard.set(units.rawValue as NSNumber, forKey: Settings.Keys.units)
         }

@@ -16,8 +16,8 @@ struct RootCalendarView: View {
         @Published var dateComponents: DateComponents?
     }
     
-    @StateObject var lifts: LiftsObservable
-    @StateObject private var daySelected = DateComponentsObservable()
+    @State var lifts: LiftsObservable
+    @State private var daySelected = DateComponentsObservable()
     @State var isPresented = false
     
     private let managedObjectContext: NSManagedObjectContext

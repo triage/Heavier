@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 
 struct SettingsView: View {
-    @ObservedObject var settings = Settings.shared
+    @Bindable var settings = Settings.shared
     
     var body: some View {
         NavigationView {

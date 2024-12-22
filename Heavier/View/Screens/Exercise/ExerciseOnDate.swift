@@ -17,7 +17,7 @@ struct ExerciseOnDate: View {
     let exercise: Exercise
     let date: Date
     
-    @StateObject private var lifts: LiftsObservable
+    @State private var lifts: LiftsObservable
     @State var presented = false
     @StateObject var sheetManager = SheetManager()
     

@@ -11,7 +11,7 @@ import CoreData
 
 struct LiftsOnDateView: View {
     
-    @StateObject var lifts: LiftsObservable
+    @State var lifts: LiftsObservable
     private let daySelected: DateComponents
     
     init?(daySelected: DateComponents?, context: NSManagedObjectContext) {
