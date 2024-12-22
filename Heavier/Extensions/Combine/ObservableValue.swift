@@ -6,7 +6,6 @@
 //
 
 import Foundation
-import Combine
 
 @Observable class ObservableValue<Type: Any> {
     var value: Type

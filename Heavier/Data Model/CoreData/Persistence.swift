@@ -98,11 +98,11 @@ struct PersistenceController {
             // already have old-style default content
             if UserDefaults.featureRelevance == false {
                 // upgrade
-                guard let exercises: [ExerciseJSONObject]
-                        = JSONSerialization.load(fileName: "exercises-default") else {
-                    return false
-                }
                 let _ = await PersistenceController.shared.container.performBackgroundTask { (context) in
+                    guard let exercises: [ExerciseJSONObject]
+                            = JSONSerialization.load(fileName: "exercises-default") else {
+                        return false
+                    }
                     exercises.forEach { json in
                         let fetchRequest: NSFetchRequest<Exercise> = Exercise.fetchRequest()
                         fetchRequest.predicate = NSPredicate(format: "name =[c] %@", json.name)
