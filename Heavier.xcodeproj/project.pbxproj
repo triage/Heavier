@@ -42,6 +42,8 @@
 		074C52992CFF40720078D4FE /* NumberFormatter+Heavier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074C52972CFF40720078D4FE /* NumberFormatter+Heavier.swift */; };
 		074C529B2CFF41A90078D4FE /* DateFormatter+Heavier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074C529A2CFF41A90078D4FE /* DateFormatter+Heavier.swift */; };
 		074C529C2CFF41A90078D4FE /* DateFormatter+Heavier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 074C529A2CFF41A90078D4FE /* DateFormatter+Heavier.swift */; };
+		0753DCAE2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCAD2D17BCA800507CDC /* UserDefaults+Heavier.swift */; };
+		0753DCAF2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCAD2D17BCA800507CDC /* UserDefaults+Heavier.swift */; };
 		075905982CF3CF3900536BAF /* Exercise+ExactMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */; };
 		0759BE7C2CFB3FBE002F1618 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 0759BE7B2CFB3FBE002F1618 /* FirebaseFunctions */; };
 		077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */; };
@@ -303,6 +305,7 @@
 		074A50712D1522E20094A8E8 /* Lift+ToastRepresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+ToastRepresentation.swift"; sourceTree = "<group>"; };
 		074C52972CFF40720078D4FE /* NumberFormatter+Heavier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NumberFormatter+Heavier.swift"; sourceTree = "<group>"; };
 		074C529A2CFF41A90078D4FE /* DateFormatter+Heavier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DateFormatter+Heavier.swift"; sourceTree = "<group>"; };
+		0753DCAD2D17BCA800507CDC /* UserDefaults+Heavier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UserDefaults+Heavier.swift"; sourceTree = "<group>"; };
 		075905842CF22F8B00536BAF /* Intents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Intents.framework; path = System/Library/Frameworks/Intents.framework; sourceTree = SDKROOT; };
 		075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+ExactMatch.swift"; sourceTree = "<group>"; };
 		075905992CF3D7D500536BAF /* ExerciseSearchIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSearchIntent.swift; sourceTree = "<group>"; };
@@ -475,6 +478,7 @@
 				074C52972CFF40720078D4FE /* NumberFormatter+Heavier.swift */,
 				074C529A2CFF41A90078D4FE /* DateFormatter+Heavier.swift */,
 				07E822C42D01FAC5001E6953 /* Date+MonthDayRepresentation.swift */,
+				0753DCAD2D17BCA800507CDC /* UserDefaults+Heavier.swift */,
 			);
 			path = Foundation;
 			sourceTree = "<group>";
@@ -1275,6 +1279,7 @@
 				07E822C62D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */,
 				073662762D0FB787006FF9A7 /* Analytics.swift in Sources */,
 				07F4828B26923FD500BEECAD /* Lift+Identifiable.swift in Sources */,
+				0753DCAF2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */,
 				07DA92EF25850A5A00FB95BB /* Measurement.swift in Sources */,
 				0781F29D254E415000B9AE63 /* LiftPicker.swift in Sources */,
 				79F72E5D25AB5A9700C38F2E /* OlderLifts.swift in Sources */,
@@ -1429,6 +1434,7 @@
 				79B688AA259A89CD00845127 /* GroupedLiftsOnDay.swift in Sources */,
 				3A217D2528B1590400E4EA29 /* Binding+MapToBool.swift in Sources */,
 				79B688AB259A89CD00845127 /* NavigationLazyView.swift in Sources */,
+				0753DCAE2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */,
 				07D22D5328B9A39D003B9A62 /* ListViewObservable.swift in Sources */,
 				7994F6D825AA0970004C14A9 /* Screen.swift in Sources */,
 				79B688AC259A89CD00845127 /* TextView.swift in Sources */,
