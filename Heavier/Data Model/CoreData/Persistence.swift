@@ -93,76 +93,65 @@ struct PersistenceController {
     }
     
     @discardableResult
-    private static func importDefaultExercisesIfNecessary() -> Future<Bool, Never> {
-        Future { promise in
-            if UserDefaults.standard.bool(forKey: PersistenceController.defaultsKey) == true {
-                // already have old-style default content
-                if UserDefaults.standard.bool(forKey: PersistenceController.featureAddRelevanceKey) == false {
-                    // upgrade
-                    DispatchQueue.global().async {
-                        guard let exercises: [ExerciseJSONObject]
-                                = JSONSerialization.load(fileName: "exercises-default") else {
-                            return
-                        }
-                        PersistenceController.shared.container.performBackgroundTask { (context) in
-                            exercises.forEach { json in
-                                let fetchRequest: NSFetchRequest<Exercise> = Exercise.fetchRequest()
-                                fetchRequest.predicate = NSPredicate(format: "name =[c] %@", json.name)
-                                if let results: [Exercise] = try? context.fetch(fetchRequest) {
-                                    results.forEach {
-                                        $0.relevance = Int16(json.relevance)
-                                    }
-                                }
-                            }
-                            do {
-                                try context.save()
-                                UserDefaults.standard.set(
-                                    true,
-                                    forKey: PersistenceController.featureAddRelevanceKey
-                                )
-                                promise(.success(true))
-                            } catch {
-                                promise(.success(true))
+    private static func importDefaultExercisesIfNecessary() async -> Bool {
+        if UserDefaults.defaultsLoaded == true {
+            // already have old-style default content
+            if UserDefaults.featureRelevance == false {
+                // upgrade
+                guard let exercises: [ExerciseJSONObject]
+                        = JSONSerialization.load(fileName: "exercises-default") else {
+                    return false
+                }
+                let _ = await PersistenceController.shared.container.performBackgroundTask { (context) in
+                    exercises.forEach { json in
+                        let fetchRequest: NSFetchRequest<Exercise> = Exercise.fetchRequest()
+                        fetchRequest.predicate = NSPredicate(format: "name =[c] %@", json.name)
+                        if let results: [Exercise] = try? context.fetch(fetchRequest) {
+                            results.forEach {
+                                $0.relevance = Int16(json.relevance)
                             }
                         }
                     }
-                } else {
-                    promise(.success(false))
+                    do {
+                        try context.save()
+                        UserDefaults.featureRelevance = true
+                        return true
+                    } catch {
+                        return true
+                    }
                 }
             } else {
-                promise(.success(false))
+                return false
             }
         }
+        return false
     }
     
     @discardableResult
     private static func addRelevanceIfNecessary() -> Future<Bool, Never> {
         Future { promise in
-            if UserDefaults.standard.bool(forKey: PersistenceController.defaultsV2Key) == false {
-                // default content
-                DispatchQueue.global().async {
-                    PersistenceController.shared.container.performBackgroundTask { (context) in
-                        guard let exercises: [ExerciseJSONObject]
-                                = JSONSerialization.load(fileName: "exercises-default") else {
+            if UserDefaults.defaultsV2Loaded == false {
+                PersistenceController.shared.container.performBackgroundTask { (context) in
+                    guard let exercises: [ExerciseJSONObject]
+                            = JSONSerialization.load(fileName: "exercises-default") else {
+                        return
+                    }
+                    exercises.forEach { json in
+                        guard let exercise
+                                = Exercise(
+                                    name: json.name.capitalized,
+                                    relevance: json.relevance, context: context
+                                ) else {
                             return
                         }
-                        exercises.forEach { json in
-                            guard let exercise
-                                    = Exercise(
-                                        name: json.name.capitalized,
-                                        relevance: json.relevance, context: context
-                                    ) else {
-                                return
-                            }
-                            exercise.id = UUID()
-                        }
-                        do {
-                            try context.save()
-                            UserDefaults.standard.set(true, forKey: PersistenceController.defaultsV2Key)
-                            promise(.success(true))
-                        } catch {
-                            promise(.success(true))
-                        }
+                        exercise.id = UUID()
+                    }
+                    do {
+                        try context.save()
+                        UserDefaults.defaultsV2Loaded = true
+                        promise(.success(true))
+                    } catch {
+                        promise(.success(true))
                     }
                 }
             }
@@ -171,7 +160,8 @@ struct PersistenceController {
     }
     
     private static func performDataMigration() {
-        _ = importDefaultExercisesIfNecessary().sink { migrated in
+        Task {
+            let migrated = await importDefaultExercisesIfNecessary()
             if !migrated {
                 addRelevanceIfNecessary()
             }
