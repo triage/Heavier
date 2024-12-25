@@ -52,7 +52,7 @@ extension Lift {
            let dateFormatted = previousDate.date.localizedMonthDayRepresentation {
             let previousDateVolume = Lift.localize(weight: previousDate.lifts.volume)
             if let dailyVolume = dailyVolume {
-                let remaining = previousDate.lifts.volume - dailyVolume
+                let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
                 if remaining > 0 {
                     if let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: previousDateVolume as NSNumber) {
                         var maximumLiftMessage = ""

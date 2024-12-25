@@ -2,11 +2,10 @@
 style: "style1 orient-left content-align-left image-position-right fullscreen onload-image-fade-in onload-content-fade-right"
 title : "Heavier - Progressive Overload App"
 subtitle: |
-  A no-frills weightlifting app for iOS <a target="_blank" href="https://apps.apple.com/us/app/heavier/id1543576981">available on the App Store</a>.
+  A no-frills weightlifting tracking app for iOS.
 content : |
-  1% better every day. Lift more weight. Get stronger. Faster.
+  Do 1% better every day. Lift more weight. Get stronger. Faster.
 button:
   label : "Download"
   link : https://apps.apple.com/us/app/heavier/id1543576981"
-image : "images/cover-image-cropped.png"
-
+video: "/Web - 50p.mov"

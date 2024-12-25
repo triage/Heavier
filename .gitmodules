@@ -4,3 +4,6 @@
 [submodule "www/themes/hugo_scroll"]
 	path = www/themes/hugo_scroll
 	url = https://github.com/zjedi/hugo-scroll.git
+[submodule "www/themes/hugo-story"]
+	path = www/themes/hugo-story
+	url = https://github.com/caressofsteel/hugo-story.git
