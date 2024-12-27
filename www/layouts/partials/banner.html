@@ -7,10 +7,13 @@
         {{ with .subtitle }}<h2>{{ . | safeHTML }}</h2>{{ end }}
         {{ with .content }}<h2>{{ . | safeHTML }}</h2>{{ end }}
 
-        <a href="https://apps.apple.com/us/app/heavier/id1543576981?itscg=30200&itsct=apps_box_badge&mttnsubad=1543576981" style="display: inline-block;">
-            <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
-        </a>
-        
+        <img id="qr-code" src="/images/qr-code.png" alt="Download on the App Store" style="max-height: 180px" />
+
+        <div id="download">
+            <a href="https://apps.apple.com/us/app/heavier/id1543576981?itscg=30200&itsct=apps_box_badge&mttnsubad=1543576981" style="display: inline-block;">
+                <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
+            </a>
+        </div>
     </div>
     {{ with .image }}<div class="image">
         <img src="{{.}}" alt="Hugo Story" />
@@ -18,4 +21,11 @@
     {{ with .video }}<div class="video" style="overflow: hidden;">
         <video style="object-fit: cover; height: 100%;" width="100%" autoplay playsinline muted loop src="{{.}}" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
     </div>{{end}}
+    <style type="text/css">
+        @media screen and (max-width: 500px) {
+            #qr-code {
+                display: none;
+            }
+        }
+    </style>
 </section>

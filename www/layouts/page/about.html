@@ -1,0 +1,13 @@
+{{ define "main" }}
+  {{ partial "menu" . }}
+  {{ partial "spotlight" site.Data.about }}
+  <style type="text/css">
+    ul.checklist {
+      list-style: none;
+    }
+
+    ul.checklist li:before {
+      content: '✓';
+    }
+  </style>
+{{ end }}

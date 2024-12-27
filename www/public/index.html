@@ -3,13 +3,13 @@
 <html>
 	
 	<head>
-	<meta name="generator" content="Hugo 0.139.3"><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=60035&amp;path=livereload" data-no-instant defer></script>
+	<meta name="generator" content="Hugo 0.139.3"><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
 	<title>Heavier - Weightlifting Progressive Overload App for iOS</title>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
 	<meta name="author" content="Strategic Information Services">
 	<meta name="description" content="Heavier - A progressive overload weightlifting app for iOS" />
-	<link rel="canonical" href="//localhost:60035/" />
+	<link rel="canonical" href="//localhost:1313/" />
 	
 	<meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ffffff">	
@@ -30,7 +30,7 @@
 	
 
 	
-	<link rel="stylesheet" href="//localhost:60035/css/fontawesome-all.min.css">
+	<link rel="stylesheet" href="//localhost:1313/css/fontawesome-all.min.css">
 
 </head>
 
@@ -39,7 +39,57 @@
 
 		
 		<div id="wrapper" class="divided">
-
+	<nav id="menu">
+    <a href="./"><span id="menu-title">Heavier</span></a>
+    <ul>
+        
+          <li>
+            <a href="./about/">About</a>
+          </li>
+        
+          <li>
+            <a href="./progressive-overload/">Progressive Overload</a>
+          </li>
+        
+    </ul>
+</nav>
+<style type="text/css">
+    #menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 1000;
+        background-color: white;
+        padding: 12px 12px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: baseline;
+        flex-direction: row;
+    }
+    #menu-title {
+        margin-left: 12px;
+        font-size: 2em;
+    }
+    #menu img {
+        width: 48px;
+        height: auto;
+    }
+    #menu ul {
+        display: flex;
+        list-style-type: none;
+        margin: 0;
+        margin-left: 14px;
+        padding: 0;
+    }
+    #menu li {
+        margin-right: 12px;
+    }
+    #menu a:link {
+        color: black;
+        text-decoration: none;
+    }
+</style>
 	
 <section class="banner style1 orient-left content-align-left image-position-right fullscreen onload-image-fade-in onload-content-fade-right">
     <div class="content" style="align-items: center; padding-bottom: 24px;">
@@ -51,15 +101,25 @@
         <h2>Do 1% better every day. Lift more weight. Get stronger. Faster.
 </h2>
 
-        <a href="https://apps.apple.com/us/app/heavier/id1543576981?itscg=30200&itsct=apps_box_badge&mttnsubad=1543576981" style="display: inline-block;">
-            <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
-        </a>
-        
+        <img id="qr-code" src="./images/qr-code.png" alt="Download on the App Store" style="max-height: 180px" />
+
+        <div id="download">
+            <a href="https://apps.apple.com/us/app/heavier/id1543576981?itscg=30200&itsct=apps_box_badge&mttnsubad=1543576981" style="display: inline-block;">
+                <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
+            </a>
+        </div>
     </div>
     
     <div class="video" style="overflow: hidden;">
         <video style="object-fit: cover; height: 100%;" width="100%" autoplay playsinline muted loop src="./Web%20-%2050p.mov" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
     </div>
+    <style type="text/css">
+        @media screen and (max-width: 500px) {
+            #qr-code {
+                display: none;
+            }
+        }
+    </style>
 </section>
 	
 <section class="spotlight style1 onscroll-image-fade-in overflow-hidden" id="siri" style="overflow: hidden; min-height: 600px;">
@@ -160,7 +220,7 @@
 </footer>
 
 
-<script type="text/javascript" src="//localhost:60035/js/fontawesome-all.min.js"></script>
+<script type="text/javascript" src="//localhost:1313/js/fontawesome-all.min.js"></script>
 
 
 		
