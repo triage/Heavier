@@ -27,7 +27,7 @@ publishDir = "public"
 ## -----------------------------------------------
 
 disableKinds = ["taxonomy", "section"]
-# googleAnalytics = "G-ZH6TQPPPE7"
+googleAnalytics = "G-ZH6TQPPPE7"
 
 ## -----------------------------------------------
 ## Site Parameters

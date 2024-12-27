@@ -36,6 +36,57 @@
 
 	<body class="is-preload">
 
+		<nav id="menu">
+    <a href="../"><span id="menu-title">Heavier</span></a>
+    <ul>
+        
+          <li>
+            <a href="../about/">About</a>
+          </li>
+        
+          <li>
+            <a href="../progressive-overload/">Progressive Overload</a>
+          </li>
+        
+    </ul>
+</nav>
+<style type="text/css">
+    #menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 1000;
+        background-color: white;
+        padding: 12px 12px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: baseline;
+        flex-direction: row;
+    }
+    #menu-title {
+        margin-left: 12px;
+        font-size: 2em;
+    }
+    #menu img {
+        width: 48px;
+        height: auto;
+    }
+    #menu ul {
+        display: flex;
+        list-style-type: none;
+        margin: 0;
+        margin-left: 14px;
+        padding: 0;
+    }
+    #menu li {
+        margin-right: 12px;
+    }
+    #menu a:link {
+        color: black;
+        text-decoration: none;
+    }
+</style>
 		
 		<div id="wrapper" class="divided">
   <nav id="menu">
@@ -95,19 +146,22 @@
         <h2>About</h2>
         <p><p>
 Heavier is a no-frills weightlifting progressive overload tracking app for iOS.
-Our mission is to make your gym time more efficient and effective by helping you track your lifts, helping you to challenge yourself just a little bit more with every workout. Following this simple and known formula, you will get stronger.
+Our mission is to make your gym time more efficient and effective by helping you track your lifts, pushing you to challenge yourself just a little bit more with every workout. Following this simple and known formula, you will get stronger.
 <h3>Get in. Get out.</h3>
 The gym is not the place to play with your phone. You're there on a mission to get stronger.
-Heavier is optimized for elegance, simplicity, and speed.
+It's hard to get in the zone when you have to keep your phone close by, and use it between sets.
+<br /><br />
+<img src="https://muscleandhealth.com/wp-content/uploads/2022/11/4_Ways_Your_Phone_Is_Sabotaging_Your_Gym_Session.png" alt="Using phone in between sets at the gym" width="100%">
 <br /><br />
 <h3>Less Taps. Less screen time. No frills, no clutter.</h3>
-It's hard to stay focused when every time you record a lift, you're bombarded with distractions. It's even harder to get in the zone when you have to keep your phone close, and use it between sets.
+Heavier is strictly focused on the essentials.
+There's no need to start and finish a workout, set your rest time, create an account, etc.
 <br /><br />
 <table>
   <tr>
     <td></td>
     <td>Heavier</td>
-    <td>Them</td>
+    <td>Other apps</td>
   </tr>
   <tr>
     <td>Fast input</td>
@@ -120,17 +174,17 @@ It's hard to stay focused when every time you record a lift, you're bombarded wi
     <td>❌</td>
   </tr>
   <tr>
+    <td>Need to start/finish a "workout" every session</td>
+    <td>🙅‍♂️</td>
+    <td>😤</td>
+  </tr>
+  <tr>
     <td>Leaderboard</td>
     <td>❌</td>
     <td>✔</td>
   </tr>
   <tr>
     <td>Workout plans</td>
-    <td>❌</td>
-    <td>✔</td>
-  </tr>
-  <tr>
-    <td>Exercise library</td>
     <td>❌</td>
     <td>✔</td>
   </tr>
@@ -175,6 +229,20 @@ It's hard to stay focused when every time you record a lift, you're bombarded wi
 		</div>
 		
 		
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZH6TQPPPE7"></script>
+      <script>
+        var doNotTrack = false;
+        if ( false ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-ZH6TQPPPE7');
+        }
+      </script>
 		
 
 
