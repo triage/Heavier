@@ -6,9 +6,10 @@
 //
 
 import Foundation
+import FirebaseAnalytics
 
-final class Analytics {
-    static func sendEvent(name: String, properties: [String: Any]) {
-        
+final class HeavierAnalytics {
+    static func sendEvent(_ name: String, properties: [String: Any]? = nil) {
+        Analytics.logEvent(name, parameters: properties)
     }
 }

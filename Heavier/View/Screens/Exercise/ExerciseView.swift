@@ -13,6 +13,7 @@ import UIKit
 import Combine
 import AlertToast
 import ConfettiSwiftUI
+import FirebaseAnalyticsSwift
 
 struct ExerciseView: View {
     let exercise: Exercise
@@ -197,6 +198,7 @@ struct ExerciseView: View {
                 }
             }
         }
+        .analyticsScreen(name: "Exercise")
         .introspectScrollView { scrollView in
             scrollView.delegate = scrollViewDelegate
         }

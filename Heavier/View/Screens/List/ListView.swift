@@ -7,6 +7,7 @@
 
 import Foundation
 import SwiftUI
+import FirebaseAnalyticsSwift
 
 struct ListView: View {
 
@@ -105,7 +106,7 @@ struct ListView: View {
             text: $observer.query,
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: nil
-        )
+        ).analyticsScreen(name: "List")
     }
 }
 

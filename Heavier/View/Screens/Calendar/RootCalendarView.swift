@@ -9,6 +9,7 @@ import Foundation
 import SwiftUI
 import Combine
 import CoreData
+import FirebaseAnalyticsSwift
 
 struct RootCalendarView: View {
     
@@ -38,6 +39,7 @@ struct RootCalendarView: View {
                 daySelected.dateComponents = day.components
                 isPresented.toggle()
             }
+            .analyticsScreen(name: "Calendar")
             .frame(maxWidth: .infinity,
                     maxHeight: .infinity,
                     alignment: .topLeading)

@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import CoreData
+import FirebaseAnalyticsSwift
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
 #endif
@@ -147,6 +148,7 @@ struct LiftView: View {
             presented.toggle()
             
             UserFeatureMessaging.shared.userDidInteract()
+            HeavierAnalytics.sendEvent("Lift - Recorded")
         }
     }
 
@@ -245,7 +247,7 @@ struct LiftView: View {
                 sheetType = nil
             }
         }
-        
+        .analyticsScreen(name: "Lift")
     }
 }
 
