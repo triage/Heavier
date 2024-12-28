@@ -198,7 +198,7 @@ struct ExerciseView: View {
                 }
             }
         }
-//        .analyticsScreen(name: "Exercise")
+        .analyticsScreen(name: "Exercise")
         .introspectScrollView { scrollView in
             scrollView.delegate = scrollViewDelegate
         }
