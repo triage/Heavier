@@ -13,6 +13,7 @@ import UIKit
 import Combine
 import AlertToast
 import ConfettiSwiftUI
+import FirebaseAnalyticsSwift
 
 struct ExerciseView: View {
     let exercise: Exercise
@@ -24,7 +25,7 @@ struct ExerciseView: View {
     @State private var calendaryUnderlayOpacity: Double = 0.0
     @State private var dateSelected: Date?
     
-    @StateObject private var lifts: LiftsObservable
+    @State private var lifts: LiftsObservable
     @State var toastMessage: Lift.Toast?
     @State var showToast = false
     
@@ -197,6 +198,7 @@ struct ExerciseView: View {
                 }
             }
         }
+        .analyticsScreen(name: "Exercise")
         .introspectScrollView { scrollView in
             scrollView.delegate = scrollViewDelegate
         }

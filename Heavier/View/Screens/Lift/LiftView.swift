@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import CoreData
+import FirebaseAnalyticsSwift
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
 #endif
@@ -78,7 +79,7 @@ struct LiftView: View {
     @Binding var presented: Bool
     
     @Environment(\.managedObjectContext) var context
-    @ObservedObject var dateObserved = ObservableValue(value: Date())
+    @Bindable var dateObserved = ObservableValue(value: Date())
     
     enum Mode {
         case creating
@@ -147,6 +148,7 @@ struct LiftView: View {
             presented.toggle()
             
             UserFeatureMessaging.shared.userDidInteract()
+            HeavierAnalytics.sendEvent("Lift - Recorded")
         }
     }
 
@@ -240,12 +242,12 @@ struct LiftView: View {
                 }
             }
         }
-        .onReceive(dateObserved.$value, perform: { _ in
+        .onChange(of: dateObserved.value) { _, _ in
             if sheetType == .calendar {
                 sheetType = nil
             }
-        })
-        
+        }
+        .analyticsScreen(name: "Lift")
     }
 }
 

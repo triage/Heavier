@@ -14,7 +14,7 @@ enum LiftsObservableSubject {
     case updated(lift: Lift)
 }
 
-final class LiftsObservable: NSObject, ObservableObject, Publisher {
+@Observable final class LiftsObservable: NSObject, Publisher {
     
     typealias Output = LiftsObservableSubject
     typealias Failure = Never
@@ -27,8 +27,8 @@ final class LiftsObservable: NSObject, ObservableObject, Publisher {
         liftSubject.receive(subscriber: subscriber)
     }
     
-    @Published var lifts: [Lift] = []
-    @Published var sections: [LiftsSection] = []
+    var lifts: [Lift] = []
+    var sections: [LiftsSection] = []
     private let fetchedResultsController: NSFetchedResultsController<Lift>
     
     private init(fetchedResultsController: NSFetchedResultsController<Lift>) {
@@ -40,15 +40,14 @@ final class LiftsObservable: NSObject, ObservableObject, Publisher {
             try fetchedResultsController.performFetch()
             lifts = fetchedResultsController.fetchedObjects ?? []
             if let sections = fetchedResultsController.sections {
-                DispatchQueue.global().async {
+                Task {
                     let liftsSections = sections.map {
                         LiftsSection(section: $0)
                     }
-                    DispatchQueue.main.async {
+                    await MainActor.run {
                         self.sections = liftsSections
                     }
                 }
-
             }
         } catch { /* noop */}
     }
@@ -99,11 +98,11 @@ extension LiftsObservable: NSFetchedResultsControllerDelegate {
             return
         }
         self.lifts = lifts
-        DispatchQueue.global().async {
+        Task {
             let liftsSections = sections.map {
                 LiftsSection(section: $0)
             }
-            DispatchQueue.main.async {
+            await MainActor.run {
                 self.sections = liftsSections
             }
         }

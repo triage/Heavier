@@ -9,22 +9,22 @@ import Foundation
 import Combine
 import SwiftUI
 
-@Observable
+@MainActor
 class UserFeatureMessaging: Publisher {
     
     typealias Output = Feature
     typealias Failure = Never
+    typealias FeatureDict = [Feature: Int]
     
-    // Subject to manage the sending of values
-    private let featureSubject = PassthroughSubject<Feature, Never>()
+    static let shared = UserFeatureMessaging()
     
-    var features = [Feature: Int]()
+    nonisolated private let featureSubject = PassthroughSubject<Feature, Never>()
+    private var appDidForegroundPublisher: AnyCancellable?
+    private var features = [Feature: Int]()
     
-    // Conformance to Publisher
-    func receive<S>(subscriber: S) where S : Subscriber, Failure == S.Failure, Output == S.Input {
+    nonisolated func receive<S>(subscriber: S) where S : Subscriber, Failure == S.Failure, Output == S.Input {
         featureSubject.receive(subscriber: subscriber)
     }
-    
 
     enum Trigger {
         case appDidForeground
@@ -54,9 +54,6 @@ class UserFeatureMessaging: Publisher {
         }
     }
     
-    static let shared = UserFeatureMessaging()
-    private var appDidForegroundPublisher: AnyCancellable?
-    
     init() {
         appDidForegroundPublisher = NotificationCenter.default
             .publisher(for: UIApplication.willEnterForegroundNotification)
@@ -71,17 +68,13 @@ class UserFeatureMessaging: Publisher {
         self.processFeatures(trigger: .interaction)
     }
     
-    private static let userDefaultsKey = "features"
-    
-    typealias FeatureDict = [Feature: Int]
-    
     private func processFeatures(trigger: Trigger) {
-        let savedDefaults = UserDefaults.standard.dictionary(forKey: UserFeatureMessaging.userDefaultsKey)
+        let savedDefaults = UserDefaults.features
         if let savedDefaults = savedDefaults {
             var features: FeatureDict = Dictionary(
                 uniqueKeysWithValues: savedDefaults.compactMap { (key, value) in
                     if let enumKey = Feature(rawValue: key) {
-                        return (enumKey, value) as? (UserFeatureMessaging.Feature, Int)
+                        return (enumKey, value)
                     }
                     return nil
                 }
@@ -112,13 +105,10 @@ class UserFeatureMessaging: Publisher {
         guard let features = features else {
             return
         }
-        UserDefaults.standard.set(
-            Dictionary(
-                uniqueKeysWithValues: features.map { (key, value) in
-                    (key.rawValue, value)
-                }
-            ),
-            forKey: UserFeatureMessaging.userDefaultsKey
+        UserDefaults.features = Dictionary(
+            uniqueKeysWithValues: features.map { (key, value) in
+                (key.rawValue, value)
+            }
         )
         self.features = features
     }

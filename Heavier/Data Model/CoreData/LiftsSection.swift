@@ -8,7 +8,7 @@
 import Foundation
 import CoreData
 
-class LiftsSection: NSFetchedResultsSectionInfo, Equatable, ObservableObject {
+@Observable class LiftsSection: NSFetchedResultsSectionInfo, Equatable {
     static func == (lhs: LiftsSection, rhs: LiftsSection) -> Bool {
         return lhs.name == rhs.name
     }

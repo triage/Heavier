@@ -4,6 +4,8 @@
 
 theme = "hugo-story"
 
+sectionPagesMenu = 'main'
+
 ## -----------------------------------------------
 ## Publish
 ## -----------------------------------------------
@@ -25,13 +27,22 @@ publishDir = "public"
 ## -----------------------------------------------
 
 disableKinds = ["taxonomy", "section"]
-# googleAnalytics = "G-XXXXXXXXXX"
+googleAnalytics = "G-ZH6TQPPPE7"
 
 ## -----------------------------------------------
 ## Site Parameters
 ## -----------------------------------------------
 
 [Params]
+  description = "Heavier - A progressive overload weightlifting app for iOS"
+  logo = "images/banner.jpg"
+  favicon = true
+  author = "Strategic Information Services"
+
+  combine_page_and_site_title = false
+
+  [Params.meta]
+    keywords = "weightlifting, progressive overload, gym, fitness, app, iphone, weight, lifting, heavier, heavy"
 
 [Params.social]
 

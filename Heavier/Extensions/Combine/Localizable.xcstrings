@@ -230,12 +230,12 @@
     "Recorded" : {
 
     },
-    "Recorded %@)%@." : {
+    "Recorded %@%@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Recorded %1$@)%2$@."
+            "value" : "Recorded %1$@%2$@."
           }
         }
       }

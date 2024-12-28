@@ -2,8 +2,8 @@
 ## Basic Configuration
 ## -----------------------------------------------
 
-title = "Heavier - Progressive Overload App"
-copyright = "2025"
+title = "Heavier - Weightlifting Progressive Overload App for iOS"
+copyright = "{year}"
 
 ## -----------------------------------------------
 ## Publish
@@ -25,14 +25,13 @@ publishDir = "public"
 ## -----------------------------------------------
 
 disableKinds = ["taxonomy", "section"]
-# googleAnalytics = "G-XXXXXXXXXX"
+googleAnalytics = "G-ZH6TQPPPE7"
 
 ## -----------------------------------------------
 ## Site Parameters
 ## -----------------------------------------------
 
 [Params]
-  description = "A (modular, highly tweakable) responsive one-page theme for Hugo"
   logo = "images/banner.jpg"
   favicon = true
 

@@ -1,0 +1,47 @@
+<nav id="menu">
+    <a href="/"><span id="menu-title">Heavier</span></a>
+    <ul>
+        {{ range site.Menus.main }}
+          <li>
+            <a href="{{ .URL }}">{{ .Name }}</a>
+          </li>
+        {{ end }}
+    </ul>
+</nav>
+<style type="text/css">
+    #menu {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        z-index: 1000;
+        background-color: white;
+        padding: 12px 12px;
+        display: flex;
+        justify-content: flex-start;
+        align-items: baseline;
+        flex-direction: row;
+    }
+    #menu-title {
+        margin-left: 12px;
+        font-size: 2em;
+    }
+    #menu img {
+        width: 48px;
+        height: auto;
+    }
+    #menu ul {
+        display: flex;
+        list-style-type: none;
+        margin: 0;
+        margin-left: 14px;
+        padding: 0;
+    }
+    #menu li {
+        margin-right: 12px;
+    }
+    #menu a:link {
+        color: black;
+        text-decoration: none;
+    }
+</style>

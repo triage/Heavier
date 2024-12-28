@@ -6,10 +6,9 @@
 //
 
 import Foundation
-import Combine
 
-class ObservableValue<Type: Any>: ObservableObject {
-    @Published var value: Type
+@Observable class ObservableValue<Type: Any> {
+    var value: Type
     init(value: Type) {
         self.value = value
     }
