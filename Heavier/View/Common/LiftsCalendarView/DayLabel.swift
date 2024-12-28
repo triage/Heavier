@@ -23,7 +23,7 @@ struct DayLabel: View {
         let lifts: [Lift]?
         let day: DayComponents
         
-        private var hasLifts: Bool {
+        var hasLifts: Bool {
             guard let count = lifts?.count else {
                 return false
             }
@@ -46,14 +46,12 @@ struct DayLabel: View {
             hasLifts ? Color(.calendarDayLifts) : .clear
         }
         
-        var borderWidth: CGFloat = 2.0
+        var borderWidth: CGFloat {
+            hasLifts ? 2.0 : 0.0
+        }
     }
     
     let viewModel: ViewModel
-    
-    init(viewModel: ViewModel) {
-        self.viewModel = viewModel
-    }
     
     var body: some View {
         Text(viewModel.text)

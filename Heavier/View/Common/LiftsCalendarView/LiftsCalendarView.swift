@@ -31,7 +31,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
      The maximum height the calendar will _actually_ be.
      This is the height that we should clip to.
      */
-    static let frameHeight: CGFloat = 410
+    static let frameHeight: CGFloat = 430
     private static let groupingDateFormat = "yyyy-MM-dd"
     
     init(
@@ -133,7 +133,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
             visibleDateRange: calendarBounds,
             monthsLayout: monthsLayout
         ).dayItemProvider { day in
-            DayLabel(viewModel: .init(lifts: lifts, day: day)).calendarItemModel
+            DayLabel(viewModel: .init(lifts:  days[day.description], day: day)).calendarItemModel
         }.monthHeaderItemProvider { month in
             MonthLabel(viewModel: .init(month: month)).calendarItemModel
         }

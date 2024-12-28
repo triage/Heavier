@@ -55,7 +55,7 @@ extension RecordLiftIntent {
                 exercise.id = UUID()
                 Task {
                     do {
-                        try await HeavierApp.functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                        let _ = try await HeavierApp.functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
                     } catch {
                         /* noop */
                     }
