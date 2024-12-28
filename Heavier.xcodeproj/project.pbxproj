@@ -1002,7 +1002,6 @@
 				074A50682D151B9F0094A8E8 /* AlertToast */,
 				0723C32B2D1526A2002F5E22 /* ConfettiSwiftUI */,
 				0753DCB02D1F4B2400507CDC /* FirebaseAnalyticsWithoutAdIdSupport */,
-				0753DCB92D1F561900507CDC /* FirebaseAnalyticsSwift-Beta */,
 			);
 			productName = Overload;
 			productReference = 071E38FF251AF3F800A35799 /* Heavier.app */;
@@ -1066,7 +1065,6 @@
 				0723C32D2D1526AC002F5E22 /* ConfettiSwiftUI */,
 				0723C3302D16110A002F5E22 /* Algorithms */,
 				0753DCB72D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport */,
-				0753DCBB2D1F562100507CDC /* FirebaseAnalyticsSwift-Beta */,
 				077C815F2D1FB580006427A0 /* FirebaseCore */,
 				077C81612D1FB738006427A0 /* FirebaseFunctions */,
 			);
@@ -2075,16 +2073,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalyticsWithoutAdIdSupport;
-		};
-		0753DCB92D1F561900507CDC /* FirebaseAnalyticsSwift-Beta */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = "FirebaseAnalyticsSwift-Beta";
-		};
-		0753DCBB2D1F562100507CDC /* FirebaseAnalyticsSwift-Beta */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = "FirebaseAnalyticsSwift-Beta";
 		};
 		0759BE7B2CFB3FBE002F1618 /* FirebaseFunctions */ = {
 			isa = XCSwiftPackageProductDependency;
