@@ -7,7 +7,7 @@
 
 import Foundation
 import SwiftUI
-import FirebaseAnalyticsSwift
+//import FirebaseAnalytics
 
 struct SettingsView: View {
     @Bindable var settings = Settings.shared
@@ -22,7 +22,7 @@ struct SettingsView: View {
                 }
             }.navigationTitle(String(localized: "Settings", comment: "Settings"))
         }
-        .analyticsScreen(name: "Settings")
+//        .analyticsScreen(name: "Settings")
         .accentColor(Color(.accent))
     }
 }

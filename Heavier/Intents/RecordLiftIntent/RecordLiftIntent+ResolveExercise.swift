@@ -8,6 +8,7 @@
 import Foundation
 import AppIntents
 import CoreData
+import FirebaseCore
 import FirebaseFunctions
 
 @available(iOS 18.0, *)

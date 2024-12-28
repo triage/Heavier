@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 import Combine
 import CoreData
-import FirebaseAnalyticsSwift
+import FirebaseAnalytics
 
 struct RootCalendarView: View {
     

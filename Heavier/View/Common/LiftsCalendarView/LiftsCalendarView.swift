@@ -13,7 +13,7 @@ import UIKit
 
 struct LiftsCalendarView: UIViewRepresentable, Equatable {
     
-    typealias DaySelectionhandler = ((Day) -> Void)
+    typealias DaySelectionhandler = ((DayComponents) -> Void)
     
     @Binding var lifts: [Lift]
     
@@ -133,16 +133,9 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
             visibleDateRange: calendarBounds,
             monthsLayout: monthsLayout
         ).dayItemProvider { day in
-            CalendarItemModel<DayLabel>(
-                invariantViewProperties: .init(),
-                viewModel: .init(lifts: days[day.description], day: day))
+            DayLabel(viewModel: .init(lifts: lifts, day: day)).calendarItemModel
         }.monthHeaderItemProvider { month in
-            CalendarItemModel<MonthLabel>(
-                invariantViewProperties: .init(),
-                viewModel: .init(
-                    month: month
-                )
-            )
+            MonthLabel(viewModel: .init(month: month)).calendarItemModel
         }
         .interMonthSpacing(10.0)
     }

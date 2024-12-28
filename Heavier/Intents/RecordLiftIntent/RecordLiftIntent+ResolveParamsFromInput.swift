@@ -7,6 +7,7 @@
 
 import Foundation
 import AppIntents
+import FirebaseCore
 import FirebaseFunctions
 
 @available(iOS 18.0, *)
