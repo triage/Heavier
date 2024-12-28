@@ -7,7 +7,8 @@
 
 import Foundation
 import SwiftUI
-import FirebaseAnalyticsSwift
+import FirebaseCore
+import FirebaseAnalytics
 
 struct ListView: View {
 

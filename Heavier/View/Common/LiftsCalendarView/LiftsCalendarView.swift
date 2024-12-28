@@ -13,7 +13,7 @@ import UIKit
 
 struct LiftsCalendarView: UIViewRepresentable, Equatable {
     
-    typealias DaySelectionhandler = ((Day) -> Void)
+    typealias DaySelectionhandler = ((DayComponents) -> Void)
     
     @Binding var lifts: [Lift]
     
@@ -31,7 +31,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
      The maximum height the calendar will _actually_ be.
      This is the height that we should clip to.
      */
-    static let frameHeight: CGFloat = 410
+    static let frameHeight: CGFloat = 430
     private static let groupingDateFormat = "yyyy-MM-dd"
     
     init(
@@ -88,7 +88,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
         uiView.daySelectionHandler = context.coordinator.daySelectionHandler
         uiView.setContent(makeContent())
         if let timestampBounds = timestampBounds, context.coordinator.shouldScrollToLatestDate {
-            uiView.scroll(toDayContaining: timestampBounds.upperBound, scrollPosition: .centered, animated: false)
+            uiView.scroll(toMonthContaining: timestampBounds.upperBound, scrollPosition: .centered, animated: false)
         }
     }
     
@@ -133,16 +133,9 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
             visibleDateRange: calendarBounds,
             monthsLayout: monthsLayout
         ).dayItemProvider { day in
-            CalendarItemModel<DayLabel>(
-                invariantViewProperties: .init(),
-                viewModel: .init(lifts: days[day.description], day: day))
+            DayLabel(viewModel: .init(lifts:  days[day.description], day: day)).calendarItemModel
         }.monthHeaderItemProvider { month in
-            CalendarItemModel<MonthLabel>(
-                invariantViewProperties: .init(),
-                viewModel: .init(
-                    month: month
-                )
-            )
+            MonthLabel(viewModel: .init(month: month)).calendarItemModel
         }
         .interMonthSpacing(10.0)
     }

@@ -49,6 +49,8 @@
 		0753DCB82D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 0753DCB72D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport */; };
 		075905982CF3CF3900536BAF /* Exercise+ExactMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */; };
 		0759BE7C2CFB3FBE002F1618 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 0759BE7B2CFB3FBE002F1618 /* FirebaseFunctions */; };
+		077C81602D1FB580006427A0 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 077C815F2D1FB580006427A0 /* FirebaseCore */; };
+		077C81622D1FB738006427A0 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 077C81612D1FB738006427A0 /* FirebaseFunctions */; };
 		077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */; };
 		077F8F3C25697D3B0075B307 /* LiftsObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077F8F3B25697D3B0075B307 /* LiftsObservable.swift */; };
 		077F8F4125697E060075B307 /* Lift+FetchRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077F8F4025697E060075B307 /* Lift+FetchRequest.swift */; };
@@ -285,6 +287,7 @@
 		070494C32577414700AF00E6 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		070494CB257747C500AF00E6 /* Lift+Weight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Weight.swift"; sourceTree = "<group>"; };
 		0705CFB325373AAA00756220 /* Exercise+FetchRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+FetchRequest.swift"; sourceTree = "<group>"; };
+		0710ED082D205AB00002368A /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
 		071E38FF251AF3F800A35799 /* Heavier.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Heavier.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		071E3902251AF3F800A35799 /* HeavierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeavierApp.swift; sourceTree = "<group>"; };
 		071E3904251AF3F800A35799 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -444,6 +447,8 @@
 				79B688D4259A8BB300845127 /* SwiftlySearch in Frameworks */,
 				074A506B2D151BA60094A8E8 /* AlertToast in Frameworks */,
 				79DF5E5A25A16ED6000067E4 /* SwiftUIPager in Frameworks */,
+				077C81622D1FB738006427A0 /* FirebaseFunctions in Frameworks */,
+				077C81602D1FB580006427A0 /* FirebaseCore in Frameworks */,
 				0753DCB82D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -890,6 +895,7 @@
 		79B688D0259A8BB300845127 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				0710ED082D205AB00002368A /* Accelerate.framework */,
 				075905842CF22F8B00536BAF /* Intents.framework */,
 			);
 			name = Frameworks;
@@ -1061,6 +1067,8 @@
 				0723C3302D16110A002F5E22 /* Algorithms */,
 				0753DCB72D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport */,
 				0753DCBB2D1F562100507CDC /* FirebaseAnalyticsSwift-Beta */,
+				077C815F2D1FB580006427A0 /* FirebaseCore */,
+				077C81612D1FB738006427A0 /* FirebaseFunctions */,
 			);
 			productName = HeavierAppClip;
 			productReference = 79B687F9259A87B500845127 /* HeavierAppClip.app */;
@@ -1110,7 +1118,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1610;
-				LastUpgradeCheck = 1540;
+				LastUpgradeCheck = 1620;
 				TargetAttributes = {
 					071E38FE251AF3F800A35799 = {
 						CreatedOnToolsVersion = 12.0;
@@ -1540,6 +1548,7 @@
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -1602,6 +1611,7 @@
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -1965,7 +1975,7 @@
 			repositoryURL = "https://github.com/airbnb/HorizonCalendar.git";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.8.3;
+				minimumVersion = 2.0.0;
 			};
 		};
 		074A50742D15265D0094A8E8 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */ = {
@@ -2077,6 +2087,16 @@
 			productName = "FirebaseAnalyticsSwift-Beta";
 		};
 		0759BE7B2CFB3FBE002F1618 /* FirebaseFunctions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFunctions;
+		};
+		077C815F2D1FB580006427A0 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		077C81612D1FB738006427A0 /* FirebaseFunctions */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFunctions;

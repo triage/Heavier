@@ -13,7 +13,7 @@ import UIKit
 import Combine
 import AlertToast
 import ConfettiSwiftUI
-import FirebaseAnalyticsSwift
+import FirebaseAnalytics
 
 struct ExerciseView: View {
     let exercise: Exercise

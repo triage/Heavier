@@ -10,65 +10,60 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
-struct DayLabel: CalendarItemViewRepresentable {
+struct DayLabel: View {
     
     /// Properties that are set once when we initialize the view.
-    struct InvariantViewProperties: Hashable {
-    }
+    struct InvariantViewProperties: Hashable {}
     
-    private static let fontDefault = UIFont.sfDisplay(variation: .regular, size: Theme.Font.Size.mediumPlus)
-    private static let fontHasLifts = UIFont.sfDisplay(variation: .medium, size: Theme.Font.Size.mediumPlus)
+    private static let fontDefault = Theme.Font.SFDisplay(variation: .regular, size: Theme.Font.Size.mediumPlus)
+    private static let fontHasLifts = Theme.Font.SFDisplay(variation: .medium, size: Theme.Font.Size.mediumPlus)
     
     /// Properties that will vary depending on the particular date being displayed.
     struct ViewModel: Equatable {
         let lifts: [Lift]?
-        let day: Day
+        let day: DayComponents
         
-        private var hasLifts: Bool {
+        var hasLifts: Bool {
             guard let count = lifts?.count else {
                 return false
             }
             return count > 0
         }
         
-        var font: UIFont {
-            hasLifts ? DayLabel.fontHasLifts : DayLabel.fontDefault
+        var font: some ViewModifier {
+            (hasLifts ? DayLabel.fontHasLifts : DayLabel.fontDefault)
         }
         
-        var textColor: UIColor {
-            hasLifts ? Color(.calendarDayLifts).uiColor : Color(.calendarDayDefault).uiColor
+        var textColor: Color {
+            hasLifts ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
         }
         
         var text: String {
             "\(day.day)"
         }
         
-        var borderColor: UIColor {
-            hasLifts ? Color(.calendarDayLifts).uiColor : UIColor.clear
+        var borderColor: Color {
+            hasLifts ? Color(.calendarDayLifts) : .clear
         }
         
-        var borderWidth: CGFloat = 2.0
-    }
-    
-    final class DayView: UILabel {
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            layer.cornerRadius = bounds.size.width / 2.0
+        var borderWidth: CGFloat {
+            hasLifts ? 2.0 : 0.0
         }
     }
     
-    static func makeView(withInvariantViewProperties invariantViewProperties: InvariantViewProperties) -> DayView {
-        let label = DayView(frame: CGRect(origin: .zero, size: CGSize(width: 100.0, height: 100.0)))
-        label.textAlignment = .center
-        label.clipsToBounds = true
-        return label
-    }
+    let viewModel: ViewModel
     
-    static func setViewModel(_ viewModel: ViewModel, on view: DayView) {
-        view.text = viewModel.text
-        view.font = viewModel.font
-        view.textColor = viewModel.textColor
-        view.layer.borderColor = viewModel.borderColor.cgColor
-        view.layer.borderWidth = viewModel.borderWidth
+    var body: some View {
+        Text(viewModel.text)
+            .modifier(viewModel.font)
+            .multilineTextAlignment(.center)
+            .clipped()
+            .foregroundColor(viewModel.textColor)
+            .frame(width: 100.0, height: 100.0)
+            .overlay(
+                Circle()
+                    .stroke(viewModel.borderColor, lineWidth: viewModel.borderWidth)
+                    .frame(width: 50.0, height: 50.0)
+            )
     }
 }

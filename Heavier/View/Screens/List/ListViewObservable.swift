@@ -38,7 +38,6 @@ final class ListViewObservable: NSObject, ObservableObject, NSFetchedResultsCont
             guard let exercises: [Exercise] = fetchedResultsController.fetchedObjects else {
                 return
             }
-            INVocabulary.shared().setVocabularyStrings(NSOrderedSet(array: exercises.map { $0.name! }), of: .notebookItemTitle)
             sortExercises(exercises)
         } catch { }
     }
