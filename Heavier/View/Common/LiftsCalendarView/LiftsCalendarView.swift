@@ -88,7 +88,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
         uiView.daySelectionHandler = context.coordinator.daySelectionHandler
         uiView.setContent(makeContent())
         if let timestampBounds = timestampBounds, context.coordinator.shouldScrollToLatestDate {
-            uiView.scroll(toDayContaining: timestampBounds.upperBound, scrollPosition: .centered, animated: false)
+            uiView.scroll(toMonthContaining: timestampBounds.upperBound, scrollPosition: .centered, animated: false)
         }
     }
     

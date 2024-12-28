@@ -26,30 +26,30 @@ struct ExerciseCalendar: View {
     
     var body: some View {
         return Group {
-            EquatableView(content:
-                            LiftsCalendarView(
-                                lifts: $lifts,
-                                timestampBounds: lifts.timestampBoundsMonths,
-                                monthsLayout: .horizontal(
-                                    options:
-                                        HorizontalMonthsLayoutOptions(
-                                            maximumFullyVisibleMonths: 1,
-                                            scrollingBehavior: .paginatedScrolling(
-                                                HorizontalMonthsLayoutOptions.PaginationConfiguration(
-                                                    restingPosition: .atIncrementsOfCalendarWidth,
-                                                    restingAffinity: .atPositionsClosestToTargetOffset
-                                                )
-                                            )
-                                        )
-                                ),
-                                onDateSelect: { (day) in
-                                    var components = day.components
-                                    // why is day always missing calendar?
-                                    // without this, date is nil
-                                    components.calendar = Calendar.autoupdatingCurrent
-                                    dateSelected = components.date
-                                }
+            EquatableView(
+                content: LiftsCalendarView(
+                    lifts: $lifts,
+                    timestampBounds: lifts.timestampBoundsMonths,
+                    monthsLayout: .horizontal(
+                        options:
+                            HorizontalMonthsLayoutOptions(
+                                maximumFullyVisibleMonths: 1,
+                                scrollingBehavior: .paginatedScrolling(
+                                    HorizontalMonthsLayoutOptions.PaginationConfiguration(
+                                        restingPosition: .atIncrementsOfCalendarWidth,
+                                        restingAffinity: .atPositionsClosestToTargetOffset
+                                    )
+                                )
                             )
+                    ),
+                    onDateSelect: { (day) in
+                        var components = day.components
+                        // why is day always missing calendar?
+                        // without this, date is nil
+                        components.calendar = Calendar.autoupdatingCurrent
+                        dateSelected = components.date
+                    }
+                )
             ).frame(
                 width: ExerciseCalendar.screenWidth,
                 height: LiftsCalendarView.frameHeight
