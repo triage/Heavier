@@ -8,10 +8,9 @@
 import Foundation
 import SwiftUI
 import CoreData
-import FirebaseAnalyticsSwift
-#if canImport(FirebaseFunctions)
+import FirebaseAnalytics
+import FirebaseCore
 import FirebaseFunctions
-#endif
 
 struct LiftViewCloseButton: View {
     let action: () -> Void
@@ -133,7 +132,7 @@ struct LiftView: View {
 #if canImport(FirebaseFunctions)
             Task {
                 do {
-                    try await HeavierApp.functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
                 } catch {
                     /* noop */
                 }

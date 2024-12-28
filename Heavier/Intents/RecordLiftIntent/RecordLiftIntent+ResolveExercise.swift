@@ -8,6 +8,7 @@
 import Foundation
 import AppIntents
 import CoreData
+import FirebaseCore
 import FirebaseFunctions
 
 @available(iOS 18.0, *)
@@ -54,7 +55,7 @@ extension RecordLiftIntent {
                 exercise.id = UUID()
                 Task {
                     do {
-                        try await HeavierApp.functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                        let _ = try await HeavierApp.functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
                     } catch {
                         /* noop */
                     }

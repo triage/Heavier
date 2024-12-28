@@ -13,6 +13,9 @@ extension View {
     func sfCompactDisplay(_ variation: Theme.Font.SFCompactDisplay.Variation, size: CGFloat) -> some View {
         modifier(Theme.Font.SFCompactDisplay(variation: variation, size: UIFontMetrics.default.scaledValue(for: size)))
     }
+    func sfDisplay(_ variation: Theme.Font.SFDisplay.Variation, size: CGFloat) -> some View {
+        modifier(Theme.Font.SFDisplay(variation: variation, size: UIFontMetrics.default.scaledValue(for: size)))
+    }
 }
 
 extension UIFont {
@@ -44,6 +47,46 @@ class Theme {
             static let mediumPlus: CGFloat = 18.0
             static let large: CGFloat = 24.0
             static let giga: CGFloat = 54.0
+        }
+
+        struct SFDisplay: ViewModifier {
+            enum Variation: String {
+                case regular = "SF Display Regular"
+                case medium = "SF Display Medium"
+                case bold = "SF Display Bold"
+                case black = "SF Display Black"
+                
+                var textStyle: UIFont.TextStyle {
+                    #if APPCLIP
+                    switch self {
+                    case .regular:
+                        return .body
+                    case .bold:
+                        return .callout
+                    default:
+                        return .body
+                    }
+                    #else
+                    switch self {
+                    case .regular:
+                        return .body
+                    case .black:
+                        return .headline
+                    case .bold:
+                        return .callout
+                    case .medium:
+                        return .subheadline
+                    }
+                    #endif
+                }
+            }
+            let variation: Variation
+            let size: CGFloat
+            
+            func body(content: Content) -> some View {
+                content
+                    .font(.custom(variation.rawValue, size: size))
+            }
         }
         
         struct SFCompactDisplay: ViewModifier {

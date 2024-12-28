@@ -11,27 +11,26 @@ import HorizonCalendar
 import CoreText
 import UIKit
 
-struct MonthLabel: CalendarItemViewRepresentable {
+struct MonthLabel: View {
     struct InvariantViewProperties: Hashable {}
+    let viewModel: ViewModel
     
-    private static let font = UIFont.sfDisplay(variation: .regular, size: Theme.Font.Size.large)
+    private static let font = Theme.Font.SFDisplay(variation: .regular, size: Theme.Font.Size.large)
     
     struct ViewModel: Equatable {
-        let month: Month
+        let month: MonthComponents
         var text: String {
             return "\(Calendar.current.monthSymbols[month.month - 1]) - \(month.year)"
         }
     }
     
-    static func makeView(withInvariantViewProperties invariantViewProperties: InvariantViewProperties) -> UILabel {
-        let label = UILabel()
-        label.textColor = Color(.calendarMonth).uiColor
-        label.font = MonthLabel.font
-        return label
-    }
-    
-    static func setViewModel(_ viewModel: ViewModel, on view: UILabel) {
-        view.text = viewModel.text
-        view.setMargins(margin: UI.List.separatorInset)
+    var body: some View {
+        HStack {
+            Text(viewModel.text)
+                .foregroundStyle(Color(.calendarMonth))
+                .modifier(MonthLabel.font)
+                .padding(.leading, UI.List.separatorInset)
+            Spacer()
+        }
     }
 }

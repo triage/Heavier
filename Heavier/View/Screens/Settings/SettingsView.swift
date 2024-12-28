@@ -7,7 +7,7 @@
 
 import Foundation
 import SwiftUI
-import FirebaseAnalyticsSwift
+import FirebaseAnalytics
 
 struct SettingsView: View {
     @Bindable var settings = Settings.shared

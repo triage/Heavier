@@ -26,20 +26,21 @@ struct ExerciseCalendar: View {
     
     var body: some View {
         return Group {
-            EquatableView(content:
-                LiftsCalendarView(
+            EquatableView(
+                content: LiftsCalendarView(
                     lifts: $lifts,
                     timestampBounds: lifts.timestampBoundsMonths,
-                    monthsLayout: .horizontal(options:
-                                                HorizontalMonthsLayoutOptions(
-                                                    maximumFullyVisibleMonths: 1,
-                                                    scrollingBehavior: .paginatedScrolling(
-                                                        HorizontalMonthsLayoutOptions.PaginationConfiguration(
-                                                            restingPosition: .atIncrementsOfCalendarWidth,
-                                                            restingAffinity: .atPositionsClosestToTargetOffset
-                                                        )
-                                                    )
-                                                )
+                    monthsLayout: .horizontal(
+                        options:
+                            HorizontalMonthsLayoutOptions(
+                                maximumFullyVisibleMonths: 1,
+                                scrollingBehavior: .paginatedScrolling(
+                                    HorizontalMonthsLayoutOptions.PaginationConfiguration(
+                                        restingPosition: .atIncrementsOfCalendarWidth,
+                                        restingAffinity: .atPositionsClosestToTargetOffset
+                                    )
+                                )
+                            )
                     ),
                     onDateSelect: { (day) in
                         var components = day.components

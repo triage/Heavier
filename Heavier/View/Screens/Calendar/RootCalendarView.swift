@@ -9,17 +9,12 @@ import Foundation
 import SwiftUI
 import Combine
 import CoreData
-import FirebaseAnalyticsSwift
+import FirebaseAnalytics
 
 struct RootCalendarView: View {
-    
-    private class DateComponentsObservable: ObservableObject {
-        @Published var dateComponents: DateComponents?
-    }
-    
+    @State var dateComponents: DateComponents?
     @State var lifts: LiftsObservable
-    @State private var daySelected = DateComponentsObservable()
-    @State var isPresented = false
+    @State private var daySelected: DateComponents? = nil
     
     private let managedObjectContext: NSManagedObjectContext
     
@@ -36,22 +31,16 @@ struct RootCalendarView: View {
                 lifts: $lifts.lifts,
                 timestampBounds: Lift.timestampBoundsMonth(managedObjectContext: managedObjectContext)
             ) { day in
-                daySelected.dateComponents = day.components
-                isPresented.toggle()
+                daySelected = day.components
             }
             .analyticsScreen(name: "Calendar")
             .frame(maxWidth: .infinity,
                     maxHeight: .infinity,
                     alignment: .topLeading)
             .navigationTitle(RootCalendarView.title)
-            NavigationLink(
-                destination: LiftsOnDateView(daySelected: daySelected.dateComponents,
-                                             context: managedObjectContext),
-                isActive: $isPresented,
-                label: {
-                    EmptyView()
-                }
-            )
+            .navigationDestination(for: $daySelected) { daySelected in
+                LiftsOnDateView(daySelected: daySelected, context: managedObjectContext)
+            }
         }
     }
 }
