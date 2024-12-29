@@ -117,7 +117,7 @@ struct RecordLiftIntent: AppIntent {
         }
 
         if sets == nil {
-            self.sets = try await $reps.requestValue(.init(stringLiteral: String(localized: "How many sets?")))
+            self.sets = try await $sets.requestValue(.init(stringLiteral: String(localized: "How many sets?")))
         }
         
         if weight == nil {
