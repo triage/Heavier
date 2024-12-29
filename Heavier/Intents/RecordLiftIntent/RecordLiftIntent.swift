@@ -78,6 +78,7 @@ struct RecordLiftIntent: AppIntent {
         self.name = nil
         let context = PersistenceController.shared.container.viewContext
         var exercise: Exercise!
+        HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
             if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters)) {
@@ -99,6 +100,7 @@ struct RecordLiftIntent: AppIntent {
             }
         } catch (let error) {
             if error as? RecordLiftIntentError == RecordLiftIntentError.willNotCreate {
+                HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": false, "reason": "Will not create"])
                 throw error
             }
         }
@@ -139,9 +141,10 @@ struct RecordLiftIntent: AppIntent {
         }
         
         let confirm = try await $name.requestConfirmation(for: name, dialog: IntentDialog(stringLiteral: confirmationDialog))
-        
+        HeavierAnalytics.sendEvent("Siri", properties: ["action": "confirm", "name": exercise?.name ?? ""])
         
         if !confirm {
+            HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": false, "name": exercise?.name ?? "", "reason": "Not confirm"])
             throw RecordLiftIntentError.willNotCreate
         }
         
@@ -158,6 +161,8 @@ struct RecordLiftIntent: AppIntent {
             lift: lift,
             context: .record
         ) {
+            HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": true, "name": exercise?.name ?? ""])
+            HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])
             return .result(value: entity, dialog: IntentDialog(entity.displayRepresentation.title))
         } else {
             throw AppIntentError.Unrecoverable.unknown

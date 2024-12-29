@@ -40,6 +40,7 @@ extension RecordLiftIntent {
         
         if matches.count > 0 {
             // Multiple matches. Disambiguate.
+            HeavierAnalytics.sendEvent("Siri", properties: ["action": "disambiguate", "name": name])
             let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
                 AttributedString($0.name!)
             }, dialog: IntentDialog("We found a few results for \(name). Which one do you want to use?"))
@@ -49,6 +50,7 @@ extension RecordLiftIntent {
         }
         if matches.count == 0 {
             let shouldCreate = try await resolve.requestConfirmation(for: AttributedString(name), dialog: IntentDialog(stringLiteral: String(localized: "Create a new exercise for \(name)?")))
+            HeavierAnalytics.sendEvent("Siri", properties: ["action": "create exercise - confirm", "name": name, "created": shouldCreate])
             if shouldCreate {
                 let exercise = Exercise(context: context)
                 exercise.name = String(name).capitalized

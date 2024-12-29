@@ -147,7 +147,7 @@ struct LiftView: View {
             presented.toggle()
             
             UserFeatureMessaging.shared.userDidInteract()
-            HeavierAnalytics.sendEvent("Lift - Recorded")
+            HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
         }
     }
 

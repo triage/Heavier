@@ -10,6 +10,8 @@ import FirebaseAnalytics
 
 final class HeavierAnalytics {
     static func sendEvent(_ name: String, properties: [String: Any]? = nil) {
-        Analytics.logEvent(name, parameters: properties)
+        Task {
+            Analytics.logEvent(name, parameters: properties)
+        }
     }
 }
