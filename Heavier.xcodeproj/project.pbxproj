@@ -89,6 +89,8 @@
 		07D4353A2547D68B00F16668 /* ListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D435392547D68B00F16668 /* ListView.swift */; };
 		07D4A3F526B726EE00C1F243 /* RootCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D4A3F426B726EE00C1F243 /* RootCalendarView.swift */; };
 		07D4A3F626B726EE00C1F243 /* RootCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D4A3F426B726EE00C1F243 /* RootCalendarView.swift */; };
+		07D69DDD2D230F9500AD86EB /* MuscleGroupSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D69DDC2D230F9500AD86EB /* MuscleGroupSelector.swift */; };
+		07D69DDE2D230F9500AD86EB /* MuscleGroupSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D69DDC2D230F9500AD86EB /* MuscleGroupSelector.swift */; };
 		07D89DF72CEF7C3800334701 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 07D89DF62CEF7C3800334701 /* Localizable.xcstrings */; };
 		07D89DF82CEF7C3800334701 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 07D89DF62CEF7C3800334701 /* Localizable.xcstrings */; };
 		07DA92DE25850A2100FB95BB /* MetricImperialConversion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07DA92DD25850A2100FB95BB /* MetricImperialConversion.swift */; };
@@ -351,6 +353,7 @@
 		07D435392547D68B00F16668 /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
 		07D4A3F426B726EE00C1F243 /* RootCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCalendarView.swift; sourceTree = "<group>"; };
 		07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 8.xcdatamodel"; sourceTree = "<group>"; };
+		07D69DDC2D230F9500AD86EB /* MuscleGroupSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MuscleGroupSelector.swift; sourceTree = "<group>"; };
 		07D89DF62CEF7C3800334701 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		07DA92D72584FFD100FB95BB /* Overload 3.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 3.xcdatamodel"; sourceTree = "<group>"; };
 		07DA92DD25850A2100FB95BB /* MetricImperialConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricImperialConversion.swift; sourceTree = "<group>"; };
@@ -653,6 +656,7 @@
 				0702217F2571566300456C4C /* LiftsCalendarView */,
 				79CAC6F7258F120400B32630 /* GroupedLiftsOnDay.swift */,
 				795B601F25AD22E000A6550B /* SwiftUI */,
+				07D69DDC2D230F9500AD86EB /* MuscleGroupSelector.swift */,
 			);
 			path = Common;
 			sourceTree = "<group>";
@@ -1302,6 +1306,7 @@
 				0781F29D254E415000B9AE63 /* LiftPicker.swift in Sources */,
 				79F72E5D25AB5A9700C38F2E /* OlderLifts.swift in Sources */,
 				07B30651257460A8005CB631 /* List+SeparatorInset.swift in Sources */,
+				07D69DDD2D230F9500AD86EB /* MuscleGroupSelector.swift in Sources */,
 				074A50732D1522E20094A8E8 /* Lift+ToastRepresentation.swift in Sources */,
 				077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */,
 				07D435152547CD5900F16668 /* Fonts.swift in Sources */,
@@ -1440,6 +1445,7 @@
 				79F72E5525AA5BC500C38F2E /* RecentLift.swift in Sources */,
 				79B688A3259A89CD00845127 /* List+SeparatorInset.swift in Sources */,
 				79B688A4259A89CD00845127 /* Fonts.swift in Sources */,
+				07D69DDE2D230F9500AD86EB /* MuscleGroupSelector.swift in Sources */,
 				79B688A6259A89CD00845127 /* UILabel+Margins.swift in Sources */,
 				79B688A7259A89CD00845127 /* LiftsCalendarView.swift in Sources */,
 				79B6B9E225AD442A008EC2DC /* CalendarButton.swift in Sources */,

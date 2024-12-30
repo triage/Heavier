@@ -29,6 +29,7 @@ struct ExerciseCalendar: View {
             EquatableView(
                 content: LiftsCalendarView(
                     lifts: $lifts,
+                    groupSelected: .constant(nil),
                     timestampBounds: lifts.timestampBoundsMonths,
                     monthsLayout: .horizontal(
                         options:

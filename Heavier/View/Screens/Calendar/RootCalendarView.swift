@@ -15,6 +15,7 @@ struct RootCalendarView: View {
     @State var dateComponents: DateComponents?
     @State var lifts: LiftsObservable
     @State private var daySelected: DateComponents? = nil
+    @State private var groupSelected: MuscleGroup? = nil
     
     private let managedObjectContext: NSManagedObjectContext
     
@@ -27,8 +28,14 @@ struct RootCalendarView: View {
     
     var body: some View {
         return VStack {
+            HStack {
+                MuscleGroupSelector(groupSelected: $groupSelected)
+                Spacer()
+            }.padding(.horizontal, Theme.Spacing.edgesDefault)
+            
             LiftsCalendarView(
                 lifts: $lifts.lifts,
+                groupSelected: $groupSelected,
                 timestampBounds: Lift.timestampBoundsMonth(managedObjectContext: managedObjectContext)
             ) { day in
                 daySelected = day.components

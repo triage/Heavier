@@ -10,7 +10,7 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
-enum MuscleGroup: String {
+enum MuscleGroup: String, CaseIterable {
     case core
     case legs
     case push
@@ -39,6 +39,7 @@ struct DayLabel: View {
     struct ViewModel: Equatable {
         let lifts: [Lift]?
         let day: DayComponents
+        let groupSelected: MuscleGroup?
         
         var hasLifts: Bool {
             guard let count = lifts?.count else {
@@ -52,7 +53,10 @@ struct DayLabel: View {
         }
         
         var textColor: Color {
-            hasLifts ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
+            if let groupSelected = groupSelected {
+                return groups.contains(groupSelected) ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
+            }
+            return hasLifts ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
         }
         
         var text: String {
@@ -60,7 +64,10 @@ struct DayLabel: View {
         }
         
         var borderColor: Color {
-            hasLifts ? Color(.calendarDayLifts) : .clear
+            if let groupSelected = groupSelected {
+                return groups.contains(groupSelected) ? Color(.calendarDayLifts) : .clear
+            }
+            return hasLifts ? Color(.calendarDayLifts) : .clear
         }
         
         var borderWidth: CGFloat {
@@ -71,7 +78,14 @@ struct DayLabel: View {
             guard let lifts = lifts else {
                 return [MuscleGroup]()
             }
-            return Array(lifts.groups)
+            let groups = Array(lifts.groups)
+            if let groupSelected = groupSelected {
+                if groups.contains(groupSelected) {
+                    return [groupSelected]
+                }
+                return []
+            }
+            return groups
         }
     }
     
