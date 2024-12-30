@@ -350,6 +350,7 @@
 		07D435142547CD5900F16668 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
 		07D435392547D68B00F16668 /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
 		07D4A3F426B726EE00C1F243 /* RootCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCalendarView.swift; sourceTree = "<group>"; };
+		07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 8.xcdatamodel"; sourceTree = "<group>"; };
 		07D89DF62CEF7C3800334701 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		07DA92D72584FFD100FB95BB /* Overload 3.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 3.xcdatamodel"; sourceTree = "<group>"; };
 		07DA92DD25850A2100FB95BB /* MetricImperialConversion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetricImperialConversion.swift; sourceTree = "<group>"; };
@@ -2142,6 +2143,7 @@
 		07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */,
 				07A000F02D07EB4F00437E6A /* Overload 7.xcdatamodel */,
 				071E588C2696AB8800542610 /* Overload 6.xcdatamodel */,
 				79D77EB1259A0AF80051F03B /* Overload 5.xcdatamodel */,
@@ -2150,7 +2152,7 @@
 				798BB51A2597E62100171407 /* Overload 4.xcdatamodel */,
 				07CD00AC251C5027002FF127 /* Overload.xcdatamodel */,
 			);
-			currentVersion = 07A000F02D07EB4F00437E6A /* Overload 7.xcdatamodel */;
+			currentVersion = 07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */;
 			path = Overload.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

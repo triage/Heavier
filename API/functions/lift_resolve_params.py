@@ -27,24 +27,25 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, s
         Analyze and respond in JSON: {{ weight, reps, sets, exercise }}
         Any value could be null
         Remove plurals from the exercise name
+        Include exercise group as "push" "pull" "legs" or "core"
         ---
         Example: "I did deadlift, 1 set of 10 at 225 pounds"
-        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift" }}
+        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", group: "legs" }}
         ---
         Example: "2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: null }}
         ---
         Example: "Leg press, 2 sets of 7 at 500 pounds"
-        Result: {{ weight: 500, sets: 2, reps: 7, exercise: "Leg press" }}
+        Result: {{ weight: 500, sets: 2, reps: 7, exercise: "Leg press", group: "legs" }}
         ---
         Example: "5 reps of barbell bench press"
-        Result: {{ weight: null, sets: null, reps: 5, exercise: "Barbell bench press" }}
+        Result: {{ weight: null, sets: null, reps: 5, exercise: "Barbell bench press", group: "push" }}
         ---
         Example: "10 pull-ups"
-        Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up" }}
+        Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up", group: "pull" }}
         ---
         Example: "2 sets of 20 push-ups"
-        Result: {{ weight: null, sets: 2, reps: 20, exercise: "push-up" }}
+        Result: {{ weight: null, sets: 2, reps: 20, exercise: "push-up", group: "push" }}
         =====
         {query}
         """
