@@ -27,7 +27,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, s
         Analyze and respond in JSON: {{ weight, reps, sets, exercise }}
         Any value could be null
         Remove plurals from the exercise name
-        Include exercise group as "push" "pull" "legs" or "core"
+        Include exercise group "push" "pull" "legs" or "core"
         ---
         Example: "I did deadlift, 1 set of 10 at 225 pounds"
         Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", group: "legs" }}
