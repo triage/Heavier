@@ -61,6 +61,7 @@ struct PersistenceController {
     class ExerciseJSONObject: Decodable {
         let name: String
         let relevance: Int
+        let group: String?
     }
 
     init(inMemory: Bool = false) {
@@ -109,6 +110,7 @@ struct PersistenceController {
                         if let results: [Exercise] = try? context.fetch(fetchRequest) {
                             results.forEach {
                                 $0.relevance = Int16(json.relevance)
+                                $0.group = json.group
                             }
                         }
                     }
@@ -140,7 +142,9 @@ struct PersistenceController {
                         guard let exercise
                                 = Exercise(
                                     name: json.name.capitalized,
-                                    relevance: json.relevance, context: context
+                                    relevance: json.relevance,
+                                    group: json.group,
+                                    context: context
                                 ) else {
                             return
                         }
@@ -159,12 +163,45 @@ struct PersistenceController {
         }
     }
     
+    @discardableResult
+    private static func addGroupIfNecessary() -> Future<Bool, Never> {
+        Future { promise in
+            if UserDefaults.featureGroups == false {
+                PersistenceController.shared.container.performBackgroundTask { (context) in
+                    guard let exercisesJSON: [ExerciseJSONObject]
+                            = JSONSerialization.load(fileName: "exercises-default") else {
+                        return
+                    }
+                    do {
+                        let exercises = try context.fetch<Exercise>(Exercise.fetchRequest())
+                        exercises.forEach { exercise in
+                            let matchingExercise = exercisesJSON.first {
+                                exercise.name?.lowercased() == $0.name.lowercased()
+                            }
+                            if let matchingExercise = matchingExercise {
+                                exercise.group = matchingExercise.group
+                            }
+                        }
+                        
+                        try context.save()
+                        UserDefaults.featureGroups = true
+                        promise(.success(true))
+                    } catch {
+                        promise(.success(true))
+                    }
+                }
+            }
+            promise(.success(false))
+        }
+    }
+    
     private static func performDataMigration() {
         Task {
             let migrated = await importDefaultExercisesIfNecessary()
             if !migrated {
                 addRelevanceIfNecessary()
             }
+            addGroupIfNecessary()
         }
     }
 }

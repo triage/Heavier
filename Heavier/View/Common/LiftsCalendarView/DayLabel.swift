@@ -10,6 +10,23 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
+enum MuscleGroup: String {
+    case core
+    case legs
+    case push
+    case pull
+    
+    var color: Color {
+        Color(self.rawValue)
+    }
+}
+
+extension Array where Element == Lift {
+    var groups: Set<MuscleGroup> {
+        return Set(self.compactMap { $0.exercise?.group }.compactMap { MuscleGroup(rawValue: $0) })
+    }
+}
+
 struct DayLabel: View {
     
     /// Properties that are set once when we initialize the view.
@@ -49,6 +66,13 @@ struct DayLabel: View {
         var borderWidth: CGFloat {
             hasLifts ? 2.0 : 0.0
         }
+        
+        var groups: [MuscleGroup] {
+            guard let lifts = lifts else {
+                return [MuscleGroup]()
+            }
+            return Array(lifts.groups)
+        }
     }
     
     let viewModel: ViewModel
@@ -64,6 +88,14 @@ struct DayLabel: View {
                 Circle()
                     .stroke(viewModel.borderColor, lineWidth: viewModel.borderWidth)
                     .frame(width: 50.0, height: 50.0)
+            )
+            .overlay(
+                ForEach(Array(viewModel.groups.enumerated()), id: \.element) { item, element in
+                    let width = 40 - CGFloat(item) * 7.0
+                    Circle()
+                        .stroke(element.color, lineWidth: 3.0)
+                        .frame(width: width, height: width)
+                }
             )
     }
 }
