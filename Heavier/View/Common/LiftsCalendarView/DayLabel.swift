@@ -91,7 +91,7 @@ struct DayLabel: View {
             )
             .overlay(
                 ForEach(Array(viewModel.groups.enumerated()), id: \.element) { item, element in
-                    let width = 40 - CGFloat(item) * 7.0
+                    let width = 44 - CGFloat(item) * 6.0
                     Circle()
                         .stroke(element.color, lineWidth: 3.0)
                         .frame(width: width, height: width)
