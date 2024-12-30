@@ -27,7 +27,8 @@ struct ExerciseCalendar: View {
     var body: some View {
         return Group {
             EquatableView(
-                content: LiftsCalendarView(
+                content:
+                    LiftsCalendarView(
                     lifts: $lifts,
                     groupSelected: .constant(nil),
                     timestampBounds: lifts.timestampBoundsMonths,

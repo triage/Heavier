@@ -70,7 +70,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
         let daySelectionHandler: DaySelectionhandler
         let groupSelected: MuscleGroup?
         
-        private var didScrollToLatestDate = false
+        var didScrollToLatestDate = false
         
         init(daySelectionHandler: @escaping DaySelectionhandler, groupSelected: MuscleGroup?) {
             self.daySelectionHandler = daySelectionHandler
@@ -94,6 +94,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
         uiView.setContent(makeContent())
         if let timestampBounds = timestampBounds, context.coordinator.shouldScrollToLatestDate {
             uiView.scroll(toMonthContaining: timestampBounds.upperBound, scrollPosition: .centered, animated: false)
+            context.coordinator.didScrollToLatestDate = true
         }
     }
     
