@@ -10,11 +10,12 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
-enum MovementType: String, CaseIterable {
+enum MovementType: String, CaseIterable, Decodable {
     case core
     case legs
     case push
     case pull
+    case unknown
     
     var color: Color {
         Color(self.rawValue)

@@ -5,9 +5,8 @@ from flask import Response
 
 import json
 
+from lift_resolve_params import OPENAI_API_KEY
 from vocabulary import exercise_resolve_name
-
-OPENAI_API_KEY = StringParam("OPENAI_API_KEY")
 
 client = OpenAI(
     api_key=OPENAI_API_KEY.value,  # This is the default and can be omitted
@@ -25,7 +24,7 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> Response | 
     prompt = f"""
         Weightlifting
         Analyze the exercise type and respond in JSON: {{ movement_type }}
-        Possible values are "push" "pull" "legs" or "core"
+        Possible values are "push" "pull" "legs" "core" or "unknown" 
         ---
         Example: "deadlift"
         Result: {{ movement_type: "legs" }}
@@ -61,21 +60,4 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> Response | 
     # Convert the response to JSON
     response_json = json.loads(response)
 
-    exercise_name: str | None = response_json["exercise"]
-    weight = response_json.get("weight")
-    sets = response_json.get("sets")
-    reps = response_json.get("reps")
-
-    # Resolve the exercise name
-    exercise_name_original = exercise_name
-    if exercise_name:
-        exercise_name = exercise_resolve_name(exercise_name) or exercise_name
-
-    # return the json response of the exercise name, weight, sets, and reps
-    return {
-        "name": exercise_name,
-        "name_original": exercise_name_original,
-        "weight": weight,
-        "sets": sets,
-        "reps": reps,
-    }
+    return response_json

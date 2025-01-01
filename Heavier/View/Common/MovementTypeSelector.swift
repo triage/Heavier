@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 
 extension MovementType {
-    var localizedDescription: String {
+    var localizedDescription: String? {
         switch self {
         case .core:
             return String(localized: "Core")
@@ -19,6 +19,8 @@ extension MovementType {
             return String(localized: "Legs")
         case .push:
             return String(localized: "Push")
+        default:
+            return nil
         }
     }
 }
@@ -41,7 +43,7 @@ struct MovementTypeItem: View {
     
     var body: some View {
         HStack {
-            Text(movementType.localizedDescription)
+            Text(movementType.localizedDescription ?? "")
                 .sfCompactDisplay(movementTypeSelected == movementType ? .bold : .regular, size: 15.0)
                 .padding(9.0)
                 .padding([.trailing, .leading], 8.0)
@@ -62,7 +64,7 @@ struct MovementTypeSelector: View {
     
     var body: some View {
         HStack {
-            ForEach(MovementType.allCases, id: \.rawValue) { movementType in
+            ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { movementType in
                 MovementTypeItem(
                     movementTypeSelected: movementTypeSelected,
                     movementType: movementType

@@ -128,16 +128,21 @@ struct LiftView: View {
         }
         
         do {
-            try? exercise.managedObjectContext!.save()
-#if canImport(FirebaseFunctions)
-            Task {
-                do {
-                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
-                } catch {
-                    /* noop */
-                }
-            }
-            #endif
+            try exercise.managedObjectContext!.save()
+//            Task {
+//                if let sendable = ExerciseSendable(exercise: exercise) {
+//                    await ExerciseDataBackfiller.shared.backfillMovementTypeIfNecessary(sendable)
+//                }
+//            }
+//#if canImport(FirebaseFunctions)
+//            Task {
+//                do {
+//                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
+//                } catch {
+//                    /* noop */
+//                }
+//            }
+//            #endif
             
             exercise.clearLastGroupShortDescriptionCache()
             
@@ -148,6 +153,8 @@ struct LiftView: View {
             
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
+        } catch (let error) {
+            print("error saving")
         }
     }
 

@@ -39,6 +39,7 @@ enum LiftsObservableSubject {
         do {
             try fetchedResultsController.performFetch()
             lifts = fetchedResultsController.fetchedObjects ?? []
+            backfillMovementTypes()
             if let sections = fetchedResultsController.sections {
                 Task {
                     let liftsSections = sections.map {
@@ -50,6 +51,17 @@ enum LiftsObservableSubject {
                 }
             }
         } catch { /* noop */}
+    }
+    
+    func backfillMovementTypes() {
+        let exercisesWithoutMovementTypes = lifts.compactMap {
+            $0.exercise
+        }.filter {
+            $0.movementType == nil
+        }
+        Task {
+            await ExerciseDataBackfiller.shared.backfillMovementTypesIfNecessary(exercisesWithoutMovementTypes)
+        }
     }
     
     convenience init(
