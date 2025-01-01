@@ -10,13 +10,13 @@ import FirebaseFunctions
 import CoreData
 
 struct ExerciseSendable: Sendable {
-    let managedObjectID: NSManagedObjectID
+    let id: UUID
     let name: String
     init?(exercise: Exercise) {
-        guard let name = exercise.name else {
+        guard let name = exercise.name, let id = exercise.id else {
             return nil
         }
-        self.managedObjectID = exercise.objectID
+        self.id = id
         self.name = name
     }
 }
@@ -28,7 +28,7 @@ actor ExerciseDataBackfiller {
         let movement_type: MovementType
     }
     
-    private var processedExercises: Set<NSManagedObjectID> = []
+    private var processedExercises: Set<UUID> = []
     
     func backfillMovementTypesIfNecessary(_ exercises: [Exercise]) async {
         do {
@@ -56,12 +56,12 @@ actor ExerciseDataBackfiller {
             return
         }
         // Check if this exercise has already been processed
-        guard !processedExercises.contains(exercise.managedObjectID) else {
+        guard !processedExercises.contains(exercise.id) else {
             return
         }
         
         // Mark as processed to prevent concurrent duplicate processing
-        processedExercises.insert(exercise.managedObjectID)
+        processedExercises.insert(exercise.id)
         do {
             let result = try await Functions.functions()
                 .httpsCallable("exercise_resolve_movement_type", requestAs: [String: String].self, responseAs: MovementTypeResolver.self)
@@ -69,8 +69,8 @@ actor ExerciseDataBackfiller {
             
             await PersistenceController.shared.container.performBackgroundTask { context in
                 do {
-                    guard let found = try context.existingObject(with: exercise.managedObjectID) as? Exercise else {
-                        print("Error: Exercise object not found for objectID \(exercise.managedObjectID)")
+                    guard let found = Exercise.CoreData.fetch(with: exercise.id, context: context) else {
+                        print("Error: Exercise object not found for objectID \(exercise.id)")
                         return
                     }
                     found.movementType = result.movement_type.rawValue

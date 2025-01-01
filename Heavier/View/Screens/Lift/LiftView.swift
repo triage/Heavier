@@ -129,20 +129,22 @@ struct LiftView: View {
         
         do {
             try exercise.managedObjectContext!.save()
-//            Task {
-//                if let sendable = ExerciseSendable(exercise: exercise) {
-//                    await ExerciseDataBackfiller.shared.backfillMovementTypeIfNecessary(sendable)
-//                }
-//            }
-//#if canImport(FirebaseFunctions)
-//            Task {
-//                do {
-//                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
-//                } catch {
-//                    /* noop */
-//                }
-//            }
-//            #endif
+            PersistenceController.shared.container.viewContext.performAndWait {
+                do {
+                    try PersistenceController.shared.container.viewContext.save()
+                } catch {
+                    print("Error saving viewContext: \(error)")
+                }
+            }
+#if canImport(FirebaseFunctions)
+            Task {
+                do {
+                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                } catch {
+                    /* noop */
+                }
+            }
+            #endif
             
             exercise.clearLastGroupShortDescriptionCache()
             

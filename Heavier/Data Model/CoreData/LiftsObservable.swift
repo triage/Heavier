@@ -131,6 +131,11 @@ extension LiftsObservable: NSFetchedResultsControllerDelegate {
                 guard let exercise = inserted.exercise, let liftsToday = exercise.liftsToday() else {
                     return
                 }
+                Task {
+                    if let sendable = ExerciseSendable(exercise: exercise) {
+                        await ExerciseDataBackfiller.shared.backfillMovementTypeIfNecessary(sendable)
+                    }
+                }
                 var previousVolume = liftsToday.volume
                 if let previousDate = exercise.liftsOnPreviousDay() {
                     previousVolume = previousDate.1.volume
