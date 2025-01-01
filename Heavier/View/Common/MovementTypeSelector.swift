@@ -8,7 +8,7 @@
 import Foundation
 import SwiftUI
 
-extension MuscleGroup {
+extension MovementType {
     var localizedDescription: String {
         switch self {
         case .core:
@@ -23,26 +23,26 @@ extension MuscleGroup {
     }
 }
 
-struct MuscleGroupItem: View {
-    let groupSelected: MuscleGroup?
-    let group: MuscleGroup
+struct MovementTypeItem: View {
+    let movementTypeSelected: MovementType?
+    let movementType: MovementType
     
     var color: Color {
-        if let groupSelected = groupSelected {
-            if groupSelected == group {
-                return group.color
+        if let movementTypeSelected = movementTypeSelected {
+            if movementTypeSelected == movementType {
+                return movementType.color
             }
             return Color(.groupUnselected)
         } else {
             // nothing selected
-            return group.color
+            return movementType.color
         }
     }
     
     var body: some View {
         HStack {
-            Text(group.localizedDescription)
-                .sfCompactDisplay(groupSelected == group ? .bold : .regular, size: 15.0)
+            Text(movementType.localizedDescription)
+                .sfCompactDisplay(movementTypeSelected == movementType ? .bold : .regular, size: 15.0)
                 .padding(9.0)
                 .padding([.trailing, .leading], 8.0)
         }.background(
@@ -50,29 +50,29 @@ struct MuscleGroupItem: View {
                 .foregroundStyle(color)
                 .overlay(
                     RoundedRectangle(cornerRadius: 18.0)
-                        .stroke(.white.opacity(0.8), lineWidth: groupSelected == group ? 2.0 : 0.0)
+                        .stroke(.white.opacity(0.8), lineWidth: movementTypeSelected == movementType ? 2.0 : 0.0)
                         .padding(3.0)
                 )
         )
     }
 }
 
-struct MuscleGroupSelector: View {
-    @Binding var groupSelected: MuscleGroup?
+struct MovementTypeSelector: View {
+    @Binding var movementTypeSelected: MovementType?
     
     var body: some View {
         HStack {
-            ForEach(MuscleGroup.allCases, id: \.rawValue) { group in
-                MuscleGroupItem(
-                    groupSelected: groupSelected,
-                    group: group
+            ForEach(MovementType.allCases, id: \.rawValue) { movementType in
+                MovementTypeItem(
+                    movementTypeSelected: movementTypeSelected,
+                    movementType: movementType
                 )
                 .onTapGesture {
                     withAnimation {
-                        if groupSelected == group {
-                            groupSelected = nil
+                        if movementTypeSelected == movementType {
+                            movementTypeSelected = nil
                         } else {
-                            groupSelected = group
+                            movementTypeSelected = movementType
                         }
                     }
                 }
@@ -81,12 +81,12 @@ struct MuscleGroupSelector: View {
     }
 }
 
-struct MuscleGroupSelectorPreview: PreviewProvider {
+struct MovementTypeSelectorPreview: PreviewProvider {
     static var previews: some View {
         Group {
-            MuscleGroupSelector(groupSelected: .constant(.legs))
+            MovementTypeSelector(movementTypeSelected: .constant(.legs))
                 .previewDisplayName("Legs")
-            MuscleGroupSelector(groupSelected: .constant(.core))
+            MovementTypeSelector(movementTypeSelected: .constant(.core))
                 .previewDisplayName("Core")
         }
     }

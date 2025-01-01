@@ -30,7 +30,7 @@ struct ExerciseCalendar: View {
                 content:
                     LiftsCalendarView(
                     lifts: $lifts,
-                    groupSelected: .constant(nil),
+                    movementTypeSelected: .constant(nil),
                     timestampBounds: lifts.timestampBoundsMonths,
                     monthsLayout: .horizontal(
                         options:

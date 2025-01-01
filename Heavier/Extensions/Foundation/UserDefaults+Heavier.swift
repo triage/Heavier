@@ -40,6 +40,6 @@ extension UserDefaults {
     @UserDefault(key: "feature_relevance_v1", defaultValue: false)
     static var featureRelevance: Bool
     
-    @UserDefault(key: "feature_groups_v1_xxx", defaultValue: false)
-    static var featureGroups: Bool
+    @UserDefault(key: "feature_movement_type", defaultValue: false)
+    static var featureMovementType: Bool
 }

@@ -10,7 +10,7 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
-enum MuscleGroup: String, CaseIterable {
+enum MovementType: String, CaseIterable {
     case core
     case legs
     case push
@@ -22,8 +22,8 @@ enum MuscleGroup: String, CaseIterable {
 }
 
 extension Array where Element == Lift {
-    var groups: Set<MuscleGroup> {
-        return Set(self.compactMap { $0.exercise?.group }.compactMap { MuscleGroup(rawValue: $0) })
+    var movementTypes: Set<MovementType> {
+        return Set(self.compactMap { $0.exercise?.movementType }.compactMap { MovementType(rawValue: $0) })
     }
 }
 
@@ -39,7 +39,7 @@ struct DayLabel: View {
     struct ViewModel: Equatable {
         let lifts: [Lift]?
         let day: DayComponents
-        let groupSelected: MuscleGroup?
+        let movementTypeSelected: MovementType?
         
         var hasLifts: Bool {
             guard let count = lifts?.count else {
@@ -53,8 +53,8 @@ struct DayLabel: View {
         }
         
         var textColor: Color {
-            if let groupSelected = groupSelected {
-                return groups.contains(groupSelected) ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
+            if let movementTypeSelected = movementTypeSelected {
+                return groups.contains(movementTypeSelected) ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
             }
             return hasLifts ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
         }
@@ -64,8 +64,8 @@ struct DayLabel: View {
         }
         
         var borderColor: Color {
-            if let groupSelected = groupSelected {
-                return groups.contains(groupSelected) ? Color(.calendarDayLifts) : .clear
+            if let movementTypeSelected = movementTypeSelected {
+                return groups.contains(movementTypeSelected) ? Color(.calendarDayLifts) : .clear
             }
             return hasLifts ? Color(.calendarDayLifts) : .clear
         }
@@ -74,14 +74,14 @@ struct DayLabel: View {
             hasLifts ? 2.0 : 0.0
         }
         
-        var groups: [MuscleGroup] {
+        var groups: [MovementType] {
             guard let lifts = lifts else {
-                return [MuscleGroup]()
+                return [MovementType]()
             }
-            let groups = Array(lifts.groups)
-            if let groupSelected = groupSelected {
-                if groups.contains(groupSelected) {
-                    return [groupSelected]
+            let groups = Array(lifts.movementTypes)
+            if let movementTypeSelected = movementTypeSelected {
+                if groups.contains(movementTypeSelected) {
+                    return [movementTypeSelected]
                 }
                 return []
             }

@@ -61,7 +61,7 @@ struct PersistenceController {
     class ExerciseJSONObject: Decodable {
         let name: String
         let relevance: Int
-        let group: String?
+        let movementType: String?
     }
 
     init(inMemory: Bool = false) {
@@ -99,7 +99,7 @@ struct PersistenceController {
             // already have old-style default content
             if UserDefaults.featureRelevance == false {
                 // upgrade
-                let _ = await PersistenceController.shared.container.performBackgroundTask { (context) in
+                let _ = await PersistenceController.shared.container.performBackgroundTask { (context) -> Bool in
                     guard let exercises: [ExerciseJSONObject]
                             = JSONSerialization.load(fileName: "exercises-default") else {
                         return false
@@ -110,7 +110,7 @@ struct PersistenceController {
                         if let results: [Exercise] = try? context.fetch(fetchRequest) {
                             results.forEach {
                                 $0.relevance = Int16(json.relevance)
-                                $0.group = json.group
+                                $0.movementType = json.movementType
                             }
                         }
                     }
@@ -143,7 +143,7 @@ struct PersistenceController {
                                 = Exercise(
                                     name: json.name.capitalized,
                                     relevance: json.relevance,
-                                    group: json.group,
+                                    movementType: json.movementType,
                                     context: context
                                 ) else {
                             return
@@ -164,9 +164,9 @@ struct PersistenceController {
     }
     
     @discardableResult
-    private static func addGroupIfNecessary() -> Future<Bool, Never> {
+    private static func addMovementTypeIfNecessary() -> Future<Bool, Never> {
         Future { promise in
-            if UserDefaults.featureGroups == false {
+            if UserDefaults.featureMovementType == false {
                 PersistenceController.shared.container.performBackgroundTask { (context) in
                     guard let exercisesJSON: [ExerciseJSONObject]
                             = JSONSerialization.load(fileName: "exercises-default") else {
@@ -179,12 +179,12 @@ struct PersistenceController {
                                 exercise.name?.lowercased() == $0.name.lowercased()
                             }
                             if let matchingExercise = matchingExercise {
-                                exercise.group = matchingExercise.group
+                                exercise.movementType = matchingExercise.movementType
                             }
                         }
                         
                         try context.save()
-                        UserDefaults.featureGroups = true
+                        UserDefaults.featureMovementType = true
                         promise(.success(true))
                     } catch {
                         promise(.success(true))
@@ -201,7 +201,7 @@ struct PersistenceController {
             if !migrated {
                 addRelevanceIfNecessary()
             }
-            addGroupIfNecessary()
+            addMovementTypeIfNecessary()
         }
     }
 }
