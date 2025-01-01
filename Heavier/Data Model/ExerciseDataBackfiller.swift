@@ -21,8 +21,8 @@ struct ExerciseSendable: Sendable {
     }
 }
 
-actor ExerciseDataBackfiller {
-    static let shared = ExerciseDataBackfiller()
+@globalActor actor ExerciseDataBackfillActor {
+    static let shared = ExerciseDataBackfillActor()
     
     private struct MovementTypeResolver: Decodable {
         let movement_type: MovementType
@@ -31,23 +31,18 @@ actor ExerciseDataBackfiller {
     private var processedExercises: Set<UUID> = []
     
     func backfillMovementTypesIfNecessary(_ exercises: [Exercise]) async {
-        do {
-            let exercises = exercises.filter {
-                $0.movementType == nil
-            }
-            try exercises.first?.managedObjectContext?.obtainPermanentIDs(for: exercises)
-            let sendables = exercises.map {
-                ExerciseSendable(exercise: $0)
-            }
-            await withDiscardingTaskGroup { group in
-                for exercise in sendables {
-                    group.addTask { [weak self] in
-                        await self?.backfillMovementTypeIfNecessary(exercise)
-                    }
+        let exercises = exercises.filter {
+            $0.movementType == nil
+        }
+        let sendables = exercises.map {
+            ExerciseSendable(exercise: $0)
+        }
+        await withDiscardingTaskGroup { group in
+            for exercise in sendables {
+                group.addTask { [weak self] in
+                    await self?.backfillMovementTypeIfNecessary(exercise)
                 }
             }
-        } catch(let error) {
-            print("error getting ids: \(error)")
         }
     }
     
