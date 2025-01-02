@@ -83,7 +83,7 @@ struct RecordLiftIntent: AppIntent {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
             if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters)) {
                 self.reps = parsed.reps
-                self.sets = parsed.sets
+                self.sets = parsed.sets ?? 1
                 self.name = parsed.name
                 self.weight = parsed.weight
 
