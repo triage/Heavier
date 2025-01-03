@@ -32,6 +32,12 @@ extension RecordLiftIntent {
         if let found = exactMatch {
             return found
         }
+        
+        // see if there's a fuzzy match
+        if let found = try? Exercise.CoreData.fuzzyMatch(name: name, context: context) {
+            return found
+        }
+        
         // no exact match found, or multiple exact matches found. Search for
         // exercises _like_ search and ask the user to disambiguate
         guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(name)) else {

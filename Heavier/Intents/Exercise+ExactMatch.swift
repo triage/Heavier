@@ -26,4 +26,72 @@ extension Exercise.CoreData {
             throw error
         }
     }
+    
+    static func fuzzyMatch(name: String, context: NSManagedObjectContext) throws -> Exercise? {
+        do {
+            let fetchRequest = Exercise.fetchRequest()
+            let list = try context.fetch(fetchRequest)
+            if let result = Heavier.fuzzyMatch(query: name, list: list) {
+                print("Closest match: \(result)") // Output: "lat pull-down"
+                return result
+            } else {
+                print("No matches found.")
+                return nil
+            }
+        }
+    }
+}
+
+fileprivate func fuzzyMatch(query: String, list: [Exercise]) -> Exercise? {
+    guard !list.isEmpty else { return nil }
+    
+    // Function to calculate Levenshtein Distance
+    func levenshtein(_ a: String, _ b: String) -> Int {
+        let aCount = a.count
+        let bCount = b.count
+        let aArray = Array(a)
+        let bArray = Array(b)
+        
+        var matrix = Array(repeating: Array(repeating: 0, count: bCount + 1), count: aCount + 1)
+        
+        for i in 0...aCount {
+            matrix[i][0] = i
+        }
+        for j in 0...bCount {
+            matrix[0][j] = j
+        }
+        
+        for i in 1...aCount {
+            for j in 1...bCount {
+                if aArray[i - 1] == bArray[j - 1] {
+                    matrix[i][j] = matrix[i - 1][j - 1]
+                } else {
+                    matrix[i][j] = min(
+                        matrix[i - 1][j] + 1, // Deletion
+                        matrix[i][j - 1] + 1, // Insertion
+                        matrix[i - 1][j - 1] + 1 // Substitution
+                    )
+                }
+            }
+        }
+        
+        return matrix[aCount][bCount]
+    }
+    
+    // Find the closest match
+    var closestMatch: Exercise? = nil
+    var smallestDistance = Int.max
+    
+    for item in list {
+        guard let name = item.name?.lowercased() else {
+            continue
+        }
+        let distance = levenshtein(query.lowercased(), name)
+        if distance < smallestDistance {
+            smallestDistance = distance
+            closestMatch = item
+        }
+    }
+    
+    return closestMatch
 }

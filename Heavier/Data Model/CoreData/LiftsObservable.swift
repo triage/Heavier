@@ -39,6 +39,9 @@ enum LiftsObservableSubject {
         do {
             try fetchedResultsController.performFetch()
             lifts = fetchedResultsController.fetchedObjects ?? []
+            Task {
+                await backfillMovementTypes()
+            }
             if let sections = fetchedResultsController.sections {
                 Task {
                     let liftsSections = sections.map {
@@ -50,6 +53,15 @@ enum LiftsObservableSubject {
                 }
             }
         } catch { /* noop */}
+    }
+    
+    @ExerciseDataBackfillActor func backfillMovementTypes() async {
+        let exercisesWithoutMovementTypes = lifts.compactMap {
+            $0.exercise
+        }.filter {
+            $0.movementType == nil
+        }
+        await ExerciseDataBackfillActor.shared.backfillMovementTypesIfNecessary(exercisesWithoutMovementTypes)
     }
     
     convenience init(
@@ -118,6 +130,11 @@ extension LiftsObservable: NSFetchedResultsControllerDelegate {
             if let inserted = anObject as? Lift {
                 guard let exercise = inserted.exercise, let liftsToday = exercise.liftsToday() else {
                     return
+                }
+                Task {
+                    if let sendable = ExerciseSendable(exercise: exercise) {
+                        await ExerciseDataBackfillActor.shared.backfillMovementTypeIfNecessary(sendable)
+                    }
                 }
                 var previousVolume = liftsToday.volume
                 if let previousDate = exercise.liftsOnPreviousDay() {

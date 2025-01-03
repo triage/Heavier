@@ -130,6 +130,9 @@
     "Congratulations!" : {
 
     },
+    "Core" : {
+
+    },
     "Create a new exercise for %@?" : {
 
     },
@@ -181,6 +184,9 @@
     "lb" : {
       "comment" : "Pounds (abbreviation"
     },
+    "Legs" : {
+
+    },
     "Light weight, baby!" : {
 
     },
@@ -222,6 +228,12 @@
       }
     },
     "pounds" : {
+
+    },
+    "Pull" : {
+
+    },
+    "Push" : {
 
     },
     "Record a lift" : {
