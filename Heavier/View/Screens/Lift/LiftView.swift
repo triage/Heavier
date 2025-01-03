@@ -128,7 +128,14 @@ struct LiftView: View {
         }
         
         do {
-            try? exercise.managedObjectContext!.save()
+            try exercise.managedObjectContext!.save()
+            PersistenceController.shared.container.viewContext.performAndWait {
+                do {
+                    try PersistenceController.shared.container.viewContext.save()
+                } catch {
+                    print("Error saving viewContext: \(error)")
+                }
+            }
 #if canImport(FirebaseFunctions)
             Task {
                 do {
@@ -148,6 +155,8 @@ struct LiftView: View {
             
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
+        } catch (let error) {
+            print("error saving")
         }
     }
 

@@ -10,6 +10,24 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
+enum MovementType: String, CaseIterable, Decodable {
+    case core
+    case legs
+    case push
+    case pull
+    case unknown
+    
+    var color: Color {
+        Color(self.rawValue)
+    }
+}
+
+extension Array where Element == Lift {
+    var movementTypes: Set<MovementType> {
+        return Set(self.compactMap { $0.exercise?.movementType }.compactMap { MovementType(rawValue: $0) })
+    }
+}
+
 struct DayLabel: View {
     
     /// Properties that are set once when we initialize the view.
@@ -22,6 +40,7 @@ struct DayLabel: View {
     struct ViewModel: Equatable {
         let lifts: [Lift]?
         let day: DayComponents
+        let movementTypeSelected: MovementType?
         
         var hasLifts: Bool {
             guard let count = lifts?.count else {
@@ -35,7 +54,10 @@ struct DayLabel: View {
         }
         
         var textColor: Color {
-            hasLifts ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
+            if let movementTypeSelected = movementTypeSelected {
+                return groups.contains(movementTypeSelected) ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
+            }
+            return hasLifts ? Color(.calendarDayLifts) : Color(.calendarDayDefault)
         }
         
         var text: String {
@@ -43,11 +65,28 @@ struct DayLabel: View {
         }
         
         var borderColor: Color {
-            hasLifts ? Color(.calendarDayLifts) : .clear
+            if let movementTypeSelected = movementTypeSelected {
+                return groups.contains(movementTypeSelected) ? Color(.calendarDayLifts) : .clear
+            }
+            return hasLifts ? Color(.calendarDayLifts) : .clear
         }
         
         var borderWidth: CGFloat {
             hasLifts ? 2.0 : 0.0
+        }
+        
+        var groups: [MovementType] {
+            guard let lifts = lifts else {
+                return [MovementType]()
+            }
+            let groups = Array(lifts.movementTypes)
+            if let movementTypeSelected = movementTypeSelected {
+                if groups.contains(movementTypeSelected) {
+                    return [movementTypeSelected]
+                }
+                return []
+            }
+            return groups
         }
     }
     
@@ -64,6 +103,14 @@ struct DayLabel: View {
                 Circle()
                     .stroke(viewModel.borderColor, lineWidth: viewModel.borderWidth)
                     .frame(width: 50.0, height: 50.0)
+            )
+            .overlay(
+                ForEach(Array(viewModel.groups.enumerated()), id: \.element) { item, element in
+                    let width = 43 - CGFloat(item) * 8.0
+                    Circle()
+                        .stroke(element.color, lineWidth: 5.0)
+                        .frame(width: width, height: width)
+                }
             )
     }
 }

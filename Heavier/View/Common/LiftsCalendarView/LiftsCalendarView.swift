@@ -16,6 +16,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
     typealias DaySelectionhandler = ((DayComponents) -> Void)
     
     @Binding var lifts: [Lift]
+    @Binding var movementType: MovementType?
     
     private let days: [String: [Lift]]
     private let onDateSelect: DaySelectionhandler
@@ -36,11 +37,13 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
     
     init(
         lifts: Binding<[Lift]>,
+        movementTypeSelected: Binding<MovementType?>,
         timestampBounds: ClosedRange<Date>? = nil,
         monthsLayout: MonthsLayout = MonthsLayout.vertical(options: VerticalMonthsLayoutOptions()),
         onDateSelect: @escaping DaySelectionhandler
     ) {
         self._lifts = lifts
+        self._movementType = movementTypeSelected
         self.monthsLayout = monthsLayout
         self.onDateSelect = onDateSelect
         self.timestampBounds = timestampBounds
@@ -60,17 +63,18 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
     }
     
     func makeUIView(context: Context) -> CalendarView {
-        let calendar = CalendarView(initialContent: makeContent())
-        return calendar
+        CalendarView(initialContent: makeContent())
     }
     
     class Coordinator: NSObject {
         let daySelectionHandler: DaySelectionhandler
+        let movementTypeSelected: MovementType?
         
-        private var didScrollToLatestDate = false
+        var didScrollToLatestDate = false
         
-        init(daySelectionHandler: @escaping DaySelectionhandler) {
+        init(daySelectionHandler: @escaping DaySelectionhandler, movementTypeSelected: MovementType?) {
             self.daySelectionHandler = daySelectionHandler
+            self.movementTypeSelected = movementTypeSelected
         }
         
         var shouldScrollToLatestDate: Bool {
@@ -80,7 +84,8 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
     
     func makeCoordinator() -> LiftsCalendarView.Coordinator {
         Coordinator(
-            daySelectionHandler: onDateSelect
+            daySelectionHandler: onDateSelect,
+            movementTypeSelected: movementType
         )
     }
     
@@ -89,6 +94,7 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
         uiView.setContent(makeContent())
         if let timestampBounds = timestampBounds, context.coordinator.shouldScrollToLatestDate {
             uiView.scroll(toMonthContaining: timestampBounds.upperBound, scrollPosition: .centered, animated: false)
+            context.coordinator.didScrollToLatestDate = true
         }
     }
     
@@ -133,7 +139,11 @@ struct LiftsCalendarView: UIViewRepresentable, Equatable {
             visibleDateRange: calendarBounds,
             monthsLayout: monthsLayout
         ).dayItemProvider { day in
-            DayLabel(viewModel: .init(lifts:  days[day.description], day: day)).calendarItemModel
+            DayLabel(viewModel: .init(
+                lifts:  days[day.description],
+                day: day,
+                movementTypeSelected: movementType
+            )).calendarItemModel
         }.monthHeaderItemProvider { month in
             MonthLabel(viewModel: .init(month: month)).calendarItemModel
         }
@@ -150,6 +160,7 @@ struct LiftsCalendar_ContentPreviews: PreviewProvider {
         Group {
             LiftsCalendarView(
                 lifts: .constant(Exercise.Preview.preview.lifts!.array as! [Lift]),
+                movementTypeSelected: .constant(nil),
                 onDateSelect: { day in }
             )
         }.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)

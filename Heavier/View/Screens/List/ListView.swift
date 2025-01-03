@@ -49,6 +49,7 @@ struct ListView: View {
             exerciseSelected = Exercise(
                 name: name,
                 relevance: Exercise.Relevance.maximum,
+                movementType: nil,
                 context: PersistenceController.scrapContext
             )
         } label: {
