@@ -20,14 +20,6 @@ struct LiftEntity {
         case exerciseNotFound
     }
     
-    let boosts = [
-        String(localized: "Nice job!"),
-        String(localized: "Nice work!"),
-        String(localized: "Congratulations!"),
-        String(localized: "You did it!"),
-        String(localized: "Light weight, baby!")
-    ]
-    
     static var defaultQuery = Query()
     var displayRepresentation: DisplayRepresentation {
         switch context {
