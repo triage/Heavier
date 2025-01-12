@@ -4,8 +4,8 @@
         <source src="{{.}}" type="video/mp4">
     </video>{{end}}
     <div id="overlay">
-        {{ with .title }}<h1>{{ . }}</h1>{{ end }}
-        {{ with .content }}<h2>{{ . | safeHTML }}</h2>{{ end }}
+        {{ with .title }}<h2>{{ . }}</h2>{{ end }}
+        {{ with .content }}<h3>{{ . | safeHTML }}</h3>{{ end }}
     </div>
     <style type="text/css">
         #overlay * {
