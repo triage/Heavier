@@ -34,7 +34,7 @@ googleAnalytics = "G-ZH6TQPPPE7"
 ## -----------------------------------------------
 
 [Params]
-  description = "Heavier - A progressive overload weightlifting app for iOS"
+  description = "Heavier - A beautiful, fast progressive overload weightlifting app for iOS, with hands-free integration with Siri and Apple Intelligence"
   logo = "images/banner.jpg"
   favicon = true
   author = "Strategic Information Services"

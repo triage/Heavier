@@ -1,9 +1,10 @@
 ####################### Spotlight #########################
 style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
 id: "first"
-title : "Log your progress and Get stronger."
+title : "Daily run-down of your workouts"
 content: |
-  What did I lift last Thursday? Never forget.
+  Heavier provides a complete list of all your lifts on a given day.<br /><br />
+  See what you did last time, and what you need to do today.
 image:
   src: "images/liftsOnDay.png"
   alt: "Progressive Overload app - Lifts on day"
