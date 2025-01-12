@@ -3,5 +3,8 @@ style: "style1 onscroll-image-fade-in"
 id: "siri"
 title : "Hands-free operation with Siri and Apple Intelligence. Just say:"
 content: |
-  <p class="header">"Record a lift in Heavier"</p>
+  <p class="header">"Record a lift in Heavier"<br /></p>
+  "Leg press, 500 pounds, 10 reps"<br />
+  "5 reps, 225 pounds, bench press"<br />
+  "Deadlift, 315 pounds, 3 reps"
 background_video: "background-video.mov"

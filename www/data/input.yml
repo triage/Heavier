@@ -1,0 +1,6 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Fast input"
+content: |
+  Big, swipable inputs for your shaky, sweaty hands. Keyboards are clunky. Heavier is fast.
+image: "images/liftinput-fastest.gif"
