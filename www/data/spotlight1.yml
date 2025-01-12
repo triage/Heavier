@@ -4,4 +4,6 @@ id: "first"
 title : "All your lifts. In one place."
 content: |
   How much did I bench last time?<br />How many pull-ups did I do?<br />All at your fingertips.
-image: "images/exercises.png"
+image:
+  src: "images/exercises.png"
+  alt: "Progressive Overload app - Exercises"

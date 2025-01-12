@@ -1,0 +1,13 @@
+<!-- Spotlight -->
+<section class="spotlight {{ .style }} overflow-hidden"{{ with .id }} id="{{ . }}"{{ end }} style="overflow: hidden; padding-top: 12px;">
+    <div class="content">
+        {{ with .title }}<h1>{{ . }}</h1>{{ end }}
+        {{ with .content }}<p>{{ . | safeHTML }}</p>{{ end }}
+        {{ with .button }}<ul class="actions stacked">
+            <li><a href="{{ .link }}" class="button">{{ .label }}</a></li>
+        </ul>{{ end }}
+    </div>
+    {{ with .image }}<div class="image" style="background-color: transparent; height: 500px; overflow: hidden;">
+        <img src="{{ .src }}" alt="{{ .alt }}" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
+    </div>{{ end }}
+</section>

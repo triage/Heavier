@@ -4,4 +4,6 @@ id: "first"
 title : "Log your progress and Get stronger."
 content: |
   What did I lift last Thursday? Never forget.
-image: "images/liftsOnDay.png"
+image:
+  src: "images/liftsOnDay.png"
+  alt: "Progressive Overload app - Lifts on day"

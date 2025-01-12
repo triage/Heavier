@@ -3,4 +3,8 @@ style: "style1 orient-left content-align-left image-position-center onscroll-ima
 title : "A beautiful calendar"
 content: |
   Spot long-term trends. Are you hitting every muscle group? How many times per week are you hitting legs? Gain insights.
-image: "images/calendar-all.png"
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload app - calendar"
+
+

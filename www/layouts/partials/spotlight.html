@@ -8,6 +8,6 @@
         </ul>{{ end }}
     </div>
     {{ with .image }}<div class="image" style="background-color: transparent; height: 500px; overflow: hidden;">
-        <img src="{{ . }}" alt="" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
+        <img src="{{ .src }}" alt="{{ .alt }}" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
     </div>{{ end }}
 </section>
