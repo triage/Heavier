@@ -45,5 +45,10 @@ googleAnalytics = "G-ZH6TQPPPE7"
     keywords = "weightlifting, progressive overload, gym, fitness, app, iphone, weight, lifting, heavier, heavy"
 
 [Params.social]
+  #github = "https://github.com/caressofsteel/"
+  #twitter = "https://twitter.com/caressofsteel_"
+  #email = "caressofsteel@protonmail.com"
+  instagram = "https://www.instagram.com/heavierapp"
+  #linkedin = "https://linkedin.com"
 
 [Params.asset]
