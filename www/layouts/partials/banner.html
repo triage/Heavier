@@ -18,13 +18,33 @@
     {{ with .image }}<div class="image">
         <img src="{{.}}" alt="Hugo Story" />
     </div>{{end}}
-    {{ with .video }}<div class="video" style="overflow: hidden;">
-        <video style="object-fit: cover; height: 100%;" width="100%" autoplay playsinline muted loop src="{{.}}" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
+    {{ with .video }}<div id="videoWrapper" style="overflow: hidden;">
+        <video autoplay playsinline muted loop src="{{.}}" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
     </div>{{end}}
     <style type="text/css">
+        @media screen and (min-width: 500px) {
+            video {
+                height: 100%;
+            }
+            #videoWrapper {
+                object-fit: cover; 
+            }
+        }
+
         @media screen and (max-width: 500px) {
             #qr-code {
                 display: none;
+            }
+            video {
+                object-fit: contain;
+                width: 100%;
+                height: 100%;
+
+            }
+            #videoWrapper {
+                width: 100%;
+                aspect-ratio: 16 / 18;
+                margin-top: 50px;
             }
         }
     </style>

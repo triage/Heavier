@@ -7,8 +7,15 @@
     <generator>Hugo</generator>
     <language>en</language>
     <copyright>{year}</copyright>
-    <lastBuildDate>Fri, 27 Dec 2024 00:01:28 -0500</lastBuildDate>
+    <lastBuildDate>Mon, 13 Jan 2025 23:07:59 -0500</lastBuildDate>
     <atom:link href="//localhost:1313/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Articles</title>
+      <link>//localhost:1313/items/</link>
+      <pubDate>Mon, 13 Jan 2025 23:07:59 -0500</pubDate>
+      <guid>//localhost:1313/items/</guid>
+      <description></description>
+    </item>
     <item>
       <title>Progressive Overload</title>
       <link>//localhost:1313/progressive-overload/</link>

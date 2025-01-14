@@ -46,6 +46,10 @@
           </li>
         
           <li>
+            <a href="./items/">Articles</a>
+          </li>
+        
+          <li>
             <a href="./progressive-overload/">Progressive Overload</a>
           </li>
         
@@ -110,13 +114,33 @@
         </div>
     </div>
     
-    <div class="video" style="overflow: hidden;">
-        <video style="object-fit: cover; height: 100%;" width="100%" autoplay playsinline muted loop src="./Web%20-%2050p.mov" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
+    <div id="videoWrapper" style="overflow: hidden;">
+        <video autoplay playsinline muted loop src="./Web%20-%2050p.mov" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
     </div>
     <style type="text/css">
+        @media screen and (min-width: 500px) {
+            video {
+                height: 100%;
+            }
+            #videoWrapper {
+                object-fit: cover; 
+            }
+        }
+
         @media screen and (max-width: 500px) {
             #qr-code {
                 display: none;
+            }
+            video {
+                object-fit: contain;
+                width: 100%;
+                height: 100%;
+
+            }
+            #videoWrapper {
+                width: 100%;
+                aspect-ratio: 16 / 18;
+                margin-top: 50px;
             }
         }
     </style>
