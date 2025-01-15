@@ -2,5 +2,10 @@
 style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
 title : "A beautiful calendar"
 content: |
-  Spot long-term trends. Are you hitting every muscle group? How many times per week are you hitting legs? Gain insights.
-image: "images/calendar-all.png"
+  Heavier provides a wonderful calendar for you to review your past workouts, and the ability to filter your exercises by movement type (push, pull, legs and core).<br /><br />
+  Spot long-term trends in your workouts to be sure you're hitting every muscle group. How many times per week are you hitting legs? Maybe it's time to add another pull day or some additional core work? Heavier provides visual insight.
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload app - calendar"
+
+

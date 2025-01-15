@@ -1,15 +1,15 @@
 <!DOCTYPE HTML>
 
-<html>
+<html lang="en">
 	
 	<head>
-	<meta name="generator" content="Hugo 0.139.3"><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+	<meta name="generator" content="Hugo 0.139.3">
 	<title>Heavier - Weightlifting Progressive Overload App for iOS</title>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
 	<meta name="author" content="Strategic Information Services">
-	<meta name="description" content="Heavier - A progressive overload weightlifting app for iOS" />
-	<link rel="canonical" href="//localhost:1313/" />
+	<meta name="description" content="Heavier - A beautiful, fast progressive overload weightlifting app for iOS, with hands-free integration with Siri and Apple Intelligence" />
+	<link rel="canonical" href="https://heavierapp.com/" />
 	
 	<meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ffffff">	
@@ -22,15 +22,15 @@
 	
 	
 	
-	<link rel="stylesheet" href="./css/main.css">
+	<link rel="stylesheet" href="./css/main.min.css">
 	
 	
 	
-	<noscript><link rel="stylesheet" href="./css/noscript.css" /></noscript>
+	<noscript><link rel="stylesheet" href="./css/noscript.min.css" /></noscript>
 	
 
 	
-	<link rel="stylesheet" href="//localhost:1313/css/fontawesome-all.min.css">
+	<link rel="stylesheet" href="https://heavierapp.com/css/fontawesome-all.min.css">
 
 </head>
 
@@ -43,6 +43,10 @@
         
           <li>
             <a href="./about/">About</a>
+          </li>
+        
+          <li>
+            <a href="./items/">Articles</a>
           </li>
         
           <li>
@@ -93,7 +97,7 @@
 	
 <section class="banner style1 orient-left content-align-left image-position-right fullscreen onload-image-fade-in onload-content-fade-right">
     <div class="content" style="align-items: center; padding-bottom: 24px;">
-        <img src="images/1024.png" width="100" />
+        <img src="images/1024.png" width="100" alt="Heavier logo" />
         <br />
         <h1>Heavier - Progressive Overload App</h1>
         <h2>A no-frills weightlifting tracking app for iOS.
@@ -101,22 +105,42 @@
         <h2>Do 1% better every day. Lift more weight. Get stronger. Faster.
 </h2>
 
-        <img id="qr-code" src="./images/qr-code.png" alt="Download on the App Store" style="max-height: 180px" />
+        <img id="qr-code" src="./images/qr-code.png" alt="Download Heavier Progresive Overload App on the App Store" style="max-height: 180px" />
 
         <div id="download">
             <a href="https://apps.apple.com/us/app/heavier/id1543576981?itscg=30200&itsct=apps_box_badge&mttnsubad=1543576981" style="display: inline-block;">
-                <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
+                <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download Heavier Progressive Overload App on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
             </a>
         </div>
     </div>
     
-    <div class="video" style="overflow: hidden;">
-        <video style="object-fit: cover; height: 100%;" width="100%" autoplay playsinline muted loop src="./Web%20-%2050p.mov" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
+    <div id="videoWrapper" style="overflow: hidden;">
+        <video autoplay playsinline muted loop src="./Web%20-%2050p.mov" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
     </div>
     <style type="text/css">
+        @media screen and (min-width: 500px) {
+            video {
+                height: 100%;
+            }
+            #videoWrapper {
+                object-fit: cover; 
+            }
+        }
+
         @media screen and (max-width: 500px) {
             #qr-code {
                 display: none;
+            }
+            video {
+                object-fit: contain;
+                width: 100%;
+                height: 100%;
+
+            }
+            #videoWrapper {
+                width: 100%;
+                aspect-ratio: 16 / 18;
+                margin-top: 50px;
             }
         }
     </style>
@@ -127,12 +151,12 @@
         <source src="background-video.mov" type="video/mp4">
     </video>
     <div id="overlay">
-        <h1>Hands-free operation with Siri and Apple Intelligence. Just say:</h1>
-        <h2><p class="header">"Record a lift in Heavier"<br /></p>
+        <h2>Hands-free operation with Siri and Apple Intelligence. Just say:</h2>
+        <h3><p class="header">"Record a lift in Heavier"<br /></p>
 "Leg press, 500 pounds, 10 reps"<br />
 "5 reps, 225 pounds, bench press"<br />
 "Deadlift, 315 pounds, 3 reps"
-</h2>
+</h3>
     </div>
     <style type="text/css">
         #overlay * {
@@ -178,64 +202,74 @@
 	
 <section class="spotlight style1 orient-left content-align-left image-position-center onscroll-image-fade-in overflow-hidden" style="overflow: hidden; padding-top: 12px;">
     <div class="content">
-        <h2>Fast input</h2>
-        <p>Big, swipable inputs for your shaky, sweaty hands. Keyboards are clunky. Heavier is fast.
+        <h2>Fast input so you can stay focused.</h2>
+        <p>Heavier makes it much easier to log your reps, sets and weight.
+Get back to your weights quicker and with less headache. With big, swipable inputs for your shaky, sweaty hands. Keyboards are clunky and error-prone. Heavier is fast.
 </p>
         
     </div>
     <div class="image" style="background-color: transparent; height: 500px; overflow: hidden;">
-        <img src="images/liftinput-fastest.gif" alt="" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
+        <img src="images/liftinput-fastest.gif" alt="Progressive Overload app - Lift input" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
     </div>
 </section>
 	
 <section class="spotlight style1 orient-right content-align-left image-position-center onscroll-image-fade-in overflow-hidden" id="first" style="overflow: hidden; padding-top: 12px;">
     <div class="content">
         <h2>All your lifts. In one place.</h2>
-        <p>How much did I bench last time?<br />How many pull-ups did I do?<br />All at your fingertips.
+        <p>How much did I bench last time?<br />How many pull-ups did I do?<br />All at your fingertips.<br /><br />
+Heavier provides a simple list of all your exercises, with the most recent lift and date prominently highlighted.
 </p>
         
     </div>
     <div class="image" style="background-color: transparent; height: 500px; overflow: hidden;">
-        <img src="images/exercises.png" alt="" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
+        <img src="images/exercises.png" alt="Progressive Overload app - Exercises" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
     </div>
 </section>
 	
 <section class="spotlight style1 orient-left content-align-left image-position-center onscroll-image-fade-in overflow-hidden" style="overflow: hidden; padding-top: 12px;">
     <div class="content">
         <h2>A beautiful calendar</h2>
-        <p>Spot long-term trends. Are you hitting every muscle group? How many times per week are you hitting legs? Gain insights.
+        <p>Heavier provides a wonderful calendar for you to review your past workouts, and the ability to filter your exercises by movement type (push, pull, legs and core).<br /><br />
+Spot long-term trends in your workouts to be sure you're hitting every muscle group. How many times per week are you hitting legs? Maybe it's time to add another pull day or some additional core work? Heavier provides visual insight.
 </p>
         
     </div>
     <div class="image" style="background-color: transparent; height: 500px; overflow: hidden;">
-        <img src="images/calendar-all.png" alt="" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
+        <img src="images/calendar-all.png" alt="Progressive Overload app - calendar" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
     </div>
 </section>
 	
 <section class="spotlight style1 orient-right content-align-left image-position-center onscroll-image-fade-in overflow-hidden" id="first" style="overflow: hidden; padding-top: 12px;">
     <div class="content">
-        <h2>Log your progress and Get stronger.</h2>
-        <p>What did I lift last Thursday? Never forget.
+        <h2>Daily run-down of your workouts</h2>
+        <p>Heavier provides a complete list of all your lifts on a given day.<br /><br />
+See what you did last time, and what you need to do today.
 </p>
         
     </div>
     <div class="image" style="background-color: transparent; height: 500px; overflow: hidden;">
-        <img src="images/liftsOnDay.png" alt="" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
+        <img src="images/liftsOnDay.png" alt="Progressive Overload app - Lifts on day" class="object"  style="object-fit: contain; min-height: 600px; background-color: transparent;" />
     </div>
 </section>
 	
 <footer class="wrapper style1 align-center">
     <div class="inner">
         <ul class="icons">
-            <li><a href="privacypolicy">Privacy Policy</a></li>
+            <li><a href="privacy-policy">Privacy Policy</a></li>
         </ul>
-        
+        <ul class="icons">
+            
+            
+            <li><a target="_blank" href="https://www.instagram.com/heavierapp" class="icon brands style2 fa-instagram"><span class="label">Instagram</span></a></li>
+            
+            
+        </ul>
         <a href="https://strategicinformationservices.com">Strategic Information Services, LLC &copy; 2025</a>
 </div>
 </footer>
 
 
-<script type="text/javascript" src="//localhost:1313/js/fontawesome-all.min.js"></script>
+<script type="text/javascript" src="https://heavierapp.com/js/fontawesome-all.min.js"></script>
 
 
 		

@@ -1,7 +1,7 @@
 <!-- Items -->
 <section class="wrapper style1 align-center">
     <div class="inner">
-        {{ with .title }}<h2>{{ . }}</h2>{{ end }}
+        {{ with .title }}<h1>{{ . }}</h1>{{ end }}
         {{ with .content }}<p>{{ . | safeHTML }}</p>{{ end }}
         <div class="items {{ .style }}">
             {{ range .items }}
@@ -10,3 +10,16 @@
         </div>
     </div>
 </section>
+<style type="text/css">
+    .inner {
+        text-align: left;
+        min-width: 300px;
+        max-width: 700px;
+    }
+    section {
+        margin-bottom: 3rem;
+    }
+    .items {
+        justify-content: flex-start;
+    }
+</style>

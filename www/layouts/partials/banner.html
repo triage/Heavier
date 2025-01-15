@@ -1,30 +1,50 @@
 <!-- Banner -->
 <section class="banner {{ .style }}">
     <div class="content" style="align-items: center; padding-bottom: 24px;">
-        <img src="images/1024.png" width="100" />
+        <img src="images/1024.png" width="100" alt="Heavier logo" />
         <br />
         {{ with .title }}<h1>{{ . }}</h1>{{ end }}
         {{ with .subtitle }}<h2>{{ . | safeHTML }}</h2>{{ end }}
         {{ with .content }}<h2>{{ . | safeHTML }}</h2>{{ end }}
 
-        <img id="qr-code" src="/images/qr-code.png" alt="Download on the App Store" style="max-height: 180px" />
+        <img id="qr-code" src="/images/qr-code.png" alt="Download Heavier Progresive Overload App on the App Store" style="max-height: 180px" />
 
         <div id="download">
             <a href="https://apps.apple.com/us/app/heavier/id1543576981?itscg=30200&itsct=apps_box_badge&mttnsubad=1543576981" style="display: inline-block;">
-                <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
+                <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us?releaseDate=1608595200" alt="Download Heavier Progressive Overload App on the App Store" style="height: 72px; vertical-align: middle; object-fit: contain;" />
             </a>
         </div>
     </div>
     {{ with .image }}<div class="image">
         <img src="{{.}}" alt="Hugo Story" />
     </div>{{end}}
-    {{ with .video }}<div class="video" style="overflow: hidden;">
-        <video style="object-fit: cover; height: 100%;" width="100%" autoplay playsinline muted loop src="{{.}}" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
+    {{ with .video }}<div id="videoWrapper" style="overflow: hidden;">
+        <video autoplay playsinline muted loop src="{{.}}" alt="Record your weightlifting with Siri. Leave your phone in your locker so you can focus on your next set without distractions, and get stronger." />
     </div>{{end}}
     <style type="text/css">
+        @media screen and (min-width: 500px) {
+            video {
+                height: 100%;
+            }
+            #videoWrapper {
+                object-fit: cover; 
+            }
+        }
+
         @media screen and (max-width: 500px) {
             #qr-code {
                 display: none;
+            }
+            video {
+                object-fit: contain;
+                width: 100%;
+                height: 100%;
+
+            }
+            #videoWrapper {
+                width: 100%;
+                aspect-ratio: 16 / 18;
+                margin-top: 50px;
             }
         }
     </style>

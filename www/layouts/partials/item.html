@@ -1,5 +1,7 @@
 <section>
     <span class="icon {{ .style }}"></span>
     <h3>{{ .name }}</h3>
+    {{ with .image }}<img src="{{ . }}" alt="" />{{ end }}
     <p>{{ .content }}</p>
+    {{ with .link }}<a href="{{ . }}" class="button">Read More</a>{{ end }}
 </section>
