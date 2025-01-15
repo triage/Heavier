@@ -18,7 +18,7 @@ struct RecordLiftIntent: AppIntent {
 
     var title: String?
     
-    @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"))
+    @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog("What did you lift?"))
     var message: AttributedString
     
     @Parameter(default: [])

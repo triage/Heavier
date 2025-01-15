@@ -2,19 +2,19 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>//localhost:1313/items/</loc>
+    <loc>https://heavierapp.com/items/</loc>
     <lastmod>2025-01-13T23:07:59-05:00</lastmod>
   </url><url>
-    <loc>//localhost:1313/</loc>
+    <loc>https://heavierapp.com/</loc>
     <lastmod>2025-01-13T23:07:59-05:00</lastmod>
   </url><url>
-    <loc>//localhost:1313/progressive-overload/</loc>
+    <loc>https://heavierapp.com/progressive-overload/</loc>
     <lastmod>2024-12-27T00:01:28-05:00</lastmod>
   </url><url>
-    <loc>//localhost:1313/about/</loc>
+    <loc>https://heavierapp.com/about/</loc>
     <lastmod>2024-12-26T22:31:17-05:00</lastmod>
   </url><url>
-    <loc>//localhost:1313/privacy-policy/</loc>
+    <loc>https://heavierapp.com/privacy-policy/</loc>
     <lastmod>2024-12-08T16:29:49-05:00</lastmod>
   </url>
 </urlset>

@@ -2,39 +2,39 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>Heavier - Weightlifting Progressive Overload App for iOS</title>
-    <link>//localhost:1313/</link>
+    <link>https://heavierapp.com/</link>
     <description>Recent content on Heavier - Weightlifting Progressive Overload App for iOS</description>
     <generator>Hugo</generator>
     <language>en</language>
     <copyright>{year}</copyright>
     <lastBuildDate>Mon, 13 Jan 2025 23:07:59 -0500</lastBuildDate>
-    <atom:link href="//localhost:1313/index.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="https://heavierapp.com/index.xml" rel="self" type="application/rss+xml" />
     <item>
       <title>Articles</title>
-      <link>//localhost:1313/items/</link>
+      <link>https://heavierapp.com/items/</link>
       <pubDate>Mon, 13 Jan 2025 23:07:59 -0500</pubDate>
-      <guid>//localhost:1313/items/</guid>
+      <guid>https://heavierapp.com/items/</guid>
       <description></description>
     </item>
     <item>
       <title>Progressive Overload</title>
-      <link>//localhost:1313/progressive-overload/</link>
+      <link>https://heavierapp.com/progressive-overload/</link>
       <pubDate>Fri, 27 Dec 2024 00:01:28 -0500</pubDate>
-      <guid>//localhost:1313/progressive-overload/</guid>
+      <guid>https://heavierapp.com/progressive-overload/</guid>
       <description></description>
     </item>
     <item>
       <title>About</title>
-      <link>//localhost:1313/about/</link>
+      <link>https://heavierapp.com/about/</link>
       <pubDate>Thu, 26 Dec 2024 22:31:17 -0500</pubDate>
-      <guid>//localhost:1313/about/</guid>
+      <guid>https://heavierapp.com/about/</guid>
       <description></description>
     </item>
     <item>
       <title>Privacy Policy</title>
-      <link>//localhost:1313/privacy-policy/</link>
+      <link>https://heavierapp.com/privacy-policy/</link>
       <pubDate>Sun, 08 Dec 2024 16:29:49 -0500</pubDate>
-      <guid>//localhost:1313/privacy-policy/</guid>
+      <guid>https://heavierapp.com/privacy-policy/</guid>
       <description></description>
     </item>
   </channel>
