@@ -86,16 +86,23 @@ struct RecordLiftIntent: AppIntent {
                 self.sets = parsed.sets ?? 1
                 self.name = parsed.name
                 self.weight = parsed.weight
+                
+                let mostRecentLift = Lift.CoreData.mostRecent(context: context)
 
                 if let name = self.name {
                     exercise = try await RecordLiftIntent.resolveExercise(name: name, fuzzyMatchName: false, context: context, resolve: $message)
-                } else if let mostRecentLift = Lift.CoreData.mostRecent(context: context), let mostRecentExercise = mostRecentLift.exercise {
+                } else if let mostRecentExercise = mostRecentLift?.exercise {
                     /*
                      chatgpt couldn't find an exercise (or the user didn't specify one,
                      ie: "5 reps at 500 pounds" ... but there was a lift with an exercise
                      super recently (5 minutes). xise, and fill it in for the users
                      */
                     exercise = mostRecentExercise
+                }
+                
+                // they can forget their weight, too
+                if weight == nil, let lastWeight = mostRecentLift?.weight {
+                    self.weight = Double(lastWeight)
                 }
             }
         } catch (let error) {

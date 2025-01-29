@@ -24,6 +24,16 @@
         }
       }
     },
+    "\nYou have %lld sets of %d remaining." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "\nYou have %1$lld sets of %2$d remaining."
+          }
+        }
+      }
+    },
     ", and your biggest lift was %@ of %d at %@ %@" : {
       "localizations" : {
         "en" : {

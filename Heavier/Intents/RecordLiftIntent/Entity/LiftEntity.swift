@@ -51,6 +51,7 @@ struct LiftEntity {
         }
         return DisplayRepresentation(title: LocalizedStringResource("Something went wrong"))
     }
+    
     let id: UUID
     var title: String?
     var message: AttributedString?
@@ -150,7 +151,7 @@ struct LiftEntity {
         units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
         query = nil
         entryDate = lift.timestamp
-        if let displayRepresentation = lift.displayRepresentation {
+        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift) {
             message = AttributedString(displayRepresentation)
         } else {
             message = nil

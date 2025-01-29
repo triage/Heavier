@@ -9,6 +9,10 @@ import Foundation
 import SwiftUI
 
 extension Lift {
+    static func setsDescription(_ sets: Int) -> String {
+        return String(localized: "\(sets) sets")
+    }
+    
     func shortDescription(units: Settings.Units) -> String {
         var description = "\(sets) x \(reps)"
         if !isBodyweight {

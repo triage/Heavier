@@ -7,20 +7,40 @@
 
 import Foundation
 
-extension Lift {
-    
-    static func setsDescription(_ sets: Int) -> String {
-        return String(localized: "\(sets) sets")
-    }
-    
-    private func shouldAddMaximumMessage(lifts: [Lift]) -> Bool {
+@available(iOS 18.0, *)
+extension RecordLiftIntent {
+    private static func shouldAddMaximumMessage(lifts: [Lift]) -> Bool {
         // only return the extended message on the first lift of the day
         return lifts.count == 1
     }
     
-    var displayRepresentation: String? {
+    enum RemainingMessageType {
+        case volume
+        case sets
+    }
+    
+    static func remainingMessageType(setsRemaining: Int) -> RemainingMessageType {
+        /*
+         Only render "X sets of Y remaining" if there are <=2 sets remaining
+         */
+        if setsRemaining <= 2 {
+            return .sets
+        } else {
+            return .volume
+        }
+    }
+    
+    static func shouldSummarizePreviousVolume(liftsToday: [Lift]?) -> Bool {
+        /*
+         Only render "On [date], you lifted X" on the first lift of the day
+         */
+        return liftsToday?.count == 1
+    }
+    
+    static func displayRepresentation(lift: Lift) -> String? {
         
-        guard let exercise = exercise, let name = exercise.name else {
+        guard let exercise = lift.exercise,
+              let name = exercise.name else {
             return nil
         }
         
@@ -54,6 +74,9 @@ extension Lift {
             if let dailyVolume = dailyVolume {
                 let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
                 if remaining > 0 {
+                    
+                    let setsRemaining = Int(ceil(remaining / (lift.weight * Float(lift.reps))))
+                    
                     if let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: previousDateVolume as NSNumber) {
                         var maximumLiftMessage = ""
                         if shouldAddMaximumMessage(lifts: liftsToday ?? []),
@@ -61,10 +84,19 @@ extension Lift {
                            let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: maximumLift.weight) as NSNumber) {
                             maximumLiftMessage = String(localized: ", and your biggest lift was \(Lift.setsDescription(Int(maximumLift.sets))) of \(maximumLift.reps) at \(weightFormatted) \(units)")
                         }
-                        let previousMessage = String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units)\(maximumLiftMessage).")
-                        message.append("\n\(previousMessage)")
-                        if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
-                            message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+                        
+                        if shouldSummarizePreviousVolume(liftsToday: liftsToday) {
+                            let previousMessage = String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units)\(maximumLiftMessage).")
+                            message.append("\n\(previousMessage)")
+                        }
+                        
+                        switch remainingMessageType(setsRemaining: setsRemaining) {
+                        case .sets:
+                            message.append(String(localized: "\nYou have \(setsRemaining) \(Lift.setsDescription(setsRemaining)) of \(lift.reps) remaining."))
+                        case .volume:
+                            if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
+                                message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+                            }
                         }
                     }
                 } else if
