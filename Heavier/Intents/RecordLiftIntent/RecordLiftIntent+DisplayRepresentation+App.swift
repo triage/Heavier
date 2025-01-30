@@ -37,6 +37,15 @@ extension RecordLiftIntent {
         return liftsToday?.count == 1
     }
     
+    static func setsRemaining(previousDay: [Lift]?, today: [Lift]?, last: Lift) -> Int? {
+        guard let previousDay = previousDay, let today = today else {
+            return nil
+        }
+        let weightRemaining = previousDay.volume - today.volume
+        let setsRemaining = Int(ceil(weightRemaining / last.volume))
+        return setsRemaining
+    }
+    
     static func displayRepresentation(lift: Lift) -> String? {
         
         guard let exercise = lift.exercise,
@@ -75,8 +84,6 @@ extension RecordLiftIntent {
                 let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
                 if remaining > 0 {
                     
-                    let setsRemaining = Int(ceil(remaining / (lift.weight * Float(lift.reps))))
-                    
                     if let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: previousDateVolume as NSNumber) {
                         var maximumLiftMessage = ""
                         if shouldAddMaximumMessage(lifts: liftsToday ?? []),
@@ -90,12 +97,14 @@ extension RecordLiftIntent {
                             message.append("\n\(previousMessage)")
                         }
                         
-                        switch remainingMessageType(setsRemaining: setsRemaining) {
-                        case .sets:
-                            message.append(String(localized: "\nYou have \(setsRemaining) \(Lift.setsDescription(setsRemaining)) of \(lift.reps) remaining."))
-                        case .volume:
-                            if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
-                                message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+                        if let setsRemaining = RecordLiftIntent.setsRemaining(previousDay: previousDate.lifts, today: liftsToday, last: lift) {
+                            switch remainingMessageType(setsRemaining: setsRemaining) {
+                            case .sets:
+                                message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
+                            case .volume:
+                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
+                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+                                }
                             }
                         }
                     }
