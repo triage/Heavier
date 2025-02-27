@@ -184,8 +184,8 @@ struct LiftShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: RecordLiftIntent(), phrases: [
             "Record a lift in \(.applicationName)",
-            "Log in \(.applicationName)",
-            "\(.applicationName), record",
+            "Heavy ass weight",
+            "light weight, baby",
         ], shortTitle: "Record a lift", systemImageName: "scalemass.fill")
     }
 }
