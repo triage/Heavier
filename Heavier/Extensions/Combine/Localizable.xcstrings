@@ -27,6 +27,15 @@
     "\nYou have %@ remaining." : {
 
     },
+    " %@" : {
+
+    },
+    " reps" : {
+
+    },
+    " sets" : {
+
+    },
     ", and your biggest lift was %@ of %d at %@ %@" : {
       "localizations" : {
         "en" : {
@@ -105,7 +114,16 @@
     "${message} ${sets} sets of ${reps} reps at ${weight}" : {
 
     },
+    "3" : {
+
+    },
+    "4" : {
+
+    },
     "6 reps of leg press at 400 pounds" : {
+
+    },
+    "180" : {
 
     },
     "Back squat, 3 sets of 6 reps, 185 pounds" : {
@@ -289,6 +307,9 @@
 
     },
     "Today" : {
+
+    },
+    "Today's Goal:" : {
 
     },
     "total volume (%@)" : {
