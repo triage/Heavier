@@ -24,7 +24,8 @@ struct ExerciseView: View {
     @State private var calendarIsFloating = false
     @State private var calendaryUnderlayOpacity: Double = 0.0
     @State private var dateSelected: Date?
-    
+    @State private var recommendedLiftHeight: CGFloat = 0.0
+
     @State private var lifts: LiftsObservable
     @State var toastMessage: Lift.Toast?
     @State var showToast = false
@@ -142,32 +143,27 @@ struct ExerciseView: View {
         }
     }
     
-    let units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
-    
     var body: some View {
         return ScrollView {
             ZStack(alignment: .topLeading) {
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text("Today's goal:")
-                            .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
-                            .padding(.bottom, Theme.Spacing.small)
-                        HStack {
-                            Text("3")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                            Text(" sets").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
-                            Text("4")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                            Text(" reps").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
-                            Text("180")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                            Text(" \(units)").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
-                            Spacer()
-                        }
-                    }
-                    .padding(Theme.Spacing.medium)
-                    .background(Color.red)
-                    .cornerRadius(Theme.Spacing.medium)
-                }.padding(.horizontal, Theme.Spacing.smallPlus)
                 
                 if lifts.lifts.count > 0 {
+
+                    RecommendedLift(
+                        exercise: exercise
+                    )
+                    .background(
+                        GeometryReader { geo in
+                            Color.clear
+                                .onAppear {
+                                    recommendedLiftHeight = geo.size.height
+                                }
+                                .onChange(of: geo.size.height) { _, newHeight in
+                                    recommendedLiftHeight = newHeight
+                                }
+                        }
+                    )
+
                     OlderLifts(
                         exercise: exercise,
                         dateSelected: $dateSelected,
@@ -204,7 +200,7 @@ struct ExerciseView: View {
                             dateSelected: $dateSelected
                         )
                     )
-                    .offset(x: 0, y: calendarOffset + 120)
+                    .offset(x: 0, y: calendarOffset + recommendedLiftHeight)
                     
                 } else {
                     Text("No lifts recorded yet")
@@ -348,6 +344,14 @@ struct ExerciseView_Previews: PreviewProvider {
                     managedObjectContext: PersistenceController.preview.container.viewContext
                 )
             }
+            NavigationView {
+                ExerciseView(
+                    exercise: exercise,
+                    managedObjectContext: PersistenceController.preview.container.viewContext
+                )
+            }
+            .colorScheme(.dark)
+            .previewDisplayName("dark")
             NavigationView {
                 ExerciseView(
                     exercise: exerciseNoLifts,

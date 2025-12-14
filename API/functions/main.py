@@ -3,5 +3,6 @@ from exercise_add_name import exercise_add_name
 from exercise_resolve_name import exercise_resolve_name
 from lift_resolve_params import lift_resolve_params
 from exercise_resolve_movement_type import exercise_resolve_movement_type
+from exercise_goal import exercise_goal
 
 initialize_app()

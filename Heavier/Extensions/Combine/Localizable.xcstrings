@@ -27,15 +27,6 @@
     "\nYou have %@ remaining." : {
 
     },
-    " %@" : {
-
-    },
-    " reps" : {
-
-    },
-    " sets" : {
-
-    },
     ", and your biggest lift was %@ of %d at %@ %@" : {
       "localizations" : {
         "en" : {
@@ -57,6 +48,9 @@
       }
     },
     "\"Record a lift in Heavier\"" : {
+
+    },
+    "%@" : {
 
     },
     "%@ %@" : {
@@ -89,6 +83,9 @@
         }
       }
     },
+    "%lld" : {
+
+    },
     "%lld sets" : {
       "localizations" : {
         "en" : {
@@ -114,16 +111,7 @@
     "${message} ${sets} sets of ${reps} reps at ${weight}" : {
 
     },
-    "3" : {
-
-    },
-    "4" : {
-
-    },
     "6 reps of leg press at 400 pounds" : {
-
-    },
-    "180" : {
 
     },
     "Back squat, 3 sets of 6 reps, 185 pounds" : {
@@ -197,13 +185,13 @@
 
     },
     "kg" : {
-      "comment" : "Kilograms (abbreviation"
+      "comment" : "Kilgrams (abbreviation)\nKilograms (abbreviation"
     },
     "kilograms" : {
 
     },
     "lb" : {
-      "comment" : "Pounds (abbreviation"
+      "comment" : "Pounds (abbreviation\nPounds (abbreviation)"
     },
     "Legs" : {
 
@@ -273,6 +261,9 @@
         }
       }
     },
+    "reps" : {
+
+    },
     "Reps" : {
 
     },
@@ -281,6 +272,9 @@
     },
     "Select Date" : {
       "comment" : "Select Date"
+    },
+    "sets" : {
+
     },
     "Sets" : {
 
@@ -309,7 +303,7 @@
     "Today" : {
 
     },
-    "Today's Goal:" : {
+    "Today's goal:" : {
 
     },
     "total volume (%@)" : {

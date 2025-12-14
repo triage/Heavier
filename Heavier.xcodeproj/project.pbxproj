@@ -59,6 +59,8 @@
 		0781F2A6254E521F00B9AE63 /* DifferenceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2A5254E521F00B9AE63 /* DifferenceView.swift */; };
 		0781F2AE254E59A500B9AE63 /* Lift+Volume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */; };
 		07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07899CEA252191EF006C85B1 /* ExerciseView.swift */; };
+		078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
+		078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		079331FB269BD33700D37202 /* Date+Month.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079331FA269BD33700D37202 /* Date+Month.swift */; };
 		079331FC269BD33700D37202 /* Date+Month.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079331FA269BD33700D37202 /* Date+Month.swift */; };
 		079376142579E17000382DB1 /* exercises-default.json in Resources */ = {isa = PBXBuildFile; fileRef = 079376132579E17000382DB1 /* exercises-default.json */; };
@@ -303,6 +305,7 @@
 		0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Volume.swift"; sourceTree = "<group>"; };
 		07875CD925806CD800D1CBD8 /* Overload 2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 2.xcdatamodel"; sourceTree = "<group>"; };
 		07899CEA252191EF006C85B1 /* ExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseView.swift; sourceTree = "<group>"; };
+		078B4C732EEE055D004B48DA /* RecommendedLift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLift.swift; sourceTree = "<group>"; };
 		079331FA269BD33700D37202 /* Date+Month.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+Month.swift"; sourceTree = "<group>"; };
 		079331FD26A3C95200D37202 /* Heavier.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Heavier.entitlements; sourceTree = "<group>"; };
 		079376132579E17000382DB1 /* exercises-default.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "exercises-default.json"; sourceTree = "<group>"; };
@@ -884,6 +887,7 @@
 				79F72E5C25AB5A9700C38F2E /* OlderLifts.swift */,
 				07B937AE2691FC51007CE93C /* ExerciseOnDate.swift */,
 				79F72E4D25AA5BC000C38F2E /* RecentLift.swift */,
+				078B4C732EEE055D004B48DA /* RecommendedLift.swift */,
 			);
 			path = Exercise;
 			sourceTree = "<group>";
@@ -1219,6 +1223,7 @@
 				070221912572BA8800456C4C /* DateComponents+Range.swift in Sources */,
 				79B8B27125A26A410099D932 /* UIEdgeInsets+Edges.swift in Sources */,
 				0749FE802D13D04300BF57F2 /* LiftsOnDateSummary.swift in Sources */,
+				078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */,
 				79886C2825A00D3500FC6CDC /* Exercise+Relevance.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1267,6 +1272,7 @@
 				07E822C52D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */,
 				79B68893259A89CD00845127 /* Exercise+PreviewContent.swift in Sources */,
 				79B6BA8B25B09B4F008EC2DC /* LiftsSection.swift in Sources */,
+				078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */,
 				79B68894259A89CD00845127 /* Lift+Bodyweight.swift in Sources */,
 				79B68895259A89CD00845127 /* Lift+FetchRequest.swift in Sources */,
 				0749FE7F2D13D04300BF57F2 /* LiftsOnDateSummary.swift in Sources */,
