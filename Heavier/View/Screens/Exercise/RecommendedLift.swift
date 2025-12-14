@@ -8,9 +8,6 @@
 import Foundation
 import SwiftUI
 import CoreData
-#if canImport(FirebaseFunctions)
-import FirebaseFunctions
-#endif
 
 extension Lift: Encodable {
     enum CodingKeys: String, CodingKey {
@@ -38,83 +35,29 @@ extension Lift: Encodable {
 
 public struct RecommendedLift: View {
     let exercise: Exercise
-
-    // Recommended goal returned from cloud function
-    @State private var recommendedSets: Int? = nil
-    @State private var recommendedReps: Int? = nil
-    @State private var recommendedWeight: Int? = nil
-    @State private var recommendedChange: String? = nil
+    @State private var service: RecommendedLiftService
     
     public init(exercise: Exercise) {
         self.exercise = exercise
+        _service = State(wrappedValue: RecommendedLiftService(exercise: exercise))
     }
 
-    private func fetchRecentLifts() {
-        let moc = PersistenceController.shared.container.newBackgroundContext()
-        moc.perform {
-            let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
-            request.fetchLimit = 5
-            do {
-                let recentLifts = try moc.fetch(request)
-                // once we have recent lifts, ask the backend for a goal
-
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                let data = try encoder.encode(recentLifts)
-                print("recentLifts:\(recentLifts)")
-                recentLifts.forEach {
-                    print("lift:\($0)")
-                }
-                let json = try JSONSerialization.jsonObject(with: data, options: [])
-                guard let liftsArray = json as? [[String: Any]] else { return }
-                print("liftsArray:\(liftsArray))")
-                
-                // Perform the async network call from an async context (Task)
-                Task {
-                    do {
-                        let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": liftsArray])
-                        guard let dict = response.data as? [String: Any] else { return }
-                        let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
-                        let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
-                        await MainActor.run {
-                            if let w = decoded.weight {
-                                self.recommendedWeight = Int(w)
-                            }
-                            self.recommendedReps = decoded.reps
-                            self.recommendedSets = decoded.sets
-                            self.recommendedChange = decoded.change
-                        }
-                    } catch {
-                        print("async network exception: \(error)")
-                        // noop - fail silently
-                    }
-                }
-                
-            } catch(let e) {
-                print("exception:\(e)")
-            }
-        }
-    }
-
-    private struct RecommendedLiftResponse: Codable {
-        let weight: Double?
-        let reps: Int?
-        let sets: Int?
-        let change: String?
-    }
-    
     public var body: some View {
         HStack {
-            if let recommendedReps = recommendedReps,
-               let recommendedSets = recommendedSets,
-               let recommendedWeight = recommendedWeight,
-               let recommendedChange = recommendedChange {
+            if let reps = service.reps,
+               let sets = service.sets,
+               let weight = service.weight,
+               let change = service.change {
                 
-                RecommendedLiftView(recommendedSets: recommendedSets, recommendedReps: recommendedReps, recommendedWeight: recommendedWeight, recommendedChange: recommendedChange)
-                
+                RecommendedLiftView(
+                    recommendedSets: sets,
+                    recommendedReps: reps,
+                    recommendedWeight: weight,
+                    recommendedChange: change
+                )
             }
         }
-        .onAppear { fetchRecentLifts() }
+        .onAppear { service.fetchRecommendation() }
         .padding(.horizontal, Theme.Spacing.mediumPlus)
     }
 }
