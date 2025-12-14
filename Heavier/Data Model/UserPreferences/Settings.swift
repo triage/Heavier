@@ -38,6 +38,15 @@ import Combine
             }
         }
         
+        var jsonDescription: String {
+            switch self {
+            case .imperial:
+                return String(localized: "lb", comment: "Pounds (abbreviation)")
+            case .metric:
+                return String(localized: "kg", comment: "Kilgrams (abbreviation)")
+            }
+        }
+        
         // swiftlint:disable:next identifier_name
         var id: Int {
             rawValue   

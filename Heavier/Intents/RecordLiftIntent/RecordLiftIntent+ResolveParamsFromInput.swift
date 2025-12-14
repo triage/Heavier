@@ -15,7 +15,10 @@ extension RecordLiftIntent {
     
     static func resolveParamsFromInput(_ message: String) async -> ParamsResolved? {
         do {
-            let response = try await HeavierApp.functions.httpsCallable("lift_resolve_params").call(["query": message])
+            guard let functions = await HeavierApp.functions else {
+                return nil
+            }
+            let response = try await functions.httpsCallable("lift_resolve_params").call(["query": message])
             guard let exerciseDict = response.data as? [String: Any] else {
                 return nil
             }

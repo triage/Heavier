@@ -155,7 +155,7 @@ struct LiftView: View {
             
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
-        } catch (let error) {
+        } catch (_) {
             print("error saving")
         }
     }

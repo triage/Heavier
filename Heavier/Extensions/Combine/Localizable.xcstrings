@@ -50,6 +50,9 @@
     "\"Record a lift in Heavier\"" : {
 
     },
+    "%@" : {
+
+    },
     "%@ %@" : {
       "localizations" : {
         "en" : {
@@ -80,6 +83,9 @@
         }
       }
     },
+    "%lld" : {
+
+    },
     "%lld sets" : {
       "localizations" : {
         "en" : {
@@ -106,6 +112,18 @@
 
     },
     "6 reps of leg press at 400 pounds" : {
+
+    },
+    "A Quick Brown Fox Jumps Over the Lazy Dog (Black)" : {
+
+    },
+    "A Quick Brown Fox Jumps Over the Lazy Dog (Bold)" : {
+
+    },
+    "A Quick Brown Fox Jumps Over the Lazy Dog (Medium)" : {
+
+    },
+    "A Quick Brown Fox Jumps Over the Lazy Dog (Regular)" : {
 
     },
     "Back squat, 3 sets of 6 reps, 185 pounds" : {
@@ -179,13 +197,13 @@
 
     },
     "kg" : {
-      "comment" : "Kilograms (abbreviation"
+      "comment" : "Kilgrams (abbreviation)\nKilograms (abbreviation"
     },
     "kilograms" : {
 
     },
     "lb" : {
-      "comment" : "Pounds (abbreviation"
+      "comment" : "Pounds (abbreviation\nPounds (abbreviation)"
     },
     "Legs" : {
 
@@ -255,6 +273,9 @@
         }
       }
     },
+    "reps" : {
+
+    },
     "Reps" : {
 
     },
@@ -263,6 +284,9 @@
     },
     "Select Date" : {
       "comment" : "Select Date"
+    },
+    "sets" : {
+
     },
     "Sets" : {
 
@@ -289,6 +313,9 @@
 
     },
     "Today" : {
+
+    },
+    "Today's goal:" : {
 
     },
     "total volume (%@)" : {

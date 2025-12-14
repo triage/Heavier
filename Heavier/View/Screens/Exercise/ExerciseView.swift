@@ -17,6 +17,7 @@ import FirebaseAnalytics
 
 struct ExerciseView: View {
     let exercise: Exercise
+    let recommendedLift: RecommendedLiftResponse?
     
     @State private var confettiCounter: Int = 10
     @State private var liftViewPresented = false
@@ -24,7 +25,8 @@ struct ExerciseView: View {
     @State private var calendarIsFloating = false
     @State private var calendaryUnderlayOpacity: Double = 0.0
     @State private var dateSelected: Date?
-    
+    @State private var recommendedLiftHeight: CGFloat = 0.0
+
     @State private var lifts: LiftsObservable
     @State var toastMessage: Lift.Toast?
     @State var showToast = false
@@ -37,11 +39,12 @@ struct ExerciseView: View {
     private static let scrollViewFloatingOffset: CGFloat = 86
     private static let calendarShadowRadius: CGFloat = 3.0
     
-    init?(exercise: Exercise?, managedObjectContext: NSManagedObjectContext) {
+    init?(exercise: Exercise?, managedObjectContext: NSManagedObjectContext, recommendedLift: RecommendedLiftResponse? = nil) {
         guard let exercise = exercise else {
             return nil
         }
         self.exercise = exercise
+        self.recommendedLift = recommendedLift
         
         _lifts = .init(
             wrappedValue: LiftsObservable(
@@ -145,12 +148,31 @@ struct ExerciseView: View {
     var body: some View {
         return ScrollView {
             ZStack(alignment: .topLeading) {
+                
                 if lifts.lifts.count > 0 {
+
+                    RecommendedLift(
+                        exercise: exercise,
+                        recommendedLift: recommendedLift
+                    )
+                    .background(
+                        GeometryReader { geo in
+                            Color.clear
+                                .onAppear {
+                                    recommendedLiftHeight = geo.size.height
+                                }
+                                .onChange(of: geo.size.height) { _, newHeight in
+                                    recommendedLiftHeight = newHeight
+                                }
+                        }
+                    )
+
                     OlderLifts(
                         exercise: exercise,
                         dateSelected: $dateSelected,
                         managedObjectContext: context
                     )
+                    .offset(x: 0, y: recommendedLiftHeight)
                     
                     BlackOverlay(visible: calendarIsFloating)
                         .opacity(calendaryUnderlayOpacity)
@@ -166,10 +188,10 @@ struct ExerciseView: View {
                     }
                     .frame(
                         width: ExerciseCalendar.screenWidth,
-                        height: LiftsCalendarView.frameHeight
+                        height: LiftsCalendarView.frameHeight + recommendedLiftHeight
                     )
                     .edgesIgnoringSafeArea(.all)
-                    .offset(x: 0, y: scrollViewContentOffset)
+                    .offset(x: 0, y: scrollViewContentOffset + recommendedLiftHeight)
                     .clipped()
                     .shadow(
                         color: Color.black.opacity(shadowOpacity),
@@ -182,7 +204,7 @@ struct ExerciseView: View {
                             dateSelected: $dateSelected
                         )
                     )
-                    .offset(x: 0, y: calendarOffset)
+                    .offset(x: 0, y: calendarOffset + recommendedLiftHeight)
                     
                 } else {
                     Text("No lifts recorded yet")
@@ -323,9 +345,27 @@ struct ExerciseView_Previews: PreviewProvider {
             NavigationView {
                 ExerciseView(
                     exercise: exercise,
+                    managedObjectContext: PersistenceController.preview.container.viewContext,
+                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar")
+                )
+            }
+            NavigationView {
+                ExerciseView(
+                    exercise: exercise,
                     managedObjectContext: PersistenceController.preview.container.viewContext
                 )
             }
+            .colorScheme(.dark)
+            .previewDisplayName("dark")
+            
+            NavigationView {
+                ExerciseView(
+                    exercise: exercise,
+                    managedObjectContext: PersistenceController.preview.container.viewContext
+                )
+            }
+            .previewDisplayName("light")
+
             NavigationView {
                 ExerciseView(
                     exercise: exerciseNoLifts,

@@ -46,7 +46,7 @@ extension RecordLiftIntent {
         return setsRemaining
     }
     
-    static func displayRepresentation(lift: Lift) -> String? {
+    static func displayRepresentation(lift: Lift, recommendedLiftResponse: RecommendedLiftResponse?) -> String? {
         
         guard let exercise = lift.exercise,
               let name = exercise.name else {
@@ -95,17 +95,24 @@ extension RecordLiftIntent {
                         if shouldSummarizePreviousVolume(liftsToday: liftsToday) {
                             let previousMessage = String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units)\(maximumLiftMessage).")
                             message.append("\n\(previousMessage)")
+                            
+                            if let recommendedLiftResponse = recommendedLiftResponse {
+                                message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
+                            }
                         }
                         
                         if let setsRemaining = RecordLiftIntent.setsRemaining(previousDay: previousDate.lifts, today: liftsToday, last: lift) {
                             switch remainingMessageType(setsRemaining: setsRemaining) {
                             case .sets:
                                 message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
-                            case .volume:
-                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
-                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
-                                }
+                            default:
+                                break
                             }
+//                            case .volume:
+//                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
+//                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+//                                }
+//                            }
                         }
                     }
                 } else if

@@ -1,16 +1,10 @@
-from firebase_functions.params import StringParam
 from openai import OpenAI
 from firebase_functions import https_fn
 from flask import Response
 
 import json
 
-from lift_resolve_params import OPENAI_API_KEY
-from vocabulary import exercise_resolve_name
-
-client = OpenAI(
-    api_key=OPENAI_API_KEY.value,  # This is the default and can be omitted
-)
+from shared_params import OPENAI_API_KEY
 
 @https_fn.on_call()
 def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> Response | dict[str, str | None]:
@@ -40,6 +34,10 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> Response | 
         =====
         {query}
         """
+    
+    client = OpenAI(
+        api_key=OPENAI_API_KEY.value,  # This is the default and can be omitted
+    )
 
     chat_completion = client.chat.completions.create(
         messages=[

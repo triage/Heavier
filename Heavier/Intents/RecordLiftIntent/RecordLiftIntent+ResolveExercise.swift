@@ -22,7 +22,10 @@ extension RecordLiftIntent {
         var name = _name
         if fuzzyMatchName {
             do {
-                let response = try await HeavierApp.functions.httpsCallable("exercise_resolve_name").call(["query": _name])
+                guard let functions = await HeavierApp.functions else {
+                    throw AppIntentError.Unrecoverable.unknown
+                }
+                let response = try await functions.httpsCallable("exercise_resolve_name").call(["query": _name])
                 name = response.data as? String ?? _name
             } catch {}
         }
@@ -63,7 +66,10 @@ extension RecordLiftIntent {
                 exercise.id = UUID()
                 Task {
                     do {
-                        let _ = try await HeavierApp.functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                        guard let functions = await HeavierApp.functions else {
+                            throw AppIntentError.Unrecoverable.unknown
+                        }
+                        let _ = try await functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
                     } catch {
                         /* noop */
                     }

@@ -31,7 +31,7 @@ extension Exercise.CoreData {
         do {
             let fetchRequest = Exercise.fetchRequest()
             let list = try context.fetch(fetchRequest)
-            if let result = Heavier.fuzzyMatch(query: name, list: list) {
+            if let result = Heavier.fuzzyMatch(query: name, list: list) as? Exercise {
                 print("Closest match: \(result)") // Output: "lat pull-down"
                 return result
             } else {
@@ -42,7 +42,13 @@ extension Exercise.CoreData {
     }
 }
 
-fileprivate func fuzzyMatch(query: String, list: [Exercise]) -> Exercise? {
+protocol AnyExercise {
+    var name: String? { get }
+}
+
+extension Exercise: AnyExercise {}
+
+func fuzzyMatch(query: String, list: [AnyExercise]) -> AnyExercise? {
     guard !list.isEmpty else { return nil }
     
     // Function to calculate Levenshtein Distance
@@ -79,7 +85,7 @@ fileprivate func fuzzyMatch(query: String, list: [Exercise]) -> Exercise? {
     }
     
     // Find the closest match
-    var closestMatch: Exercise? = nil
+    var closestMatch: AnyExercise? = nil
     var smallestDistance = Int.max
     
     for item in list {

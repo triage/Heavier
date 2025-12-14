@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070096B92EEE640300E90826 /* FuzzyMatchTests.swift */; };
 		0702215E256DFA2C00456C4C /* HorizonCalendar in Frameworks */ = {isa = PBXBuildFile; productRef = 0702215D256DFA2C00456C4C /* HorizonCalendar */; };
 		07022163256DFA4600456C4C /* LiftsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07022162256DFA4600456C4C /* LiftsCalendarView.swift */; };
 		0702218425715A4300456C4C /* Exercise+PreviewContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0702218325715A4300456C4C /* Exercise+PreviewContent.swift */; };
@@ -59,6 +60,10 @@
 		0781F2A6254E521F00B9AE63 /* DifferenceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2A5254E521F00B9AE63 /* DifferenceView.swift */; };
 		0781F2AE254E59A500B9AE63 /* Lift+Volume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */; };
 		07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07899CEA252191EF006C85B1 /* ExerciseView.swift */; };
+		078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
+		078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
+		078B4C772EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */; };
+		078B4C782EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */; };
 		079331FB269BD33700D37202 /* Date+Month.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079331FA269BD33700D37202 /* Date+Month.swift */; };
 		079331FC269BD33700D37202 /* Date+Month.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079331FA269BD33700D37202 /* Date+Month.swift */; };
 		079376142579E17000382DB1 /* exercises-default.json in Resources */ = {isa = PBXBuildFile; fileRef = 079376132579E17000382DB1 /* exercises-default.json */; };
@@ -259,6 +264,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		070096B92EEE640300E90826 /* FuzzyMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuzzyMatchTests.swift; sourceTree = "<group>"; };
 		07022162256DFA4600456C4C /* LiftsCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftsCalendarView.swift; sourceTree = "<group>"; };
 		0702218325715A4300456C4C /* Exercise+PreviewContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+PreviewContent.swift"; sourceTree = "<group>"; };
 		070221882571D2DF00456C4C /* Lift+Range.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Range.swift"; sourceTree = "<group>"; };
@@ -303,6 +309,8 @@
 		0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Volume.swift"; sourceTree = "<group>"; };
 		07875CD925806CD800D1CBD8 /* Overload 2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 2.xcdatamodel"; sourceTree = "<group>"; };
 		07899CEA252191EF006C85B1 /* ExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseView.swift; sourceTree = "<group>"; };
+		078B4C732EEE055D004B48DA /* RecommendedLift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLift.swift; sourceTree = "<group>"; };
+		078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftService.swift; sourceTree = "<group>"; };
 		079331FA269BD33700D37202 /* Date+Month.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+Month.swift"; sourceTree = "<group>"; };
 		079331FD26A3C95200D37202 /* Heavier.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Heavier.entitlements; sourceTree = "<group>"; };
 		079376132579E17000382DB1 /* exercises-default.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "exercises-default.json"; sourceTree = "<group>"; };
@@ -552,6 +560,7 @@
 				07E3EA272CF9710500E02286 /* RecordLiftIntent */,
 				075905992CF3D7D500536BAF /* ExerciseSearchIntent.swift */,
 				075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */,
+				070096B92EEE640300E90826 /* FuzzyMatchTests.swift */,
 			);
 			path = Intents;
 			sourceTree = "<group>";
@@ -884,6 +893,8 @@
 				79F72E5C25AB5A9700C38F2E /* OlderLifts.swift */,
 				07B937AE2691FC51007CE93C /* ExerciseOnDate.swift */,
 				79F72E4D25AA5BC000C38F2E /* RecentLift.swift */,
+				078B4C732EEE055D004B48DA /* RecommendedLift.swift */,
+				078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */,
 			);
 			path = Exercise;
 			sourceTree = "<group>";
@@ -1136,6 +1147,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				078B4C772EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
 				071E588B26955ED000542610 /* ExercisesObservable.swift in Sources */,
 				07DA92F425850A6F00FB95BB /* Conversion.swift in Sources */,
 				07DA92EA25850A4800FB95BB /* Constants.swift in Sources */,
@@ -1219,6 +1231,7 @@
 				070221912572BA8800456C4C /* DateComponents+Range.swift in Sources */,
 				79B8B27125A26A410099D932 /* UIEdgeInsets+Edges.swift in Sources */,
 				0749FE802D13D04300BF57F2 /* LiftsOnDateSummary.swift in Sources */,
+				078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */,
 				79886C2825A00D3500FC6CDC /* Exercise+Relevance.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1227,6 +1240,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1236,6 +1250,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				07D4A3F626B726EE00C1F243 /* RootCalendarView.swift in Sources */,
+				078B4C782EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
 				074C529C2CFF41A90078D4FE /* DateFormatter+Heavier.swift in Sources */,
 				07A000F32D09375900437E6A /* SiriGuideView.swift in Sources */,
 				79B688B7259A89FA00845127 /* DifferenceView.swift in Sources */,
@@ -1267,6 +1282,7 @@
 				07E822C52D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */,
 				79B68893259A89CD00845127 /* Exercise+PreviewContent.swift in Sources */,
 				79B6BA8B25B09B4F008EC2DC /* LiftsSection.swift in Sources */,
+				078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */,
 				79B68894259A89CD00845127 /* Lift+Bodyweight.swift in Sources */,
 				79B68895259A89CD00845127 /* Lift+FetchRequest.swift in Sources */,
 				0749FE7F2D13D04300BF57F2 /* LiftsOnDateSummary.swift in Sources */,
@@ -1470,7 +1486,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1499,7 +1515,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1569,7 +1585,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG APPCLIP";
@@ -1596,7 +1612,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.17.0;
+				MARKETING_VERSION = 1.18.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPCLIP;

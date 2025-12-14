@@ -154,6 +154,14 @@ struct RecordLiftIntent: AppIntent {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": false, "name": exercise?.name ?? "", "reason": "Not confirm"])
             throw RecordLiftIntentError.willNotCreate
         }
+
+        var recommended: RecommendedLiftResponse? = nil
+        
+        do {
+            recommended = try await RecommendedLiftService(exercise: exercise, recommendedLift: nil).fetchRecommendation()
+        } catch {
+            /* noop */
+        }
         
         let lift = Lift(context: context)
         lift.id = UUID()
@@ -164,9 +172,12 @@ struct RecordLiftIntent: AppIntent {
         lift.exercise = exercise
         try context.save() // Save changes on the background context
         
+        
+        
         if let entity = LiftEntity(
             lift: lift,
-            context: .record
+            context: .record,
+            recommended: recommended
         ) {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": true, "name": exercise?.name ?? ""])
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])
