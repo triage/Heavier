@@ -37,9 +37,9 @@ public struct RecommendedLift: View {
     let exercise: Exercise
     @State private var service: RecommendedLiftService
     
-    public init(exercise: Exercise) {
+    public init(exercise: Exercise, recommendedLift: RecommendedLiftResponse?) {
         self.exercise = exercise
-        _service = State(wrappedValue: RecommendedLiftService(exercise: exercise))
+        _service = State(wrappedValue: RecommendedLiftService(exercise: exercise, recommendedLift: recommendedLift))
     }
 
     public var body: some View {
@@ -58,7 +58,7 @@ public struct RecommendedLift: View {
             }
         }
         .onAppear { service.fetchRecommendation() }
-        .padding(.horizontal, Theme.Spacing.mediumPlus)
+        .padding(.horizontal, Theme.Spacing.medium)
     }
 }
 
@@ -75,7 +75,7 @@ fileprivate struct RecommendedLiftView: View {
                 HStack {
                     Text("Today's goal:")
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
-                }.padding(.bottom, Theme.Spacing.small)
+                }.padding(.bottom, 2.0)
                 HStack {
                     Text("\(recommendedSets)")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                     Text("sets").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
@@ -92,7 +92,7 @@ fileprivate struct RecommendedLiftView: View {
 //                        .padding([.top], Theme.Spacing.small)
 //                }
             }
-            .padding(Theme.Spacing.medium)
+            .padding(Theme.Spacing.mediumPlus)
             .background(Color.secondary.opacity(0.2))
             .cornerRadius(Theme.Spacing.medium)
         }

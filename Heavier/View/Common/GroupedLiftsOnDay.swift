@@ -17,11 +17,13 @@ struct GroupedLiftsOnDay: View {
             VStack(alignment: .leading) {
                 if let shortDescription = lifts.shortDescription(units: Settings.shared.units) {
                     Text(shortDescription)
+                        .foregroundStyle(Color(.calendarDayLifts))
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     if lifts.notes.count > 0 {
                         Text(lifts.notes)
                             .multilineTextAlignment(.leading)
                             .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+                            .foregroundStyle(Color(.calendarDayLifts))
                             .padding([.bottom], Theme.Spacing.small)
                     }
                 }

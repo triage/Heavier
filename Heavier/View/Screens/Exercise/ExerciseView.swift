@@ -17,6 +17,7 @@ import FirebaseAnalytics
 
 struct ExerciseView: View {
     let exercise: Exercise
+    let recommendedLift: RecommendedLiftResponse?
     
     @State private var confettiCounter: Int = 10
     @State private var liftViewPresented = false
@@ -38,11 +39,12 @@ struct ExerciseView: View {
     private static let scrollViewFloatingOffset: CGFloat = 86
     private static let calendarShadowRadius: CGFloat = 3.0
     
-    init?(exercise: Exercise?, managedObjectContext: NSManagedObjectContext) {
+    init?(exercise: Exercise?, managedObjectContext: NSManagedObjectContext, recommendedLift: RecommendedLiftResponse? = nil) {
         guard let exercise = exercise else {
             return nil
         }
         self.exercise = exercise
+        self.recommendedLift = recommendedLift
         
         _lifts = .init(
             wrappedValue: LiftsObservable(
@@ -150,7 +152,8 @@ struct ExerciseView: View {
                 if lifts.lifts.count > 0 {
 
                     RecommendedLift(
-                        exercise: exercise
+                        exercise: exercise,
+                        recommendedLift: recommendedLift
                     )
                     .background(
                         GeometryReader { geo in
@@ -169,6 +172,7 @@ struct ExerciseView: View {
                         dateSelected: $dateSelected,
                         managedObjectContext: context
                     )
+                    .offset(x: 0, y: recommendedLiftHeight)
                     
                     BlackOverlay(visible: calendarIsFloating)
                         .opacity(calendaryUnderlayOpacity)
@@ -184,10 +188,10 @@ struct ExerciseView: View {
                     }
                     .frame(
                         width: ExerciseCalendar.screenWidth,
-                        height: LiftsCalendarView.frameHeight
+                        height: LiftsCalendarView.frameHeight + recommendedLiftHeight
                     )
                     .edgesIgnoringSafeArea(.all)
-                    .offset(x: 0, y: scrollViewContentOffset)
+                    .offset(x: 0, y: scrollViewContentOffset + recommendedLiftHeight)
                     .clipped()
                     .shadow(
                         color: Color.black.opacity(shadowOpacity),
@@ -341,7 +345,8 @@ struct ExerciseView_Previews: PreviewProvider {
             NavigationView {
                 ExerciseView(
                     exercise: exercise,
-                    managedObjectContext: PersistenceController.preview.container.viewContext
+                    managedObjectContext: PersistenceController.preview.container.viewContext,
+                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar")
                 )
             }
             NavigationView {
@@ -352,6 +357,15 @@ struct ExerciseView_Previews: PreviewProvider {
             }
             .colorScheme(.dark)
             .previewDisplayName("dark")
+            
+            NavigationView {
+                ExerciseView(
+                    exercise: exercise,
+                    managedObjectContext: PersistenceController.preview.container.viewContext
+                )
+            }
+            .previewDisplayName("light")
+
             NavigationView {
                 ExerciseView(
                     exercise: exerciseNoLifts,

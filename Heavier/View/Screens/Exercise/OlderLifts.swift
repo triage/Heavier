@@ -34,6 +34,7 @@ struct OlderLift: View {
             HStack {
                 VStack(alignment: .leading) {
                     Text(MostRecentLift.lastLiftDateFormatter.string(from: day))
+                        .foregroundStyle(Color(.calendarDayLifts))
                         .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
                         .padding([.bottom, .top], Theme.Spacing.small)
                     
@@ -41,6 +42,7 @@ struct OlderLift: View {
                     
                     if let volume = volume(lifts: section.lifts!) {
                         Text(volume)
+                            .foregroundStyle(Color(.calendarDayLifts))
                             .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
                             .padding([.top], Theme.Spacing.small)
                             .padding([.bottom], Theme.Spacing.medium)
@@ -167,8 +169,16 @@ struct OlderLiftsPreviews: PreviewProvider {
             }
         }
         exercise.lifts = NSOrderedSet(array: lifts)
-        return NavigationView {
-            OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
+        return Group {
+            NavigationView {
+                OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
+            }
+            .previewDisplayName("light")
+            NavigationView {
+                OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
+            }
+            .previewDisplayName("dark")
+            .colorScheme(.dark)
         }.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
 }

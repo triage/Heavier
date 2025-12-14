@@ -11,7 +11,7 @@ import CoreData
 import FirebaseFunctions
 #endif
 
-struct RecommendedLiftResponse: Codable {
+public struct RecommendedLiftResponse: Codable {
     let weight: Double?
     let reps: Int?
     let sets: Int?
@@ -27,9 +27,11 @@ class RecommendedLiftService {
     var change: String?
     
     private let exercise: Exercise
+    private let recommendedLift: RecommendedLiftResponse?
     
-    init(exercise: Exercise) {
+    init(exercise: Exercise, recommendedLift: RecommendedLiftResponse?) {
         self.exercise = exercise
+        self.recommendedLift = recommendedLift
     }
     
     // Cache helpers: one response per exercise per day
@@ -44,6 +46,9 @@ class RecommendedLiftService {
     }
     
     private func loadCachedResponse() -> RecommendedLiftResponse? {
+        if let recommendedLift = recommendedLift {
+            return recommendedLift
+        }
         let key = cacheKey()
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
         do {
