@@ -46,6 +46,24 @@ extension RecordLiftIntent {
         return setsRemaining
     }
     
+    static func metGoal(liftsToday: [Lift]?, recommendedLiftResponse: RecommendedLiftResponse) -> Bool {
+        guard let liftsToday = liftsToday, !liftsToday.isEmpty else {
+            return false
+        }
+        
+        // Calculate total sets and reps from all lifts today
+        let totalSets = liftsToday.reduce(0) { $0 + Int($1.sets) }
+        let totalReps = liftsToday.reduce(0) { $0 + Int($1.sets * $1.reps) }
+        
+        // Check if any lift met or exceeded the weight target
+        let metWeightTarget = liftsToday.contains { Double($0.weight) >= recommendedLiftResponse.weight }
+        
+        // User met the goal if they did at least the recommended sets, reps, and weight
+        return totalSets >= recommendedLiftResponse.sets &&
+               totalReps >= (recommendedLiftResponse.sets * recommendedLiftResponse.reps) &&
+               metWeightTarget
+    }
+    
     static func displayRepresentation(lift: Lift, recommendedLiftResponse: RecommendedLiftResponse?) -> String? {
         
         guard let exercise = lift.exercise,
@@ -82,7 +100,19 @@ extension RecordLiftIntent {
             let previousDateVolume = Lift.localize(weight: previousDate.lifts.volume)
             if let dailyVolume = dailyVolume {
                 let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
-                if remaining > 0 {
+                
+                if let recommendedLiftResponse = recommendedLiftResponse {
+                    // Check if they met or exceeded the goal
+                    let didMeetGoal = metGoal(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse)
+                    
+                    if didMeetGoal {
+                        if let congratsMessage = boosts.randomElement() {
+                            message.append("\n\(congratsMessage) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units)!")
+                        }
+                    } else {
+                        message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
+                    }
+                } else if remaining > 0 {
                     
                     if let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: previousDateVolume as NSNumber) {
                         var maximumLiftMessage = ""
@@ -95,24 +125,17 @@ extension RecordLiftIntent {
                         if shouldSummarizePreviousVolume(liftsToday: liftsToday) {
                             let previousMessage = String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units)\(maximumLiftMessage).")
                             message.append("\n\(previousMessage)")
-                            
-                            if let recommendedLiftResponse = recommendedLiftResponse {
-                                message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
-                            }
                         }
                         
                         if let setsRemaining = RecordLiftIntent.setsRemaining(previousDay: previousDate.lifts, today: liftsToday, last: lift) {
                             switch remainingMessageType(setsRemaining: setsRemaining) {
                             case .sets:
                                 message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
-                            default:
-                                break
+                            case .volume:
+                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
+                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+                                }
                             }
-//                            case .volume:
-//                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
-//                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
-//                                }
-//                            }
                         }
                     }
                 } else if

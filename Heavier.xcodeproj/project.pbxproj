@@ -17,6 +17,7 @@
 		070494C42577414700AF00E6 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070494C32577414700AF00E6 /* Settings.swift */; };
 		070494CC257747C500AF00E6 /* Lift+Weight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070494CB257747C500AF00E6 /* Lift+Weight.swift */; };
 		0705CFB425373AAA00756220 /* Exercise+FetchRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0705CFB325373AAA00756220 /* Exercise+FetchRequest.swift */; };
+		070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070EC67B2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift */; };
 		071E3903251AF3F800A35799 /* HeavierApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071E3902251AF3F800A35799 /* HeavierApp.swift */; };
 		071E3905251AF3F800A35799 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 071E3904251AF3F800A35799 /* RootView.swift */; };
 		071E3907251AF3F900A35799 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 071E3906251AF3F900A35799 /* Assets.xcassets */; };
@@ -273,6 +274,7 @@
 		070494C32577414700AF00E6 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		070494CB257747C500AF00E6 /* Lift+Weight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Weight.swift"; sourceTree = "<group>"; };
 		0705CFB325373AAA00756220 /* Exercise+FetchRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+FetchRequest.swift"; sourceTree = "<group>"; };
+		070EC67B2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftServiceTests.swift; sourceTree = "<group>"; };
 		0710ED082D205AB00002368A /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
 		071E38FF251AF3F800A35799 /* Heavier.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Heavier.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		071E3902251AF3F800A35799 /* HeavierApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeavierApp.swift; sourceTree = "<group>"; };
@@ -895,6 +897,7 @@
 				79F72E4D25AA5BC000C38F2E /* RecentLift.swift */,
 				078B4C732EEE055D004B48DA /* RecommendedLift.swift */,
 				078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */,
+				070EC67B2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift */,
 			);
 			path = Exercise;
 			sourceTree = "<group>";
@@ -1242,6 +1245,7 @@
 			files = (
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
+				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1474,7 +1478,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Heavier/Resources/Heavier.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"Heavier/Preview Content\"";
 				DEVELOPMENT_TEAM = JM3283H9KB;
 				ENABLE_PREVIEWS = YES;
@@ -1503,7 +1507,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Heavier/Resources/Heavier.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"Heavier/Preview Content\"";
 				DEVELOPMENT_TEAM = JM3283H9KB;
 				ENABLE_PREVIEWS = YES;
