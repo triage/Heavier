@@ -130,7 +130,7 @@ struct LiftEntity {
         }
     }
     
-    init?(lift: Lift, context _context: Context) {
+    init?(lift: Lift, context _context: Context, recommended: RecommendedLiftResponse?) {
         guard let id = lift.id, let exercise = lift.exercise else {
             return nil
         }
@@ -151,7 +151,7 @@ struct LiftEntity {
         units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
         query = nil
         entryDate = lift.timestamp
-        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift) {
+        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift, recommendedLiftResponse: recommended) {
             message = AttributedString(displayRepresentation)
         } else {
             message = nil

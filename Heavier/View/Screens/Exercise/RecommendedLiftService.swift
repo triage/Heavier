@@ -12,9 +12,9 @@ import FirebaseFunctions
 #endif
 
 public struct RecommendedLiftResponse: Codable {
-    let weight: Double?
-    let reps: Int?
-    let sets: Int?
+    let weight: Double
+    let reps: Int
+    let sets: Int
     let change: String?
 }
 
@@ -23,7 +23,7 @@ public struct RecommendedLiftResponse: Codable {
 class RecommendedLiftService {
     var sets: Int?
     var reps: Int?
-    var weight: Int?
+    var weight: Double?
     var change: String?
     
     private let exercise: Exercise
@@ -71,59 +71,53 @@ class RecommendedLiftService {
     }
     
     private func applyResponse(_ response: RecommendedLiftResponse) {
-        if let w = response.weight {
-            self.weight = Int(w)
-        }
+        self.weight = response.weight
         self.reps = response.reps
         self.sets = response.sets
         self.change = response.change
     }
     
-    func fetchRecommendation() {
+    @discardableResult
+    func fetchRecommendation() async throws -> RecommendedLiftResponse? {
         // Check cache first (one response per exercise per day)
         if let cached = loadCachedResponse() {
             applyResponse(cached)
-            return
+            return nil
         }
         
         let moc = PersistenceController.shared.container.newBackgroundContext()
-        moc.perform {
+        
+        let recentLifts: [Lift] = try await moc.perform {
             let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
             request.fetchLimit = 5
-            do {
-                let recentLifts = try moc.fetch(request)
-                
-                guard !recentLifts.isEmpty else { return }
-                
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                let data = try encoder.encode(recentLifts)
-                let json = try JSONSerialization.jsonObject(with: data, options: [])
-                guard let liftsArray = json as? [[String: Any]] else { return }
-                
-                // Perform the async network call
-                Task {
-                    #if canImport(FirebaseFunctions)
-                    do {
-                        let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": liftsArray])
-                        guard let dict = response.data as? [String: Any] else { return }
-                        let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
-                        let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
-                        
-                        // cache the decoded response for today
-                        self.saveCachedResponse(decoded)
-                        
-                        await MainActor.run {
-                            self.applyResponse(decoded)
-                        }
-                    } catch {
-                        print("async network exception: \(error)")
-                    }
-                    #endif
-                }
-            } catch(let e) {
-                print("exception:\(e)")
-            }
+            return try moc.fetch(request)
         }
+        
+        guard !recentLifts.isEmpty else { return nil }
+        
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let data = try encoder.encode(recentLifts)
+        let json = try JSONSerialization.jsonObject(with: data, options: [])
+        guard let liftsArray = json as? [[String: Any]] else { return nil }
+        
+        #if canImport(FirebaseFunctions)
+        do {
+            let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": liftsArray])
+            guard let dict = response.data as? [String: Any] else { return nil }
+            let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
+            let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
+            
+            self.saveCachedResponse(decoded)
+            self.applyResponse(decoded)
+            
+            return decoded
+        } catch {
+            print("Network error: \(error)")
+            return nil
+        }
+        #else
+        return nil
+        #endif
     }
 }

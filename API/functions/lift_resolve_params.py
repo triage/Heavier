@@ -22,6 +22,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, s
         Analyze and respond in JSON: {{ weight, reps, sets, exercise }}
         Any value could be null
         Remove plurals from the exercise name
+        Do not omit words from the exercise name
         Include exercise movement type "push" "pull" "legs" or "core"
         ---
         Example: "I did deadlift, 1 set of 10 at 225 pounds"
@@ -29,6 +30,9 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, s
         ---
         Example: "2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: null }}
+        ---
+        Example: "Let's pull down, 2 sets of 10 at 300 pounds"
+        Result: {{ weight: 300, sets: 2, reps: 10, exercise: "Let's pull down", movementType: "pull" }}
         ---
         Example: "Leg press, 2 sets of 7 at 500 pounds"
         Result: {{ weight: 500, sets: 2, reps: 7, exercise: "Leg press", movementType: "legs" }}

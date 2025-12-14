@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070096B92EEE640300E90826 /* FuzzyMatchTests.swift */; };
 		0702215E256DFA2C00456C4C /* HorizonCalendar in Frameworks */ = {isa = PBXBuildFile; productRef = 0702215D256DFA2C00456C4C /* HorizonCalendar */; };
 		07022163256DFA4600456C4C /* LiftsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07022162256DFA4600456C4C /* LiftsCalendarView.swift */; };
 		0702218425715A4300456C4C /* Exercise+PreviewContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0702218325715A4300456C4C /* Exercise+PreviewContent.swift */; };
@@ -263,6 +264,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		070096B92EEE640300E90826 /* FuzzyMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuzzyMatchTests.swift; sourceTree = "<group>"; };
 		07022162256DFA4600456C4C /* LiftsCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftsCalendarView.swift; sourceTree = "<group>"; };
 		0702218325715A4300456C4C /* Exercise+PreviewContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+PreviewContent.swift"; sourceTree = "<group>"; };
 		070221882571D2DF00456C4C /* Lift+Range.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Range.swift"; sourceTree = "<group>"; };
@@ -558,6 +560,7 @@
 				07E3EA272CF9710500E02286 /* RecordLiftIntent */,
 				075905992CF3D7D500536BAF /* ExerciseSearchIntent.swift */,
 				075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */,
+				070096B92EEE640300E90826 /* FuzzyMatchTests.swift */,
 			);
 			path = Intents;
 			sourceTree = "<group>";
@@ -1237,6 +1240,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

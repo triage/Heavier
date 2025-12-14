@@ -57,7 +57,15 @@ public struct RecommendedLift: View {
                 )
             }
         }
-        .onAppear { service.fetchRecommendation() }
+        .onAppear {
+            Task {
+                do {
+                    try await service.fetchRecommendation()
+                } catch {
+                    /* noop */
+                }
+            }
+        }
         .padding(.horizontal, Theme.Spacing.medium)
     }
 }
@@ -65,7 +73,7 @@ public struct RecommendedLift: View {
 fileprivate struct RecommendedLiftView: View {
     let recommendedSets: Int
     let recommendedReps: Int
-    let recommendedWeight: Int
+    let recommendedWeight: Double
     let recommendedChange: String?
     let units = Settings().units == .imperial ? String(localized: "lb") : String(localized: "kg")
 
