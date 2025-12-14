@@ -89,7 +89,7 @@ fileprivate struct RecommendedLiftView: View {
                     Text("sets").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     Text("\(recommendedReps)")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                     Text("reps").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
-                    Text("\(recommendedWeight)")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
+                    Text("\(Int(recommendedWeight))")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                     Text("\(units)").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     Spacer()
                 }

@@ -97,7 +97,7 @@ extension RecordLiftIntent {
                             message.append("\n\(previousMessage)")
                             
                             if let recommendedLiftResponse = recommendedLiftResponse {
-                                message.append("Your goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(recommendedLiftResponse.weight) \(units).")
+                                message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
                             }
                         }
                         
@@ -105,11 +105,14 @@ extension RecordLiftIntent {
                             switch remainingMessageType(setsRemaining: setsRemaining) {
                             case .sets:
                                 message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
-                            case .volume:
-                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
-                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
-                                }
+                            default:
+                                break
                             }
+//                            case .volume:
+//                                if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
+//                                    message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+//                                }
+//                            }
                         }
                     }
                 } else if

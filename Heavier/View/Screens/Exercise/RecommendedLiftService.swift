@@ -82,24 +82,27 @@ class RecommendedLiftService {
         // Check cache first (one response per exercise per day)
         if let cached = loadCachedResponse() {
             applyResponse(cached)
-            return nil
+            return cached
         }
         
         let moc = PersistenceController.shared.container.newBackgroundContext()
         
-        let recentLifts: [Lift] = try await moc.perform {
+        // Fetch recent lifts and encode them in the background context
+        let liftsArray: [[String: Any]] = try await moc.perform {
             let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
             request.fetchLimit = 5
-            return try moc.fetch(request)
+            let recentLifts = try moc.fetch(request)
+            
+            guard !recentLifts.isEmpty else { return [] }
+            
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(recentLifts)
+            let json = try JSONSerialization.jsonObject(with: data, options: [])
+            return (json as? [[String: Any]]) ?? []
         }
         
-        guard !recentLifts.isEmpty else { return nil }
-        
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(recentLifts)
-        let json = try JSONSerialization.jsonObject(with: data, options: [])
-        guard let liftsArray = json as? [[String: Any]] else { return nil }
+        guard !liftsArray.isEmpty else { return nil }
         
         #if canImport(FirebaseFunctions)
         do {
