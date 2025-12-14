@@ -18,6 +18,17 @@ public struct RecommendedLiftResponse: Codable {
     let change: String?
 }
 
+public protocol AnyLift {
+    var sets: Int16 { get }
+    var reps: Int16 { get }
+    var weight: Float { get }
+    var timestamp: Date? { get }
+}
+
+extension Lift: AnyLift {}
+
+
+
 @MainActor
 @Observable
 class RecommendedLiftService {
@@ -25,6 +36,62 @@ class RecommendedLiftService {
     var reps: Int?
     var weight: Double?
     var change: String?
+    
+    func groupLiftsByDateCombinedByWeightAndReps(lifts: [AnyLift]) -> [[String: Any]] {
+        let dateFormatter = DateFormatter()
+        dateFormatter.calendar = Calendar(identifier: .gregorian)
+        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
+        dateFormatter.dateFormat = "yyyy-MM-dd"
+        
+        // Step 1: Group lifts by date
+        var liftsByDate: [String: [AnyLift]] = [:]
+        for lift in lifts {
+            guard let timestamp = lift.timestamp else { continue }
+            let dateKey = dateFormatter.string(from: timestamp)
+            liftsByDate[dateKey, default: []].append(lift)
+        }
+        
+        // Step 2: For each date, combine lifts with same weight and reps
+        var result: [[String: Any]] = []
+        for (dateKey, liftsForDate) in liftsByDate {
+            // Group by weight and reps combination
+            var combinedLifts: [[String: Any]] = []
+            var liftsByWeightAndReps: [String: (weight: Float, reps: Int16, totalSets: Int16)] = [:]
+            
+            for lift in liftsForDate {
+                let key = "\(lift.weight)_\(lift.reps)"
+                if let existing = liftsByWeightAndReps[key] {
+                    liftsByWeightAndReps[key] = (
+                        weight: existing.weight,
+                        reps: existing.reps,
+                        totalSets: existing.totalSets + lift.sets
+                    )
+                } else {
+                    liftsByWeightAndReps[key] = (
+                        weight: lift.weight,
+                        reps: lift.reps,
+                        totalSets: lift.sets
+                    )
+                }
+            }
+            
+            // Convert to array of dictionaries
+            for (_, combined) in liftsByWeightAndReps {
+                combinedLifts.append([
+                    "weight": Double(Lift.localize(weight: combined.weight)),
+                    "reps": Int(combined.reps),
+                    "sets": Int(combined.totalSets)
+                ])
+            }
+            
+            result.append([
+                "date": dateKey,
+                "lifts": combinedLifts
+            ])
+        }
+        
+        return result
+    }
     
     private let exercise: Exercise
     private let recommendedLift: RecommendedLiftResponse?
@@ -80,33 +147,30 @@ class RecommendedLiftService {
     @discardableResult
     func fetchRecommendation() async throws -> RecommendedLiftResponse? {
         // Check cache first (one response per exercise per day)
-        if let cached = loadCachedResponse() {
-            applyResponse(cached)
-            return cached
-        }
+//        if let cached = loadCachedResponse() {
+//            applyResponse(cached)
+//            return cached
+//        }
         
         let moc = PersistenceController.shared.container.newBackgroundContext()
         
         // Fetch recent lifts and encode them in the background context
-        let liftsArray: [[String: Any]] = try await moc.perform {
+        let liftsArray: [Lift] = try await moc.perform {
             let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
-            request.fetchLimit = 5
+            request.fetchLimit = 50
             let recentLifts = try moc.fetch(request)
             
             guard !recentLifts.isEmpty else { return [] }
-            
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .iso8601
-            let data = try encoder.encode(recentLifts)
-            let json = try JSONSerialization.jsonObject(with: data, options: [])
-            return (json as? [[String: Any]]) ?? []
+            return recentLifts
         }
         
         guard !liftsArray.isEmpty else { return nil }
         
+        let groupedAndSorted = groupLiftsByDateCombinedByWeightAndReps(lifts: liftsArray)
+        
         #if canImport(FirebaseFunctions)
         do {
-            let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": liftsArray])
+            let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": groupedAndSorted])
             guard let dict = response.data as? [String: Any] else { return nil }
             let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
             let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)

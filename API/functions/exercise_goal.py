@@ -39,8 +39,8 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         return https_fn.Response("Invalid 'lifts' parameter type", status=400)
 
     # Basic validation: each lift should be a dict with optional keys weight,reps,sets
-    if not isinstance(lifts, list) or any(not isinstance(l, dict) for l in lifts):
-        return https_fn.Response("'lifts' must be an array of objects", status=400)
+    # if not isinstance(lifts, list) or any(not isinstance(l, dict) for l in lifts):
+        # return https_fn.Response("'lifts' must be an array of objects", status=400)
 
     # Include lifts in the prompt so the model can consider them when producing goals
     _INT_RE = re.compile(r"^-?\d+$")
@@ -71,6 +71,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         return obj
 
     processed_lifts = _unwrap_protobuf_wrappers(lifts)
+    logger.info(f"processed lifts:${processed_lifts}")
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False)
 
     # If we have a lifts history, use the progressive-overload prompt to recommend a daily goal
@@ -82,8 +83,8 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         Recommend my daily goal based on previous lifts
         Suggestion: Either increase weight or reps
         Suggestion: When you increase weight, you probably decrease reps
-        Analyze and respond in JSON: {{ weight, reps, sets, exercise, change }}
-        Surround JSON with ```json ... ```
+        Input: recent lifts, grouped by date
+        Analyze and respond with today's goal in JSON: {{ weight, reps, sets, exercise, change }}
         Respond with ONLY valid JSON.
         No markdown.
         No comments.
@@ -92,9 +93,11 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         Example:
         =====
         [
-          {{ weight: 200, sets: 3, reps: 7, exercise: "squat", timestamp: "2025-11-25", units: "lbs" }},
-          {{ weight: 200, sets: 3, reps: 8, exercise: "squat", timestamp: "2025-12-01", units: "lbs" }},
-          {{ weight: 205, sets: 3, reps: 8, exercise: "squat", timestamp: "2025-12-04", units: "lbs" }}
+          [
+            {{ weight: 200, sets: 3, reps: 7, exercise: "squat", timestamp: "2025-11-25", units: "lbs" }},
+            {{ weight: 200, sets: 3, reps: 8, exercise: "squat", timestamp: "2025-12-01", units: "lbs" }},
+            {{ weight: 205, sets: 3, reps: 8, exercise: "squat", timestamp: "2025-12-04", units: "lbs" }}
+          ]
         ]
         =====
         Example output: {{ weight: 210, sets: 3, reps: 8, change: "weight_increase" }}
