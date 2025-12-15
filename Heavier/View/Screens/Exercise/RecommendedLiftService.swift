@@ -147,10 +147,10 @@ class RecommendedLiftService {
     @discardableResult
     func fetchRecommendation() async throws -> RecommendedLiftResponse? {
         // Check cache first (one response per exercise per day)
-//        if let cached = loadCachedResponse() {
-//            applyResponse(cached)
-//            return cached
-//        }
+        if let cached = loadCachedResponse() {
+            applyResponse(cached)
+            return cached
+        }
         
         let moc = PersistenceController.shared.container.newBackgroundContext()
         
