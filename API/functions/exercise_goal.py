@@ -83,8 +83,10 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         Recommend my daily goal based on previous lifts
         Suggestion: Either increase weight or reps
         Suggestion: When you increase weight, you probably decrease reps
-        Input: recent lifts, grouped by date
-        Analyze and respond with today's goal in JSON: {{ weight, reps, sets, exercise, change }}
+        Suggestion: Respect rep ranges 3-5, 5-8, 8-12, 12-15
+        Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
+        Input: recent lifts, bucketed by date
+        Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change }}
         Respond with ONLY valid JSON.
         No markdown.
         No comments.
@@ -92,16 +94,26 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         ---
         Example:
         =====
-        [
           [
-            {{ weight: 200, sets: 3, reps: 7, exercise: "squat", timestamp: "2025-11-25", units: "lbs" }},
-            {{ weight: 200, sets: 3, reps: 8, exercise: "squat", timestamp: "2025-12-01", units: "lbs" }},
-            {{ weight: 205, sets: 3, reps: 8, exercise: "squat", timestamp: "2025-12-04", units: "lbs" }}
+              {{
+                "date": "2025-12-10",
+                "lifts": [
+                    {{ weight: 200, sets: 3, reps: 8, units: "lbs" }},
+                    {{ weight: 205, sets: 3, reps: 8, units: "lbs" }}]
+                    {{ weight: 200, sets: 3, reps: 7, units: "lbs" }},
+                ]
+              }},
+              {{
+                "date": "2025-12-08",
+                "lifts": [
+                    {{ weight: 195, sets: 3, reps: 7, units: "lbs" }},
+                    {{ weight: 195, sets: 3, reps: 8, units: "lbs" }},
+                    {{ weight: 195, sets: 3, reps: 8, units: "lbs" }}]
+                ]
+              }},
           ]
-        ]
         =====
-        Example output: {{ weight: 210, sets: 3, reps: 8, change: "weight_increase" }}
-        Example output: {{ weight: 200, sets: 3, reps: 9, change: "reps_increase" }}
+        Example output: {{ weight: 205, sets: 3, reps: 8, change: "weight_increase" }}
         ---
         Input below:
         {lifts_for_prompt}

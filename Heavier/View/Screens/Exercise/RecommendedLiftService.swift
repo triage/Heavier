@@ -90,7 +90,12 @@ class RecommendedLiftService {
             ])
         }
         
-        return result
+        return result.sorted { a, b in
+            guard let dateA = a["date"] as? String, let dateB = b["date"] as? String else {
+            return false
+            }
+            return dateA > dateB
+        }
     }
     
     private let exercise: Exercise
@@ -157,7 +162,7 @@ class RecommendedLiftService {
         // Fetch recent lifts and encode them in the background context
         let liftsArray: [Lift] = try await moc.perform {
             let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
-            request.fetchLimit = 50
+            request.fetchLimit = 20
             let recentLifts = try moc.fetch(request)
             
             guard !recentLifts.isEmpty else { return [] }

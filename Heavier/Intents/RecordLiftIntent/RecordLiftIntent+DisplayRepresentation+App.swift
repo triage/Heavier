@@ -46,8 +46,24 @@ extension RecordLiftIntent {
         return setsRemaining
     }
     
-    static func metGoal(liftsToday: [Lift]?, recommendedLiftResponse: RecommendedLiftResponse) -> Bool {
-        guard let liftsToday = liftsToday, !liftsToday.isEmpty else {
+    static func setsRemaining(today: [Lift]?, goal: RecommendedLiftResponse) -> Int? {
+        guard let today = today, !today.isEmpty else {
+            // No lifts done yet, all sets remaining
+            return goal.sets
+        }
+        
+        // Calculate total sets done today
+        let setsDone = today.reduce(0) { $0 + Int($1.sets) }
+        
+        // Calculate remaining sets
+        let remaining = goal.sets - setsDone
+        
+        // Return remaining sets, or nil if goal is already met/exceeded
+        return remaining > 0 ? remaining : nil
+    }
+    
+    static func metGoal(liftsToday: [Lift]?, recommendedLiftResponse: RecommendedLiftResponse?) -> Bool {
+        guard let recommendedLiftResponse = recommendedLiftResponse, let liftsToday = liftsToday, !liftsToday.isEmpty else {
             return false
         }
         
@@ -101,19 +117,13 @@ extension RecordLiftIntent {
             if let dailyVolume = dailyVolume {
                 let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
                 
-                if let recommendedLiftResponse = recommendedLiftResponse {
-                    // Check if they met or exceeded the goal
-                    let didMeetGoal = metGoal(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse)
-                    
-                    if didMeetGoal {
-                        if let congratsMessage = boosts.randomElement() {
-                            message.append("\n\(congratsMessage) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units)!")
-                        }
-                    } else {
-                        message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
+                let didMeetGoal = metGoal(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse)
+                
+                if didMeetGoal, let recommendedLiftResponse = recommendedLiftResponse {
+                    if let boost = boosts.randomElement() {
+                        message.append(String(localized: "\n\(boost) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units)!"))
                     }
                 } else if remaining > 0 {
-                    
                     if let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: previousDateVolume as NSNumber) {
                         var maximumLiftMessage = ""
                         if shouldAddMaximumMessage(lifts: liftsToday ?? []),
@@ -127,7 +137,11 @@ extension RecordLiftIntent {
                             message.append("\n\(previousMessage)")
                         }
                         
-                        if let setsRemaining = RecordLiftIntent.setsRemaining(previousDay: previousDate.lifts, today: liftsToday, last: lift) {
+                        if let recommendedLiftResponse = recommendedLiftResponse, !didMeetGoal, liftsToday?.count == 1 {
+                            message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
+                        } else if let recommendedLiftResponse = recommendedLiftResponse, !didMeetGoal, let liftsToday = liftsToday, liftsToday.count > 1, let setsRemaining = RecordLiftIntent.setsRemaining(today: liftsToday, goal: recommendedLiftResponse) {
+                            message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
+                        } else if let setsRemaining = RecordLiftIntent.setsRemaining(previousDay: previousDate.lifts, today: liftsToday, last: lift) {
                             switch remainingMessageType(setsRemaining: setsRemaining) {
                             case .sets:
                                 message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
