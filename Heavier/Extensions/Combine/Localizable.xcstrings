@@ -14,6 +14,16 @@
         }
       }
     },
+    "\n%@ You met your goal of %lld sets of %lld reps at %lld %@!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "\n%1$@ You met your goal of %2$lld sets of %3$lld reps at %4$lld %5$@!"
+          }
+        }
+      }
+    },
     "\nYou have %@ %@ remaining." : {
       "localizations" : {
         "en" : {

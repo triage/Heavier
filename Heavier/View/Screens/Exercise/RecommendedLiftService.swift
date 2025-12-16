@@ -86,7 +86,8 @@ class RecommendedLiftService {
             
             result.append([
                 "date": dateKey,
-                "lifts": combinedLifts
+                "lifts": combinedLifts,
+                "total_sets": combinedLifts.reduce(0) { $0 + ($1["sets"] as? Int ?? 0) }
             ])
         }
         
