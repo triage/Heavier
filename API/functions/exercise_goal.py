@@ -86,6 +86,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         Suggestion: Respect rep ranges 3-5, 5-8, 8-12, 12-15
         Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
         Suggestion: Retain total # of sets
+        Suggestion: Identify warmup sets and ignore them
         Input: recent lifts, bucketed by date
         Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change }}
         Respond with ONLY valid JSON.
@@ -100,6 +101,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
                 "date": "2025-12-10",
                 "total_sets": 3,
                 "lifts": [
+                    {{ weight: 140, sets: 1, reps: 15, units: "lbs" }},
                     {{ weight: 200, sets: 2, reps: 8, units: "lbs" }},
                     {{ weight: 205, sets: 1, reps: 8, units: "lbs" }}]
                 ]
@@ -108,6 +110,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
                 "date": "2025-12-08",
                 "total_sets": 3,
                 "lifts": [
+                    {{ weight: 145, sets: 1, reps: 15, units: "lbs" }},
                     {{ weight: 195, sets: 1, reps: 9, units: "lbs" }},
                     {{ weight: 195, sets: 1, reps: 8, units: "lbs" }},
                     {{ weight: 195, sets: 1, reps: 7, units: "lbs" }}]
@@ -115,7 +118,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
               }},
           ]
         =====
-        Example output: {{ weight: 205, sets: 3, reps: 8, change: "weight_increase" }}
+        Example output: {{ weight: 200, sets: 3, reps: 7, change: "weight_increase" }}
         ---
         Input below:
         {lifts_for_prompt}
