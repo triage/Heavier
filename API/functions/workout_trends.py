@@ -73,11 +73,10 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
             {{ timestamp: "2025-12-23", exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
     ]
 
-    Return: concise, to-the-point, unformatted text describing trends, progress, weaknesses, and recommendations.
-    Suggestion: Start with a short encouraging greeting
+    Return: concise, no-fluff, no-frills, to-the-point, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Analyze training split and anticipate which muscle group they will work.
     Suggestion: Begin with a recommendation of today's muscle group
-    Suggestion: Identify when they are missing muscle groups
-    Suggestion: Look for signs of fatigue or over-training
+    Suggestion: (optional) Identify when they are missing muscle groups
     Suggestion: Analyze training volume and intensity
     Suggestion: Provide actionable advice for next sessions
     Suggestion: Look for evidence of progressive overload or regression

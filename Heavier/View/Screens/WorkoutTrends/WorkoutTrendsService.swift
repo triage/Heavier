@@ -71,9 +71,9 @@ public class WorkoutTrendsService: ObservableObject {
 #if canImport(FirebaseFunctions)
     // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
     public func fetchTrends() async throws -> Void {
-        if let xxx = loadCached() {
-            print("xxx:\(xxx)")
-            state = .ready
+        if let cached = loadCached() {
+            state = .dismissed
+            self.trends = cached
             return
         }
 
@@ -113,7 +113,6 @@ public class WorkoutTrendsService: ObservableObject {
                     #if canImport(FirebaseFunctions)
                     Task {
                         do {
-                            print("liftData:\(liftData)")
                             let response = try await Functions.functions().httpsCallable("workout_trends").call(["lifts": liftData])
                             if let str = response.data as? String {
                                 continuation.resume(returning: str)

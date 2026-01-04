@@ -91,9 +91,11 @@ struct RootView: View {
             return AnyView(
                 Button(action: {
                     // tapped trends button
+                    showTrendsModal = true
                 }, label: {
-                    Text("✨")
-                        .sfDisplay(.bold, size: Theme.Font.Size.medium)
+                    Image(systemName: "sparkles")
+                        .sfDisplay(.bold, size: Theme.Font.Size.large)
+                        .foregroundStyle(Color(.liftDateForeground))
                 })
             )
         default:
