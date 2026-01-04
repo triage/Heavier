@@ -98,10 +98,11 @@ public class WorkoutTrendsService: ObservableObject {
                     }.map { lift in
                         return [
                             "timestamp": ymdFormatter.string(from: lift.timestamp!),
-                            "weight": lift.weight as Any,
+                            "weight": lift.weightLocalized as Any,
                             "reps": lift.reps as Any,
                             "sets": lift.sets as Any,
-                            "exercise": lift.exercise?.name as Any
+                            "exercise": lift.exercise?.name as Any,
+                            "units": Settings.shared.units.label
                         ]
                     }
                     
