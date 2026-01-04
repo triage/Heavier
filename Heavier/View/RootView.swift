@@ -74,6 +74,16 @@ struct RootView: View {
     @State private var showTrendsModal: Bool = false
     @State private var trendsModalDate: Date = Date()
     
+    private static let trendsLastShownKey = "workoutTrends:lastShownDate"
+
+    private static func ymdString(_ date: Date) -> String {
+        let fmt = DateFormatter()
+        fmt.calendar = Calendar(identifier: .gregorian)
+        fmt.timeZone = TimeZone(secondsFromGMT: 0)
+        fmt.dateFormat = "yyyy-MM-dd"
+        return fmt.string(from: date)
+    }
+    
     func didAcknowledge(feature: UserFeatureMessaging.Feature) {
         announcementsToDisplay.removeAll { found in
             found == feature
@@ -152,10 +162,17 @@ struct RootView: View {
             }
         }
         .onReceive(trendsService.$trends) { markdown in
-            // Present the trends modal when the service publishes a non-nil markdown string
-            if let md = markdown, !md.isEmpty {
+            // Present the trends modal when the service publishes a non-nil markdown string,
+            // but only once per calendar date.
+            guard let md = markdown, !md.isEmpty else { return }
+
+            let today = Self.ymdString(Date())
+            let lastShown = UserDefaults.standard.string(forKey: Self.trendsLastShownKey)
+
+            if lastShown != today {
                 trendsModalDate = Date()
                 showTrendsModal = true
+                UserDefaults.standard.set(today, forKey: Self.trendsLastShownKey)
             }
         }
         .sheet(isPresented: $showTrendsModal, onDismiss: {
