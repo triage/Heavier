@@ -118,6 +118,7 @@
 		07F4828C269240D700BEECAD /* Lift+Identifiable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */; };
 		07FE35842F095A2400B44A2A /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 07FE35832F095A2400B44A2A /* MarkdownUI */; };
 		07FE35862F095A3400B44A2A /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 07FE35852F095A3400B44A2A /* MarkdownUI */; };
+		07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */; };
 		3A217D2028B158C800E4EA29 /* NavigationDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */; };
 		3A217D2128B158C800E4EA29 /* NavigationDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */; };
 		3A217D2428B1590400E4EA29 /* Binding+MapToBool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A217D2328B1590400E4EA29 /* Binding+MapToBool.swift */; };
@@ -361,6 +362,7 @@
 		07E822C42D01FAC5001E6953 /* Date+MonthDayRepresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+MonthDayRepresentation.swift"; sourceTree = "<group>"; };
 		07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntentTests.swift; sourceTree = "<group>"; };
 		07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Identifiable.swift"; sourceTree = "<group>"; };
+		07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundFetchManager.swift; sourceTree = "<group>"; };
 		3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationDestination.swift; sourceTree = "<group>"; };
 		3A217D2328B1590400E4EA29 /* Binding+MapToBool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Binding+MapToBool.swift"; sourceTree = "<group>"; };
 		795A76B425981FA80094052B /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
@@ -517,6 +519,7 @@
 		071E3901251AF3F800A35799 /* Heavier */ = {
 			isa = PBXGroup;
 			children = (
+				07FE35882F09F0AF00B44A2A /* Services */,
 				075905922CF2889A00536BAF /* Intents */,
 				071E3902251AF3F800A35799 /* HeavierApp.swift */,
 				0753DCB22D1F4DF900507CDC /* AppDelegate.swift */,
@@ -771,6 +774,14 @@
 				073150D92CFDFD080090F729 /* Lift+MostRecent.swift */,
 			);
 			path = RecordLiftIntent;
+			sourceTree = "<group>";
+		};
+		07FE35882F09F0AF00B44A2A /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 		3A217D2228B158F900E4EA29 /* Binding */ = {
@@ -1250,6 +1261,7 @@
 				07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */,
 				07D4353A2547D68B00F16668 /* ListView.swift in Sources */,
 				07BE0170254D16B7007E2BB7 /* MostRecentLift.swift in Sources */,
+				07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */,
 				79F72E6525AB5AD800C38F2E /* ExerciseCalendar.swift in Sources */,
 				07B937AF2691FC51007CE93C /* ExerciseOnDate.swift in Sources */,
 				79CAC6F8258F120400B32630 /* GroupedLiftsOnDay.swift in Sources */,

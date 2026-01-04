@@ -69,10 +69,35 @@ struct RootView: View {
     @State var viewType: ViewType = .list
     @State var settingsVisible: Bool = false
     @State var announcementsToDisplay: [UserFeatureMessaging.Feature] = []
+
+    @StateObject private var trendsService = WorkoutTrendsService()
+    @State private var showTrendsModal: Bool = false
+    @State private var trendsModalDate: Date = Date()
     
     func didAcknowledge(feature: UserFeatureMessaging.Feature) {
         announcementsToDisplay.removeAll { found in
             found == feature
+        }
+    }
+
+    var trendsToolbarItem: AnyView? {
+        switch trendsService.state {
+        case .loading:
+            return AnyView(
+                ProgressView()
+                    .progressViewStyle(.circular)
+            )
+        case .dismissed:
+            return AnyView(
+                Button(action: {
+                    // tapped trends button
+                }, label: {
+                    Text("✨")
+                        .sfDisplay(.bold, size: Theme.Font.Size.medium)
+                })
+            )
+        default:
+            return nil
         }
     }
     
@@ -89,7 +114,10 @@ struct RootView: View {
                             viewType.toggled().icon
                         }
                     }
-                    ToolbarItem(placement: .navigationBarTrailing) {
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        if let trendsItem = trendsToolbarItem {
+                            trendsItem
+                        }
                         Button(action: {
                             settingsVisible.toggle()
                         }) {
@@ -111,12 +139,36 @@ struct RootView: View {
         }
         .onAppear {
             let _ = UserFeatureMessaging.shared
+            Task {
+                await loadTrendsIfNeeded()
+            }
         }
         .onReceive(UserFeatureMessaging.shared) { feature in
             announcementsToDisplay.append(feature)
             if feature == .appReview {
                 requestReview()
             }
+        }
+        .onReceive(trendsService.$trends) { markdown in
+            // Present the trends modal when the service publishes a non-nil markdown string
+            if let md = markdown, !md.isEmpty {
+                trendsModalDate = Date()
+                showTrendsModal = true
+            }
+        }
+        .sheet(isPresented: $showTrendsModal, onDismiss: {
+            // Clear the published trends so we don't automatically re-present
+            trendsService.state = .dismissed
+        }) {
+            WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
+        }
+    }
+
+    private func loadTrendsIfNeeded() async {
+        Task {
+            do {
+                try await trendsService.fetchTrends()
+            } catch {}
         }
     }
 }

@@ -118,6 +118,9 @@
         }
       }
     },
+    "✨" : {
+
+    },
     "${message} ${sets} sets of ${reps} reps at ${weight}" : {
 
     },

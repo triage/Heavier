@@ -29,6 +29,12 @@ public struct WorkoutTrendsView: View {
                         BackgroundColor(Color(.textInverseBackground))
                         ForegroundColor(Color(.textInverse))
                     }
+                    .markdownTextStyle(\.strong) {
+                        FontFamilyVariant(.normal)
+                        FontWeight(.bold)
+                        BackgroundColor(Color(.textInverseBackground))
+                        ForegroundColor(Color(.textInverse))
+                    }
             }
         }
         .background(Color(.systemBackground))

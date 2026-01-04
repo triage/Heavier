@@ -8,7 +8,7 @@ from shared_params import OPENAI_API_KEY
 
 
 @https_fn.on_call()
-def workout_trends(req: https_fn.CallableRequest) -> Response | dict[str, str]:
+def workout_trends(req: https_fn.CallableRequest) -> Response | str:
 
     logger.info("exercise_trends starting")
 
@@ -68,36 +68,19 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | dict[str, str]:
     Accept a JSON array of recent lifts (last ~2 weeks)
     Example:
     [
-        {{
-            "date": "2025-12-10",
-            "total_sets": 3,
-            "lifts": [
-                {{ exercise: "Include Bench Press", weight: 140, sets: 3, reps: 15, units: "lbs" }},
-                {{ exercise: "Incline Dumbbell Press", weight: 200, sets: 2, reps: 8, units: "lbs" }},
-                {{ exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
-            ]
-        }},
-        {{
-            "date": "2025-12-08",
-            "total_sets": 3,
-            "lifts": [
-                {{ exercise: "Dumbbell Bench Press", weight: 145, sets: 1, reps: 15, units: "lbs" }},
-                {{ exercise: "Barbell Row", weight: 195, sets: 1, reps: 9, units: "lbs" }},
-                {{ exercise: "Deadlift", weight: 195, sets: 1, reps: 8, units: "lbs" }},
-                {{ exercise: "Squat", weight: 195, sets: 1, reps: 7, units: "lbs" }}
-            ]
-        }}
+            {{ timestamp: "2025-12-25", exercise: "Include Bench Press", weight: 140, sets: 3, reps: 15, units: "lbs" }},
+            {{ timestamp: "2025-12-24", exercise: "Incline Dumbbell Press", weight: 200, sets: 2, reps: 8, units: "lbs" }},
+            {{ timestamp: "2025-12-23", exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
     ]
 
-    Return: long-form, unformatted text describing trends, progress, weaknesses, and recommendations.
-    Suggestion: Start with an encouraging greeting
+    Return: concise, to-the-point, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Suggestion: Start with a short encouraging greeting
     Suggestion: Begin with a recommendation of today's muscle group
     Suggestion: Identify when they are missing muscle groups
-    Suggestion: Look for signs of fatigue or overtraining
-    Suggestion: Monitor training volume and intensity
+    Suggestion: Look for signs of fatigue or over-training
+    Suggestion: Analyze training volume and intensity
     Suggestion: Provide actionable advice for next sessions
     Suggestion: Look for evidence of progressive overload or regression
-    Suggestion: recovery or programming suggestions
     Suggestion: Provide some encouragement
     Highlight key parts and headings in markdown bold, example: 
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
@@ -108,6 +91,7 @@ Input lifts:
 """
 
     logger.info("sending prompt to model")
+    logger.info(prompt)
     try:
         chat_completion = client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
@@ -127,4 +111,4 @@ Input lifts:
     if not cleaned:
         return https_fn.Response("Empty response from model", status=500)
 
-    return {"trends": cleaned}
+    return cleaned

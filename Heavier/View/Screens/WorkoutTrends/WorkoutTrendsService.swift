@@ -7,15 +7,39 @@
 
 import Foundation
 import CoreData
+import Combine
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
 #endif
 
+private struct TrendLift: Codable {
+    let exercise: String?
+    let weight: Double
+    let reps: Int
+    let sets: Int
+    let units: String
+}
+
+public enum WorkoutTrendsServiceState {
+    case idle
+    case ready
+    case loading
+    case dismissed
+}
+
 @MainActor
-@Observable
-public class WorkoutTrendsService {
+public class WorkoutTrendsService: ObservableObject {
+
     // Publicly observable trends payload returned by the cloud function
-    public var trends: [[String: Any]]?
+    @Published public var trends: String?
+    @Published public var state: WorkoutTrendsServiceState = .idle
+
+    private enum Constants {
+        // Look back this many days when selecting lifts (used to compute payload)
+        static let lookbackDays = 14
+        // Require at least this many distinct days with lifts before calling the cloud function
+        static let minDistinctLiftDaysForCloudCall = 3
+    }
 
     // Cache key uses the current day so we only call once per day
     private func cacheKey() -> String {
@@ -27,117 +51,95 @@ public class WorkoutTrendsService {
         return "workoutTrends:\(day)"
     }
 
-    public init() {}
-
-    private func loadCached() -> [[String: Any]]? {
-        let key = cacheKey()
-        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
-        guard let obj = try? JSONSerialization.jsonObject(with: data, options: []) else {
-            UserDefaults.standard.removeObject(forKey: key)
-            return nil
-        }
-        if let array = obj as? [[String: Any]] {
-            return array
-        }
-        if let dict = obj as? [String: Any] {
-            return [dict]
-        }
-        return nil
-    }
-
-    private func saveCached(_ payload: [[String: Any]]) {
-        let key = cacheKey()
-        if let data = try? JSONSerialization.data(withJSONObject: payload, options: []) {
-            UserDefaults.standard.set(data, forKey: key)
-        }
-    }
-
-    // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
-    @discardableResult
-    public func fetchTrends() async throws -> [[String: Any]]? {
+    public init() {
         if let cached = loadCached() {
-            self.trends = cached
-            return cached
+            trends = cached
+            state = .ready
+        }
+    }
+
+    private func loadCached() -> String? {
+        let key = cacheKey()
+        return UserDefaults.standard.string(forKey: key)
+    }
+
+    private func saveCached(_ payload: String) {
+        let key = cacheKey()
+        UserDefaults.standard.set(payload, forKey: key)
+    }
+
+#if canImport(FirebaseFunctions)
+    // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
+    public func fetchTrends() async throws -> Void {
+        if let xxx = loadCached() {
+            print("xxx:\(xxx)")
+            state = .ready
+            return
         }
 
-        let moc = PersistenceController.shared.container.newBackgroundContext()
+        let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -Constants.lookbackDays, to: Date()) ?? Date()
+        let ymdFormatter = DateFormatter()
+        ymdFormatter.dateFormat = "yyyy-MM-dd"
 
-        let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -14, to: Date()) ?? Date()
+        state = .loading
+        // Perform all Core Data work on a background context and return a markdown String
+        let trends: String? = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String?, Error>) in
+            PersistenceController.shared.container.performBackgroundTask { moc in
+                do {
+                    // Fetch lifts as managed objects on the background context so we can also read the related exercise name
+                    let request: NSFetchRequest<Lift> = Lift.fetchRequest()
+                   request.predicate = NSPredicate(format: "timestamp >= %@", twoWeeksAgo as CVarArg)
+                    request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
 
-        // Fetch lifts in background context
-        let lifts: [Lift] = try await moc.perform {
-            let request: NSFetchRequest<Lift> = Lift.fetchRequest()
-            request.predicate = NSPredicate(format: "timestamp >= %@", twoWeeksAgo as CVarArg)
-            request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-            let results = try moc.fetch(request)
-            return results
-        }
+                    let lifts: [Lift] = try moc.fetch(request)
 
-        guard !lifts.isEmpty else { return nil }
-
-        // Group by date (yyyy-MM-dd) and combine lifts by weight+reps
-        let dateFormatter = DateFormatter()
-        dateFormatter.calendar = Calendar(identifier: .gregorian)
-        dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-
-        var liftsByDate: [String: [Lift]] = [:]
-        for lift in lifts {
-            guard let ts = lift.timestamp else { continue }
-            let dateKey = dateFormatter.string(from: ts)
-            liftsByDate[dateKey, default: []].append(lift)
-        }
-
-        var payload: [[String: Any]] = []
-        for date in liftsByDate.keys.sorted(by: >) {
-            guard let liftsForDate = liftsByDate[date] else { continue }
-
-            var combined: [String: (weight: Float, reps: Int16, sets: Int16)] = [:]
-            for l in liftsForDate {
-                let key = "\(l.weight)_\(l.reps)"
-                if let existing = combined[key] {
-                    combined[key] = (weight: existing.weight, reps: existing.reps, sets: existing.sets + l.sets)
-                } else {
-                    combined[key] = (weight: l.weight, reps: l.reps, sets: l.sets)
+                    let liftData = lifts.filter {
+                        $0.exercise?.name != nil
+                    }.map { lift in
+                        return [
+                            "timestamp": ymdFormatter.string(from: lift.timestamp!),
+                            "weight": lift.weight as Any,
+                            "reps": lift.reps as Any,
+                            "sets": lift.sets as Any,
+                            "exercise": lift.exercise?.name as Any
+                        ]
+                    }
+                    
+                    if liftData.count < Constants.minDistinctLiftDaysForCloudCall {
+                        continuation.resume(returning: nil)
+                    }
+                    
+                    // Call cloud function asynchronously — use Task so we can resume the continuation when it completes
+                    #if canImport(FirebaseFunctions)
+                    Task {
+                        do {
+                            print("liftData:\(liftData)")
+                            let response = try await Functions.functions().httpsCallable("workout_trends").call(["lifts": liftData])
+                            if let str = response.data as? String {
+                                continuation.resume(returning: str)
+                            } else {
+                                continuation.resume(returning: nil)
+                            }
+                        } catch {
+                            continuation.resume(returning: nil)
+                        }
+                    }
+                    #else
+                    continuation.resume(returning: nil)
+                    #endif
+                } catch {
+                    continuation.resume(throwing: error)
                 }
             }
-
-            let liftsArray: [[String: Any]] = combined.map { (_, v) in
-                ["weight": Double(Lift.localize(weight: v.weight)), "reps": Int(v.reps), "sets": Int(v.sets)]
-            }
-
-            payload.append(["date": date, "lifts": liftsArray, "total_sets": liftsArray.reduce(0) { $0 + ($1["sets"] as? Int ?? 0) }])
         }
-
-        #if canImport(FirebaseFunctions)
-        do {
-            let response = try await Functions.functions().httpsCallable("workout_trends").call(["lifts": payload])
-            if let dict = response.data as? [String: Any] {
-                // cloud returned a dictionary - try to wrap into array for storage/consumption
-                let wrapped: [[String: Any]] = [dict]
-                self.trends = wrapped
-                saveCached(wrapped)
-                return wrapped
-            } else if let arr = response.data as? [[String: Any]] {
-                self.trends = arr
-                saveCached(arr)
-                return arr
-            } else {
-                // Unexpected shape: store and return the local payload
-                self.trends = payload
-                saveCached(payload)
-                return payload
-            }
-        } catch {
-            // On error, fall back to the locally computed payload
-            self.trends = payload
-            saveCached(payload)
-            return payload
+        // back on mainactor
+        if let trends = trends {
+            state = .ready
+            saveCached(trends)
+        } else {
+            state = .idle
         }
-        #else
-        self.trends = payload
-        saveCached(payload)
-        return payload
-        #endif
+        self.trends = trends
     }
+    #endif
 }
