@@ -284,12 +284,12 @@ struct ExerciseView: View {
                             .font(.system(size: Theme.Font.Size.large))
                     })
                 }
-                ToolbarItem(placement: .navigationBarLeading) {
-                    // This is stupid. If I don't put this here, after
-                    // saving a new item to the context, the back button
-                    // disappears. Possible Apple bug.
-                    Text("")
-                }
+//                ToolbarItem(placement: .navigationBarLeading) {
+//                    // This is stupid. If I don't put this here, after
+//                    // saving a new item to the context, the back button
+//                    // disappears. Possible Apple bug.
+//                    Text("")
+//                }
             }
         ).sheet(isPresented: $liftViewPresented) {
             LiftView(exercise: exercise, lift: lifts.lifts.first, presented: $liftViewPresented)
