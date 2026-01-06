@@ -108,6 +108,7 @@ public class WorkoutTrendsService: ObservableObject {
                     
                     if liftData.count < Constants.minDistinctLiftDaysForCloudCall {
                         continuation.resume(returning: nil)
+                        return
                     }
                     
                     // Call cloud function asynchronously — use Task so we can resume the continuation when it completes

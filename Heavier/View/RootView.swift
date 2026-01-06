@@ -97,7 +97,7 @@ struct RootView: View {
                 ProgressView()
                     .progressViewStyle(.circular)
             )
-        case .dismissed:
+        case .dismissed, .ready:
             return AnyView(
                 Button(action: {
                     // tapped trends button
