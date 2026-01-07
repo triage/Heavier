@@ -74,12 +74,14 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
     ]
 
     Return: concise, no-fluff, no-frills, to-the-point, unformatted text describing trends, progress, weaknesses, and recommendations.
-    Analyze training split and anticipate which muscle group they will work.
+    Analyze historical weekly training split and anticipate which muscle group they will work.
+    Example: [push,pull,legs], [push(upper), push(lower), pull(upper), pull(lower)]
     Suggestion: Begin with a recommendation of today's muscle group
     Suggestion: (optional) Identify when they are missing muscle groups
     Suggestion: Analyze training volume and intensity
     Suggestion: Provide actionable advice for next sessions
-    Suggestion: Look for evidence of progressive overload or regression
+    Suggestion: Look for evidence of progressive overload
+    Suggestion: Notice when they hit a plateau. Help them push through.
     Suggestion: Provide some encouragement
     Highlight key parts and headings in markdown bold, example: 
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
