@@ -69,10 +69,47 @@ struct RootView: View {
     @State var viewType: ViewType = .list
     @State var settingsVisible: Bool = false
     @State var announcementsToDisplay: [UserFeatureMessaging.Feature] = []
+
+    @StateObject private var trendsService = WorkoutTrendsService()
+    @State private var showTrendsModal: Bool = false
+    @State private var trendsModalDate: Date = Date()
+    
+    private static let trendsLastShownKey = "workoutTrends:lastShownDate"
+
+    private static func ymdString(_ date: Date) -> String {
+        let fmt = DateFormatter()
+        fmt.calendar = Calendar(identifier: .gregorian)
+        fmt.timeZone = TimeZone(secondsFromGMT: 0)
+        fmt.dateFormat = "yyyy-MM-dd"
+        return fmt.string(from: date)
+    }
     
     func didAcknowledge(feature: UserFeatureMessaging.Feature) {
         announcementsToDisplay.removeAll { found in
             found == feature
+        }
+    }
+
+    var trendsToolbarItem: AnyView? {
+        switch trendsService.state {
+        case .loading:
+            return AnyView(
+                ProgressView()
+                    .progressViewStyle(.circular)
+            )
+        case .dismissed, .ready:
+            return AnyView(
+                Button(action: {
+                    // tapped trends button
+                    showTrendsModal = true
+                }, label: {
+                    Image(systemName: "sparkles")
+                        .sfDisplay(.bold, size: Theme.Font.Size.large)
+                        .foregroundStyle(Color(.liftDateForeground))
+                })
+            )
+        default:
+            return nil
         }
     }
     
@@ -89,7 +126,10 @@ struct RootView: View {
                             viewType.toggled().icon
                         }
                     }
-                    ToolbarItem(placement: .navigationBarTrailing) {
+                    ToolbarItemGroup(placement: .navigationBarTrailing) {
+                        if let trendsItem = trendsToolbarItem {
+                            trendsItem
+                        }
                         Button(action: {
                             settingsVisible.toggle()
                         }) {
@@ -111,12 +151,43 @@ struct RootView: View {
         }
         .onAppear {
             let _ = UserFeatureMessaging.shared
+            Task {
+                await loadTrendsIfNeeded()
+            }
         }
         .onReceive(UserFeatureMessaging.shared) { feature in
             announcementsToDisplay.append(feature)
             if feature == .appReview {
                 requestReview()
             }
+        }
+        .onReceive(trendsService.$trends) { markdown in
+            // Present the trends modal when the service publishes a non-nil markdown string,
+            // but only once per calendar date.
+            guard let md = markdown, !md.isEmpty else { return }
+
+            let today = Self.ymdString(Date())
+            let lastShown = UserDefaults.standard.string(forKey: Self.trendsLastShownKey)
+
+            if lastShown != today {
+                trendsModalDate = Date()
+                showTrendsModal = true
+                UserDefaults.standard.set(today, forKey: Self.trendsLastShownKey)
+            }
+        }
+        .sheet(isPresented: $showTrendsModal, onDismiss: {
+            // Clear the published trends so we don't automatically re-present
+            trendsService.state = .dismissed
+        }) {
+            WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
+        }
+    }
+
+    private func loadTrendsIfNeeded() async {
+        Task {
+            do {
+                try await trendsService.fetchTrends()
+            } catch {}
         }
     }
 }

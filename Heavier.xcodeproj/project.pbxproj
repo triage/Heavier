@@ -30,6 +30,10 @@
 		0723C32E2D1526AC002F5E22 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C32D2D1526AC002F5E22 /* ConfettiSwiftUI */; };
 		0723C32F2D1610B7002F5E22 /* Lift+MostRecent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073150D92CFDFD080090F729 /* Lift+MostRecent.swift */; };
 		0723C3312D16110A002F5E22 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C3302D16110A002F5E22 /* Algorithms */; };
+		0725E2502F094F2B001DAA93 /* WorkoutTrendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0725E24F2F094F2B001DAA93 /* WorkoutTrendsView.swift */; };
+		0725E2512F094F2B001DAA93 /* WorkoutTrendsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0725E24E2F094F2B001DAA93 /* WorkoutTrendsService.swift */; };
+		0725E2522F094F2B001DAA93 /* WorkoutTrendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0725E24F2F094F2B001DAA93 /* WorkoutTrendsView.swift */; };
+		0725E2532F094F2B001DAA93 /* WorkoutTrendsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0725E24E2F094F2B001DAA93 /* WorkoutTrendsService.swift */; };
 		073150DA2CFDFD080090F729 /* Lift+MostRecent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073150D92CFDFD080090F729 /* Lift+MostRecent.swift */; };
 		073662762D0FB787006FF9A7 /* Analytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073662752D0FB787006FF9A7 /* Analytics.swift */; };
 		0749FE7D2D13CD1C00BF57F2 /* RecordLiftIntent+DisplayRepresentation+App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0749FE7B2D13CD1C00BF57F2 /* RecordLiftIntent+DisplayRepresentation+App.swift */; };
@@ -112,6 +116,9 @@
 		07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */; };
 		07F4828B26923FD500BEECAD /* Lift+Identifiable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */; };
 		07F4828C269240D700BEECAD /* Lift+Identifiable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */; };
+		07FE35842F095A2400B44A2A /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 07FE35832F095A2400B44A2A /* MarkdownUI */; };
+		07FE35862F095A3400B44A2A /* MarkdownUI in Frameworks */ = {isa = PBXBuildFile; productRef = 07FE35852F095A3400B44A2A /* MarkdownUI */; };
+		07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */; };
 		3A217D2028B158C800E4EA29 /* NavigationDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */; };
 		3A217D2128B158C800E4EA29 /* NavigationDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */; };
 		3A217D2428B1590400E4EA29 /* Binding+MapToBool.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A217D2328B1590400E4EA29 /* Binding+MapToBool.swift */; };
@@ -289,6 +296,8 @@
 		071E588C2696AB8800542610 /* Overload 6.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 6.xcdatamodel"; sourceTree = "<group>"; };
 		0721F3172D24EE2500E4515B /* Overload 9.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 9.xcdatamodel"; sourceTree = "<group>"; };
 		0721F3182D24F56900E4515B /* ExerciseDataBackfiller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDataBackfiller.swift; sourceTree = "<group>"; };
+		0725E24E2F094F2B001DAA93 /* WorkoutTrendsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsService.swift; sourceTree = "<group>"; };
+		0725E24F2F094F2B001DAA93 /* WorkoutTrendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsView.swift; sourceTree = "<group>"; };
 		073150D92CFDFD080090F729 /* Lift+MostRecent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+MostRecent.swift"; sourceTree = "<group>"; };
 		073662752D0FB787006FF9A7 /* Analytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analytics.swift; sourceTree = "<group>"; };
 		0749FE7B2D13CD1C00BF57F2 /* RecordLiftIntent+DisplayRepresentation+App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordLiftIntent+DisplayRepresentation+App.swift"; sourceTree = "<group>"; };
@@ -353,6 +362,7 @@
 		07E822C42D01FAC5001E6953 /* Date+MonthDayRepresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+MonthDayRepresentation.swift"; sourceTree = "<group>"; };
 		07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntentTests.swift; sourceTree = "<group>"; };
 		07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Identifiable.swift"; sourceTree = "<group>"; };
+		07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundFetchManager.swift; sourceTree = "<group>"; };
 		3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationDestination.swift; sourceTree = "<group>"; };
 		3A217D2328B1590400E4EA29 /* Binding+MapToBool.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Binding+MapToBool.swift"; sourceTree = "<group>"; };
 		795A76B425981FA80094052B /* NotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotesView.swift; sourceTree = "<group>"; };
@@ -406,6 +416,7 @@
 				799A92A525AD2F6400470D11 /* Introspect in Frameworks */,
 				79B6BAB925B0A18D008EC2DC /* FirebaseCrashlytics in Frameworks */,
 				074A50692D151B9F0094A8E8 /* AlertToast in Frameworks */,
+				07FE35842F095A2400B44A2A /* MarkdownUI in Frameworks */,
 				796A43F22586CDF20066A2F3 /* SwiftlySearch in Frameworks */,
 				79DF5E5225A16DE2000067E4 /* SwiftUIPager in Frameworks */,
 			);
@@ -430,6 +441,7 @@
 				074A506B2D151BA60094A8E8 /* AlertToast in Frameworks */,
 				79DF5E5A25A16ED6000067E4 /* SwiftUIPager in Frameworks */,
 				077C81622D1FB738006427A0 /* FirebaseFunctions in Frameworks */,
+				07FE35862F095A3400B44A2A /* MarkdownUI in Frameworks */,
 				077C81602D1FB580006427A0 /* FirebaseCore in Frameworks */,
 				0753DCB82D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */,
 			);
@@ -507,6 +519,7 @@
 		071E3901251AF3F800A35799 /* Heavier */ = {
 			isa = PBXGroup;
 			children = (
+				07FE35882F09F0AF00B44A2A /* Services */,
 				075905922CF2889A00536BAF /* Intents */,
 				071E3902251AF3F800A35799 /* HeavierApp.swift */,
 				0753DCB22D1F4DF900507CDC /* AppDelegate.swift */,
@@ -548,6 +561,15 @@
 			path = View;
 			sourceTree = "<group>";
 		};
+		0725E24D2F094F1B001DAA93 /* WorkoutTrends */ = {
+			isa = PBXGroup;
+			children = (
+				0725E24E2F094F2B001DAA93 /* WorkoutTrendsService.swift */,
+				0725E24F2F094F2B001DAA93 /* WorkoutTrendsView.swift */,
+			);
+			path = WorkoutTrends;
+			sourceTree = "<group>";
+		};
 		074C529D2CFF6AE70078D4FE /* Entity */ = {
 			isa = PBXGroup;
 			children = (
@@ -570,6 +592,7 @@
 		076487E7257672EB00E22030 /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				0725E24D2F094F1B001DAA93 /* WorkoutTrends */,
 				07D4A3F326B726DE00C1F243 /* Calendar */,
 				0781F2A1254E416100B9AE63 /* Lift */,
 				0798EAF025771CA200008A28 /* Settings */,
@@ -751,6 +774,14 @@
 				073150D92CFDFD080090F729 /* Lift+MostRecent.swift */,
 			);
 			path = RecordLiftIntent;
+			sourceTree = "<group>";
+		};
+		07FE35882F09F0AF00B44A2A /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
+			);
+			path = Services;
 			sourceTree = "<group>";
 		};
 		3A217D2228B158F900E4EA29 /* Binding */ = {
@@ -963,6 +994,7 @@
 				074A50682D151B9F0094A8E8 /* AlertToast */,
 				0723C32B2D1526A2002F5E22 /* ConfettiSwiftUI */,
 				0753DCB02D1F4B2400507CDC /* FirebaseAnalyticsWithoutAdIdSupport */,
+				07FE35832F095A2400B44A2A /* MarkdownUI */,
 			);
 			productName = Overload;
 			productReference = 071E38FF251AF3F800A35799 /* Heavier.app */;
@@ -1010,6 +1042,7 @@
 				0753DCB72D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport */,
 				077C815F2D1FB580006427A0 /* FirebaseCore */,
 				077C81612D1FB738006427A0 /* FirebaseFunctions */,
+				07FE35852F095A3400B44A2A /* MarkdownUI */,
 			);
 			productName = HeavierAppClip;
 			productReference = 79B687F9259A87B500845127 /* HeavierAppClip.app */;
@@ -1055,6 +1088,7 @@
 				07C5F30F2CFEA70D00A51A3C /* XCRemoteSwiftPackageReference "swift-algorithms" */,
 				074E025C2D120349003DE7DE /* XCRemoteSwiftPackageReference "AlertToast" */,
 				074A50742D15265D0094A8E8 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */,
+				07FE35822F095A2400B44A2A /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
 			);
 			productRefGroup = 071E3900251AF3F800A35799 /* Products */;
 			projectDirPath = "";
@@ -1159,6 +1193,8 @@
 				07E3EA222CF9708600E02286 /* LiftEntity.swift in Sources */,
 				0749FE7D2D13CD1C00BF57F2 /* RecordLiftIntent+DisplayRepresentation+App.swift in Sources */,
 				0781F2AE254E59A500B9AE63 /* Lift+Volume.swift in Sources */,
+				0725E2522F094F2B001DAA93 /* WorkoutTrendsView.swift in Sources */,
+				0725E2532F094F2B001DAA93 /* WorkoutTrendsService.swift in Sources */,
 				795A76B525981FA80094052B /* NotesView.swift in Sources */,
 				074C52992CFF40720078D4FE /* NumberFormatter+Heavier.swift in Sources */,
 				0798EAF225771CB000008A28 /* SettingsView.swift in Sources */,
@@ -1225,6 +1261,7 @@
 				07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */,
 				07D4353A2547D68B00F16668 /* ListView.swift in Sources */,
 				07BE0170254D16B7007E2BB7 /* MostRecentLift.swift in Sources */,
+				07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */,
 				79F72E6525AB5AD800C38F2E /* ExerciseCalendar.swift in Sources */,
 				07B937AF2691FC51007CE93C /* ExerciseOnDate.swift in Sources */,
 				79CAC6F8258F120400B32630 /* GroupedLiftsOnDay.swift in Sources */,
@@ -1262,6 +1299,8 @@
 				79B688B9259A89FB00845127 /* LiftView.swift in Sources */,
 				79B688BA259A89FB00845127 /* LiftButton.swift in Sources */,
 				79B688BB259A89FB00845127 /* MostRecentLift.swift in Sources */,
+				0725E2502F094F2B001DAA93 /* WorkoutTrendsView.swift in Sources */,
+				0725E2512F094F2B001DAA93 /* WorkoutTrendsService.swift in Sources */,
 				79B688BC259A89FB00845127 /* NotesView.swift in Sources */,
 				79B688BD259A89FB00845127 /* TransparentPicker.swift in Sources */,
 				79B688BE259A89FB00845127 /* SettingsView.swift in Sources */,
@@ -1478,19 +1517,19 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Heavier/Resources/Heavier.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"Heavier/Preview Content\"";
 				DEVELOPMENT_TEAM = JM3283H9KB;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = Heavier/Resources/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.19.0;
+				MARKETING_VERSION = 1.20.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1507,19 +1546,19 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Heavier/Resources/Heavier.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"Heavier/Preview Content\"";
 				DEVELOPMENT_TEAM = JM3283H9KB;
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = Heavier/Resources/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.19.0;
+				MARKETING_VERSION = 1.20.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1578,18 +1617,18 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = HeavierAppClip/HeavierAppClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"HeavierAppClip/Preview Content\"";
 				DEVELOPMENT_TEAM = JM3283H9KB;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = HeavierAppClip/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.19.0;
+				MARKETING_VERSION = 1.20.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG APPCLIP";
@@ -1605,18 +1644,18 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = HeavierAppClip/HeavierAppClip.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_ASSET_PATHS = "\"HeavierAppClip/Preview Content\"";
 				DEVELOPMENT_TEAM = JM3283H9KB;
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_FILE = HeavierAppClip/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.6;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.19.0;
+				MARKETING_VERSION = 1.20.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPCLIP;
@@ -1697,6 +1736,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.2.0;
+			};
+		};
+		07FE35822F095A2400B44A2A /* XCRemoteSwiftPackageReference "swift-markdown-ui" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/gonzalezreal/swift-markdown-ui";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.4.1;
 			};
 		};
 		796A43F02586CDF20066A2F3 /* XCRemoteSwiftPackageReference "SwiftlySearch" */ = {
@@ -1792,6 +1839,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 07C5F30F2CFEA70D00A51A3C /* XCRemoteSwiftPackageReference "swift-algorithms" */;
 			productName = Algorithms;
+		};
+		07FE35832F095A2400B44A2A /* MarkdownUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 07FE35822F095A2400B44A2A /* XCRemoteSwiftPackageReference "swift-markdown-ui" */;
+			productName = MarkdownUI;
+		};
+		07FE35852F095A3400B44A2A /* MarkdownUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 07FE35822F095A2400B44A2A /* XCRemoteSwiftPackageReference "swift-markdown-ui" */;
+			productName = MarkdownUI;
 		};
 		796A43F12586CDF20066A2F3 /* SwiftlySearch */ = {
 			isa = XCSwiftPackageProductDependency;
