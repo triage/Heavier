@@ -10,7 +10,7 @@ import SwiftUI
 import HorizonCalendar
 import UIKit
 
-enum MovementType: String, CaseIterable, Decodable {
+public enum MovementType: String, CaseIterable, Decodable {
     case core
     case legs
     case push
@@ -22,7 +22,7 @@ enum MovementType: String, CaseIterable, Decodable {
     }
 }
 
-extension Array where Element == Lift {
+public extension Array where Element == Lift {
     var movementTypes: Set<MovementType> {
         return Set(self.compactMap { $0.exercise?.movementType }.compactMap { MovementType(rawValue: $0) })
     }
