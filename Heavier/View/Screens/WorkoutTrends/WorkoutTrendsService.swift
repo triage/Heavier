@@ -36,7 +36,7 @@ public class WorkoutTrendsService: ObservableObject {
 
     private enum Constants {
         // Look back this many days when selecting lifts (used to compute payload)
-        static let lookbackDays = 14
+        static let lookbackDays = 1000
         // Require at least this many distinct days with lifts before calling the cloud function
         static let minDistinctLiftDaysForCloudCall = 3
     }
@@ -111,11 +111,22 @@ public class WorkoutTrendsService: ObservableObject {
                         return
                     }
                     
+                    // Get training split breakdown by date
+                    let trainingSplitData = lifts.trainingMovementTypesByDate().map { day in
+                        [
+                            "date": day.date,
+                            "movementTypes": day.movementTypes.map { $0.rawValue }
+                        ]
+                    }
+                    
                     // Call cloud function asynchronously — use Task so we can resume the continuation when it completes
                     #if canImport(FirebaseFunctions)
                     Task {
                         do {
-                            let response = try await Functions.functions().httpsCallable("workout_trends").call(["lifts": liftData])
+                            let response = try await Functions.functions().httpsCallable("workout_trends").call([
+                                "lifts": liftData,
+                                "trainingSplit": trainingSplitData
+                            ])
                             if let str = response.data as? String {
                                 continuation.resume(returning: str)
                             } else {

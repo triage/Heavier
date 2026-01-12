@@ -29,6 +29,20 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
     else:
         return https_fn.Response("Invalid 'lifts' parameter type", status=400)
 
+    # Parse optional trainingSplit param (accept JSON string or list)
+    training_split = None
+    training_split_raw = req.data.get("trainingSplit")
+    if training_split_raw is not None:
+        if isinstance(training_split_raw, str):
+            try:
+                training_split = json.loads(training_split_raw)
+            except Exception:
+                return https_fn.Response("Invalid JSON for 'trainingSplit' parameter", status=400)
+        elif isinstance(training_split_raw, list):
+            training_split = training_split_raw
+        else:
+            return https_fn.Response("Invalid 'trainingSplit' parameter type", status=400)
+
     # Defensive unwrap for protobuf wrapper types and numeric strings
     _INT_RE = re.compile(r"^-?\d+$")
     _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
@@ -61,11 +75,23 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
 
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
+    # Process trainingSplit if provided
+    training_split_section = ""
+    if training_split is not None:
+        processed_training_split = _unwrap_protobuf_wrappers(training_split)
+        logger.info(f"processed_training_split: {processed_training_split}")
+        training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
+        training_split_section = f"""
+Historical Training Split:
+{training_split_for_prompt}
+"""
+
     prompt = f"""
 
     You are a strength coach and data analyst
     This is a weightlifting app focused on progressive overload.
-    Accept a JSON array of recent lifts (last ~2 weeks)
+    
+    You will receive a JSON array of recent lifts (last ~2 weeks):
     Example:
     [
             {{ timestamp: "2025-12-25", exercise: "Include Bench Press", weight: 140, sets: 3, reps: 15, units: "lbs" }},
@@ -73,12 +99,21 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
             {{ timestamp: "2025-12-23", exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
     ]
 
+    You may also receive an optional Historical Training Split containing dates and their associated movementTypes:
+    Example:
+    [
+            {{ date: "2025-12-25", movementTypes: ["push", "core"] }},
+            {{ date: "2025-12-24", movementTypes: ["pull"] }},
+            {{ date: "2025-12-23", movementTypes: ["legs"] }}
+    ]
+    
+    Use the training split (if provided) to understand their structured workout schedule and movement type patterns.
+    Compare actual lifts against planned movementTypes to identify adherence and gaps.
+
     Return: concise, no-fluff, no-frills, to-the-point, unformatted text describing trends, progress, weaknesses, and recommendations.
-    Analyze historical weekly training split and anticipate which muscle group they will work.
-    Example: [push,pull,legs], [push(upper), push(lower), pull(upper), pull(lower)]
-    Suggestion: Begin with a recommendation of today's muscle group
-    Suggestion: (optional) Identify when they are missing muscle groups
-    Suggestion: Analyze training volume and intensity
+    Suggestion: Begin with a recommendation of today's muscle group/movement type
+    Suggestion: (optional) Identify when they deviated from or missed planned movementTypes
+    Suggestion: Analyze training volume and intensity per movement type
     Suggestion: Provide actionable advice for next sessions
     Suggestion: Look for evidence of progressive overload
     Suggestion: Notice when they hit a plateau. Help them push through.
@@ -86,6 +121,9 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
     Highlight key parts and headings in markdown bold, example: 
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
         Example: **Highlights:**
+
+Training split:
+{training_split_section}
 
 Input lifts:
 {lifts_for_prompt}
@@ -113,3 +151,4 @@ Input lifts:
         return https_fn.Response("Empty response from model", status=500)
 
     return cleaned
+    
