@@ -108,15 +108,15 @@ Historical Training Split:
     ]
     
     Use the training split (if provided) to understand their structured workout schedule and movement type patterns.
-    Compare actual lifts against planned movementTypes to identify adherence and gaps.
 
-    Return: concise, no-fluff, no-frills, to-the-point, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Return: concise, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Focus on the recommended muscle group or movement type for today based on their training split
     Suggestion: Begin with a recommendation of today's muscle group/movement type
     Suggestion: (optional) Identify when they deviated from or missed planned movementTypes
     Suggestion: Analyze training volume and intensity per movement type
     Suggestion: Provide actionable advice for next sessions
     Suggestion: Look for evidence of progressive overload
-    Suggestion: Notice when they hit a plateau. Help them push through.
+    Suggestion: Notice when they hit a plateau
     Suggestion: Provide some encouragement
     Highlight key parts and headings in markdown bold, example: 
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
