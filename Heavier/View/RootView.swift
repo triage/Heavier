@@ -78,8 +78,6 @@ struct RootView: View {
 
     private static func ymdString(_ date: Date) -> String {
         let fmt = DateFormatter()
-        fmt.calendar = Calendar(identifier: .gregorian)
-        fmt.timeZone = TimeZone(secondsFromGMT: 0)
         fmt.dateFormat = "yyyy-MM-dd"
         return fmt.string(from: date)
     }

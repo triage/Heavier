@@ -343,17 +343,47 @@
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "88C0B6CF-8FFD-48DD-8165-A12F3A8E011B"
+            uuid = "976A09DC-3E6A-4590-BAC8-4235E6C6C1B1"
             shouldBeEnabled = "Yes"
             ignoreCount = "0"
             continueAfterRunningActions = "No"
             filePath = "Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "111"
-            endingLineNumber = "111"
+            startingLineNumber = "124"
+            endingLineNumber = "124"
             landmarkName = "fetchTrends()"
             landmarkType = "7">
+            <Locations>
+               <Location
+                  uuid = "976A09DC-3E6A-4590-BAC8-4235E6C6C1B1 - aaa0e6272368b8c"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;Swift.String&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutTrendsService.fetchTrends() async throws -&gt; ()"
+                  moduleName = "Heavier.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "133"
+                  endingLineNumber = "133">
+               </Location>
+               <Location
+                  uuid = "976A09DC-3E6A-4590-BAC8-4235E6C6C1B1 - 3d087e479b5ce385"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #4 () async -&gt; () in closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;Swift.String&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutTrendsService.fetchTrends() async throws -&gt; ()"
+                  moduleName = "Heavier.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "133"
+                  endingLineNumber = "133">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
    </Breakpoints>

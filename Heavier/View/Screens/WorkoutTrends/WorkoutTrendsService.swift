@@ -36,7 +36,7 @@ public class WorkoutTrendsService: ObservableObject {
 
     private enum Constants {
         // Look back this many days when selecting lifts (used to compute payload)
-        static let lookbackDays = 1000
+        static let lookbackDays = 14
         // Require at least this many distinct days with lifts before calling the cloud function
         static let minDistinctLiftDaysForCloudCall = 3
     }
@@ -45,7 +45,6 @@ public class WorkoutTrendsService: ObservableObject {
     private func cacheKey() -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "yyyy-MM-dd"
         let day = formatter.string(from: Date())
         return "workoutTrends:\(day)"
@@ -118,6 +117,7 @@ public class WorkoutTrendsService: ObservableObject {
                             "movementTypes": day.movementTypes.map { $0.rawValue }
                         ]
                     }
+                    
                     
                     // Call cloud function asynchronously — use Task so we can resume the continuation when it completes
                     #if canImport(FirebaseFunctions)
