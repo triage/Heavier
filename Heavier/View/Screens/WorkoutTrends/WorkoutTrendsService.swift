@@ -36,7 +36,7 @@ public class WorkoutTrendsService: ObservableObject {
 
     private enum Constants {
         // Look back this many days when selecting lifts (used to compute payload)
-        static let lookbackDays = 14
+        static let lookbackDays = 1004
         // Require at least this many distinct days with lifts before calling the cloud function
         static let minDistinctLiftDaysForCloudCall = 3
     }
@@ -70,11 +70,11 @@ public class WorkoutTrendsService: ObservableObject {
 #if canImport(FirebaseFunctions)
     // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
     public func fetchTrends() async throws -> Void {
-        if let cached = loadCached() {
-            state = .dismissed
-            self.trends = cached
-            return
-        }
+//        if let cached = loadCached() {
+//            state = .dismissed
+//            self.trends = cached
+//            return
+//        }
 
         let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -Constants.lookbackDays, to: Date()) ?? Date()
         let ymdFormatter = DateFormatter()
@@ -119,13 +119,24 @@ public class WorkoutTrendsService: ObservableObject {
                     }
                     
                     
-                    // Call cloud function asynchronously — use Task so we can resume the continuation when it completes
+                    // Call cloud functions asynchronously — use Task so we can resume the continuation when it completes
                     #if canImport(FirebaseFunctions)
                     Task {
                         do {
+                            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call([
+                                "trainingSplit": trainingSplitData
+                            ])
+                            guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String] else {
+                                continuation.resume(returning: nil)
+                                return
+                            }
+                            if movementTypeRecommendation.isEmpty {
+                                continuation.resume(returning: nil)
+                                return
+                            }
                             let response = try await Functions.functions().httpsCallable("workout_trends").call([
                                 "lifts": liftData,
-                                "trainingSplit": trainingSplitData
+                                "movementTypeRecommendation": movementTypeRecommendation
                             ])
                             if let str = response.data as? String {
                                 continuation.resume(returning: str)
@@ -133,7 +144,7 @@ public class WorkoutTrendsService: ObservableObject {
                                 continuation.resume(returning: nil)
                             }
                         } catch(let error) {
-                            print("error:\(error)")
+                            print("error: \(error)")
                             continuation.resume(returning: nil)
                         }
                     }
@@ -156,3 +167,4 @@ public class WorkoutTrendsService: ObservableObject {
     }
     #endif
 }
+
