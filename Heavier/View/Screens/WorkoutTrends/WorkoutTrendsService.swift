@@ -70,11 +70,11 @@ public class WorkoutTrendsService: ObservableObject {
 #if canImport(FirebaseFunctions)
     // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
     public func fetchTrends() async throws -> Void {
-//        if let cached = loadCached() {
-//            state = .dismissed
-//            self.trends = cached
-//            return
-//        }
+        if let cached = loadCached() {
+            state = .dismissed
+            self.trends = cached
+            return
+        }
 
         let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -Constants.lookbackDays, to: Date()) ?? Date()
         let ymdFormatter = DateFormatter()
