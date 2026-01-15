@@ -66,6 +66,8 @@
 		0781F29D254E415000B9AE63 /* LiftPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F29C254E415000B9AE63 /* LiftPicker.swift */; };
 		0781F2A6254E521F00B9AE63 /* DifferenceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2A5254E521F00B9AE63 /* DifferenceView.swift */; };
 		0781F2AE254E59A500B9AE63 /* Lift+Volume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */; };
+		0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
+		0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07899CEA252191EF006C85B1 /* ExerciseView.swift */; };
 		078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
@@ -321,6 +323,7 @@
 		0781F29C254E415000B9AE63 /* LiftPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftPicker.swift; sourceTree = "<group>"; };
 		0781F2A5254E521F00B9AE63 /* DifferenceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DifferenceView.swift; sourceTree = "<group>"; };
 		0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Volume.swift"; sourceTree = "<group>"; };
+		0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftPickerCustomInputView.swift; sourceTree = "<group>"; };
 		07875CD925806CD800D1CBD8 /* Overload 2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 2.xcdatamodel"; sourceTree = "<group>"; };
 		07899CEA252191EF006C85B1 /* ExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseView.swift; sourceTree = "<group>"; };
 		078B4C732EEE055D004B48DA /* RecommendedLift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLift.swift; sourceTree = "<group>"; };
@@ -617,6 +620,7 @@
 				07BE016F254D16B7007E2BB7 /* MostRecentLift.swift */,
 				795A76B425981FA80094052B /* NotesView.swift */,
 				07A7B548254BB7E3006468C1 /* TransparentPicker.swift */,
+				0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */,
 			);
 			path = Lift;
 			sourceTree = "<group>";
@@ -1238,6 +1242,7 @@
 				075905982CF3CF3900536BAF /* Exercise+ExactMatch.swift in Sources */,
 				79968A7925AD365400E318BE /* BlackOverlay.swift in Sources */,
 				07A7B549254BB7E3006468C1 /* TransparentPicker.swift in Sources */,
+				0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				07A000F62D09D46200437E6A /* UserFeatureMessaging.swift in Sources */,
 				0721F3192D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */,
 				0705CFB425373AAA00756220 /* Exercise+FetchRequest.swift in Sources */,
@@ -1313,6 +1318,7 @@
 				79B688BF259A89FB00845127 /* ExerciseView.swift in Sources */,
 				07F4828C269240D700BEECAD /* Lift+Identifiable.swift in Sources */,
 				3A217D2128B158C800E4EA29 /* NavigationDestination.swift in Sources */,
+				0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				79B688C0259A89FB00845127 /* LiftsOnDateView.swift in Sources */,
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
 				79F72E7925AB5CA600C38F2E /* OlderLifts.swift in Sources */,

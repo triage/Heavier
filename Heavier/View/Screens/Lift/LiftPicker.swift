@@ -10,6 +10,14 @@ import SwiftUI
 
 struct LiftPicker: View {
     
+    private static let oneDecimalFormatter: NumberFormatter = {
+        let nf = NumberFormatter()
+        nf.maximumFractionDigits = 1
+        nf.minimumFractionDigits = 0
+        nf.numberStyle = .decimal
+        return nf
+    }()
+    
     private let dimensions = CGSize(width: 135.0, height: 45.0)
     private let lineHeight: CGFloat = 1.0
     
@@ -20,6 +28,9 @@ struct LiftPicker: View {
     
     @Binding var value: Float
     @State private var rowSelected: Int
+    
+    @State private var isSheetPresented = false
+    @State private var customInput: String = ""
     
     init(label: String, range: ClosedRange<Float>, interval: Float, value: Binding<Float>, initialValue: Float?) {
         self.label = label
@@ -47,37 +58,54 @@ struct LiftPicker: View {
         return "\(value)"
     }
     
+    private var isInitialValueValid: Bool {
+        guard let val = initialValue else { return true }
+        return val >= range.lowerBound && val <= range.upperBound && (val - range.lowerBound).truncatingRemainder(dividingBy: interval) == 0
+    }
+    
     var body: some View {
         HStack(alignment: .bottom, spacing: Theme.Spacing.medium) {
             VStack(alignment: .leading, spacing: 1.0) {
-                // picker
-                TransparentPicker(selection: $rowSelected, rowCount: rowCount) { (row) in
-                    Text(label(row: row))
-                        .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
-                }
-                .onReceive([self.rowSelected].publisher.first()) { (row) in
-                    self.value = range.lowerBound + (interval * Float(row))
-                }
-                .frame(width: dimensions.width, height: 60.0)
-                .clipped()
-                
-                // underline
-                Path { path in
-                    path.move(to: .zero)
-                    path.addRect(
-                        CGRect(
-                            origin: .zero,
-                            size: CGSize(width: dimensions.width, height: lineHeight)
+                    // picker
+                    ZStack {
+                        if (isInitialValueValid) {
+                            TransparentPicker(selection: $rowSelected, rowCount: rowCount) { (row) in
+                                Text(label(row: row))
+                                    .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
+                            }
+                            .onReceive([self.rowSelected].publisher.first()) { (row) in
+                                self.value = range.lowerBound + (interval * Float(row))
+                            }
+                        } else if let initialValue = initialValue {
+                            Button(action: {
+                                customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: initialValue)) ?? ""
+                                isSheetPresented = true
+                            }) {
+                                Text(LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: initialValue)) ?? "\(initialValue)")
+                                    .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
+                            }
+                        }
+                    }
+                    .frame(width: dimensions.width, height: 60.0)
+                    .clipped()
+                    
+                    // underline
+                    Path { path in
+                        path.move(to: .zero)
+                        path.addRect(
+                            CGRect(
+                                origin: .zero,
+                                size: CGSize(width: dimensions.width, height: lineHeight)
+                            )
                         )
-                    )
-                }
-                .fill(Color(.underline))
-                .alignmentGuide(.leading, computeValue: { dimension in
-                    dimension[.leading]
-                }).alignmentGuide(.trailing, computeValue: { dimension in
-                    dimension[.trailing]
-                }).frame(width: dimensions.width, height: lineHeight, alignment: .bottomLeading)
-                .clipped()
+                    }
+                    .fill(Color(.underline))
+                    .alignmentGuide(.leading, computeValue: { dimension in
+                        dimension[.leading]
+                    }).alignmentGuide(.trailing, computeValue: { dimension in
+                        dimension[.trailing]
+                    }).frame(width: dimensions.width, height: lineHeight, alignment: .bottomLeading)
+                    .clipped()
             }
             .offset(x: 0.0, y: 2.0)
             .ignoresSafeArea()
@@ -88,7 +116,13 @@ struct LiftPicker: View {
                 .frame(width: .none, height: dimensions.height)
                 .offset(x: 0.0, y: -3.0)
             Spacer()
-        }.padding([.bottom], Theme.Spacing.medium)
+        }
+        .padding([.bottom], Theme.Spacing.medium)
+        .sheet(isPresented: $isSheetPresented) {
+            LiftPickerCustomInputView(customInput: $customInput, isPresented: $isSheetPresented) { floatValue in
+                value = floatValue
+            }
+        }
     }
 }
 
@@ -108,6 +142,13 @@ struct LiftPicker_Previews: PreviewProvider {
                 range: 5...300,
                 interval: 5,
                 value: $value,
+                initialValue: 99
+            ).previewDisplayName("freeform")
+            LiftPicker(
+                label: "lbs",
+                range: 5...300,
+                interval: 5,
+                value: $value,
                 initialValue: 130
             )
             LiftPicker(
@@ -120,3 +161,4 @@ struct LiftPicker_Previews: PreviewProvider {
         }.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
 }
+
