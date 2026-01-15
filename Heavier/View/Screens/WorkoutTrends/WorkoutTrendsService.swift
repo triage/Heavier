@@ -119,13 +119,24 @@ public class WorkoutTrendsService: ObservableObject {
                     }
                     
                     
-                    // Call cloud function asynchronously — use Task so we can resume the continuation when it completes
+                    // Call cloud functions asynchronously — use Task so we can resume the continuation when it completes
                     #if canImport(FirebaseFunctions)
                     Task {
                         do {
+                            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call([
+                                "trainingSplit": trainingSplitData
+                            ])
+                            guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String] else {
+                                continuation.resume(returning: nil)
+                                return
+                            }
+                            if movementTypeRecommendation.isEmpty {
+                                continuation.resume(returning: nil)
+                                return
+                            }
                             let response = try await Functions.functions().httpsCallable("workout_trends").call([
                                 "lifts": liftData,
-                                "trainingSplit": trainingSplitData
+                                "movementTypeRecommendation": movementTypeRecommendation
                             ])
                             if let str = response.data as? String {
                                 continuation.resume(returning: str)
@@ -133,7 +144,7 @@ public class WorkoutTrendsService: ObservableObject {
                                 continuation.resume(returning: nil)
                             }
                         } catch(let error) {
-                            print("error:\(error)")
+                            print("error: \(error)")
                             continuation.resume(returning: nil)
                         }
                     }
@@ -156,3 +167,4 @@ public class WorkoutTrendsService: ObservableObject {
     }
     #endif
 }
+

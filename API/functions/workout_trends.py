@@ -43,6 +43,20 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
         else:
             return https_fn.Response("Invalid 'trainingSplit' parameter type", status=400)
 
+    # Parse optional movementTypeRecommendation param (accept JSON string or list)
+    movement_type_recommendation = None
+    movement_type_recommendation_raw = req.data.get("movementTypeRecommendation")
+    if movement_type_recommendation_raw is not None:
+        if isinstance(movement_type_recommendation_raw, str):
+            try:
+                movement_type_recommendation = json.loads(movement_type_recommendation_raw)
+            except Exception:
+                return https_fn.Response("Invalid JSON for 'movementTypeRecommendation' parameter", status=400)
+        elif isinstance(movement_type_recommendation_raw, list):
+            movement_type_recommendation = movement_type_recommendation_raw
+        else:
+            return https_fn.Response("Invalid 'movementTypeRecommendation' parameter type", status=400)
+
     # Defensive unwrap for protobuf wrapper types and numeric strings
     _INT_RE = re.compile(r"^-?\d+$")
     _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
@@ -77,13 +91,38 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
 
     # Process trainingSplit if provided
     training_split_section = ""
+    training_split_directions = ""
     if training_split is not None:
         processed_training_split = _unwrap_protobuf_wrappers(training_split)
         logger.info(f"processed_training_split: {processed_training_split}")
         training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
+        training_split_directions = """
+    You may also receive a historical Training Split containing dates and their associated movementTypes:
+    Example:
+    [
+            { date: "2025-12-25", movementTypes: ["push", "core"] },
+            { date: "2025-12-24", movementTypes: ["pull"] },
+            { date: "2025-12-23", movementTypes: ["legs"] }
+    ]
+    
+    Use the training split to understand their structured workout schedule and movement type patterns.
+"""
         training_split_section = f"""
 Historical Training Split:
 {training_split_for_prompt}
+"""
+
+    # Process movementTypeRecommendation if provided
+    movement_type_focus_section = ""
+    if movement_type_recommendation is not None:
+        processed_movement_type_recommendation = _unwrap_protobuf_wrappers(movement_type_recommendation)
+        logger.info(f"processed_movement_type_recommendation: {processed_movement_type_recommendation}")
+        movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
+        movement_type_focus_section = f"""
+Recommended Movement Types for Today:
+{movement_type_recommendation_for_prompt}
+
+IMPORTANT: Focus your analysis and recommendations ONLY on exercises and lifts related to these movement types. Ignore or de-emphasize lifts from other movement types.
 """
 
     prompt = f"""
@@ -98,16 +137,7 @@ Historical Training Split:
             {{ timestamp: "2025-12-24", exercise: "Incline Dumbbell Press", weight: 200, sets: 2, reps: 8, units: "lbs" }},
             {{ timestamp: "2025-12-23", exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
     ]
-
-    You may also receive an optional Historical Training Split containing dates and their associated movementTypes:
-    Example:
-    [
-            {{ date: "2025-12-25", movementTypes: ["push", "core"] }},
-            {{ date: "2025-12-24", movementTypes: ["pull"] }},
-            {{ date: "2025-12-23", movementTypes: ["legs"] }}
-    ]
-    
-    Use the training split (if provided) to understand their structured workout schedule and movement type patterns.
+{training_split_directions}
 
     Return: concise, unformatted text describing trends, progress, weaknesses, and recommendations.
     Focus on the recommended muscle group or movement type for today based on their training split
@@ -121,9 +151,8 @@ Historical Training Split:
     Highlight key parts and headings in markdown bold, example: 
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
         Example: **Highlights:**
-
-Training split:
 {training_split_section}
+{movement_type_focus_section}
 
 Input lifts:
 {lifts_for_prompt}

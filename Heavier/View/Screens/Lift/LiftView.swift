@@ -205,7 +205,8 @@ struct LiftView: View {
                     range: 0...Settings.shared.units.maxWeight,
                     interval: Settings.shared.units.interval,
                     value: $weight,
-                    initialValue: Float(lift?.weightLocalized.weight ?? 1)
+                    initialValue: Float(lift?.weightLocalized.weight ?? 1),
+                    allowCustomInput: true
                 ).zIndex(0)
                 
                 HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
