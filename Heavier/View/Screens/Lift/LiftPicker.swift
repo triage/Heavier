@@ -161,7 +161,8 @@ struct LiftPicker_Previews: PreviewProvider {
                 range: 5...300,
                 interval: 5,
                 value: $value,
-                initialValue: 99
+                initialValue: 99,
+                allowCustomInput: true
             ).previewDisplayName("freeform")
             LiftPicker(
                 label: "lbs",

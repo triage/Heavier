@@ -17,29 +17,33 @@ struct LiftPickerCustomInputView: View {
     let onSubmit: (Float) -> Void
     
     var body: some View {
-        VStack(spacing: 20) {
-            TextField("Weight", text: $customInput)
-                .keyboardType(.decimalPad)
-                .textFieldStyle(.plain)
-                .sfCompactDisplay(.regular, size: Theme.Font.Size.giga * 2)
-                .multilineTextAlignment(.center)
-                .focused($isTextFieldFocused)
-                .toolbar {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
-                        Button("Done") {
-                            if let floatValue = Float(customInput) {
-                                onSubmit(floatValue)
-                            }
-                            isPresented = false
+        NavigationView {
+            VStack(spacing: 20) {
+                TextField("Weight", text: $customInput)
+                    .keyboardType(.decimalPad)
+                    .textFieldStyle(.plain)
+                    .sfCompactDisplay(.regular, size: Theme.Font.Size.giga * 2)
+                    .multilineTextAlignment(.center)
+                    .focused($isTextFieldFocused)
+                    .onAppear {
+                        isTextFieldFocused = true
+                    }
+            }
+            .padding()
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button {
+                        if let floatValue = Float(customInput) {
+                            onSubmit(floatValue)
                         }
+                        isPresented = false
+                    } label: {
+                        Image(systemName: "checkmark")
                     }
                 }
-                .onAppear {
-                    isTextFieldFocused = true
-                }
+            }
         }
-        .padding()
         .presentationDetents([.medium])
     }
 }
