@@ -38,11 +38,8 @@ struct LiftPicker: View {
         self.interval = interval
         self.initialValue = initialValue
         self._value = value
-        let rowCount = Int(ceil(Double((range.upperBound - range.lowerBound) / interval)))
         
-        let percent = Double(value.wrappedValue - range.lowerBound) / Double(range.upperBound - range.lowerBound)
-        let index = Int(ceil(percent * Double(rowCount)))
-        
+        let index = Int(round((Double(value.wrappedValue - range.lowerBound) / Double(range.upperBound - range.lowerBound)) * Double(Int((range.upperBound - range.lowerBound) / interval))))
         _rowSelected = .init(initialValue: index)
     }
     
@@ -58,9 +55,13 @@ struct LiftPicker: View {
         return "\(value)"
     }
     
-    private var isInitialValueValid: Bool {
-        guard let val = initialValue else { return true }
-        return val >= range.lowerBound && val <= range.upperBound && (val - range.lowerBound).truncatingRemainder(dividingBy: interval) == 0
+    private func isInitialValueValid(value: Float) -> Bool {
+        value >= range.lowerBound && value <= range.upperBound && (value - range.lowerBound).truncatingRemainder(dividingBy: interval) == 0
+    }
+    
+    private func rowIndex(for value: Float) -> Int {
+        let percent = Double(value - range.lowerBound) / Double(range.upperBound - range.lowerBound)
+        return Int(round(percent * Double(rowCount - 1)))
     }
     
     var body: some View {
@@ -68,20 +69,23 @@ struct LiftPicker: View {
             VStack(alignment: .leading, spacing: 1.0) {
                     // picker
                     ZStack {
-                        if (isInitialValueValid) {
+                        if (isInitialValueValid(value: value)) {
                             TransparentPicker(selection: $rowSelected, rowCount: rowCount) { (row) in
                                 Text(label(row: row))
                                     .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
+                            } onTap: {
+                                customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? ""
+                                isSheetPresented = true
                             }
                             .onReceive([self.rowSelected].publisher.first()) { (row) in
                                 self.value = range.lowerBound + (interval * Float(row))
                             }
-                        } else if let initialValue = initialValue {
+                        } else {
                             Button(action: {
-                                customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: initialValue)) ?? ""
+                                customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? ""
                                 isSheetPresented = true
                             }) {
-                                Text(LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: initialValue)) ?? "\(initialValue)")
+                                Text(LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? "\(value)")
                                     .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
                             }
                         }
@@ -121,6 +125,11 @@ struct LiftPicker: View {
         .sheet(isPresented: $isSheetPresented) {
             LiftPickerCustomInputView(customInput: $customInput, isPresented: $isSheetPresented) { floatValue in
                 value = floatValue
+                
+                // If the new value is valid for the picker, update the row selection
+                if isInitialValueValid(value: floatValue) {
+                    rowSelected = rowIndex(for: floatValue)
+                }
             }
         }
     }

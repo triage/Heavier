@@ -18,7 +18,7 @@ struct LiftPickerCustomInputView: View {
     
     var body: some View {
         VStack(spacing: 20) {
-            TextField("Value", text: $customInput)
+            TextField("Weight", text: $customInput)
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.plain)
                 .sfCompactDisplay(.regular, size: Theme.Font.Size.giga * 2)

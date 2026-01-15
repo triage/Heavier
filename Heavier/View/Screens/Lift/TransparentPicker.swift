@@ -29,12 +29,13 @@ final class TransparentPickerView: UIPickerView {
  iOS Picker class with the update bug which can cause the SwiftUI picker to reset.
  */
 struct TransparentPicker<Content: View>: UIViewRepresentable {
-    class Coordinator: NSObject, UIPickerViewDataSource, UIPickerViewDelegate {
+    class Coordinator: NSObject, UIPickerViewDataSource, UIPickerViewDelegate, UIGestureRecognizerDelegate {
         @Binding var selection: Int
         
         var initialSelection: Int?
         var viewForRow: (Int) -> Content
         var rowCount: Int
+        var onTap: (() -> Void)?
         private let rowHeight: CGFloat = 50.0
 
         func numberOfComponents(in pickerView: UIPickerView) -> Int {
@@ -62,10 +63,20 @@ struct TransparentPicker<Content: View>: UIViewRepresentable {
             return hostingController.view
         }
         
-        init(selection: Binding<Int>, viewForRow: @escaping (Int) -> Content, rowCount: Int) {
+        @objc func handleTap() {
+            onTap?()
+        }
+        
+        // Allow simultaneous gesture recognition
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            return true
+        }
+        
+        init(selection: Binding<Int>, viewForRow: @escaping (Int) -> Content, rowCount: Int, onTap: (() -> Void)? = nil) {
             self.viewForRow = viewForRow
             self._selection = selection
             self.rowCount = rowCount
+            self.onTap = onTap
         }
     }
     
@@ -73,9 +84,10 @@ struct TransparentPicker<Content: View>: UIViewRepresentable {
     
     var rowCount: Int
     let viewForRow: (Int) -> Content
+    var onTap: (() -> Void)?
 
     func makeCoordinator() -> TransparentPicker.Coordinator {
-        return Coordinator(selection: $selection, viewForRow: viewForRow, rowCount: rowCount)
+        return Coordinator(selection: $selection, viewForRow: viewForRow, rowCount: rowCount, onTap: onTap)
     }
 
     func makeUIView(context: UIViewRepresentableContext<TransparentPicker>) -> TransparentPickerView {
@@ -83,6 +95,15 @@ struct TransparentPicker<Content: View>: UIViewRepresentable {
         view.delegate = context.coordinator
         view.dataSource = context.coordinator
         view.clipsToBounds = true
+        view.isUserInteractionEnabled = true
+        
+        let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap))
+        tapGesture.cancelsTouchesInView = false
+        tapGesture.delaysTouchesBegan = false
+        tapGesture.delaysTouchesEnded = false
+        tapGesture.delegate = context.coordinator
+        view.addGestureRecognizer(tapGesture)
+        
         return view
     }
     
@@ -90,6 +111,7 @@ struct TransparentPicker<Content: View>: UIViewRepresentable {
         
         context.coordinator.viewForRow = self.viewForRow
         context.coordinator.rowCount = rowCount
+        context.coordinator.onTap = onTap
         uiView.selectRow(selection, inComponent: 0, animated: true)
     }
 }
