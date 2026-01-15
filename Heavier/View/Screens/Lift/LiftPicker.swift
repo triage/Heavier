@@ -25,6 +25,7 @@ struct LiftPicker: View {
     let range: ClosedRange<Float>
     let interval: Float
     let initialValue: Float?
+    let allowCustomInput: Bool
     
     @Binding var value: Float
     @State private var rowSelected: Int
@@ -32,14 +33,18 @@ struct LiftPicker: View {
     @State private var isSheetPresented = false
     @State private var customInput: String = ""
     
-    init(label: String, range: ClosedRange<Float>, interval: Float, value: Binding<Float>, initialValue: Float?) {
+    init(label: String, range: ClosedRange<Float>, interval: Float, value: Binding<Float>, initialValue: Float?, allowCustomInput: Bool = false) {
         self.label = label
         self.range = range
         self.interval = interval
         self.initialValue = initialValue
+        self.allowCustomInput = allowCustomInput
         self._value = value
+        let rowCount = Int(ceil(Double((range.upperBound - range.lowerBound) / interval)))
         
-        let index = Int(round((Double(value.wrappedValue - range.lowerBound) / Double(range.upperBound - range.lowerBound)) * Double(Int((range.upperBound - range.lowerBound) / interval))))
+        let percent = Double(value.wrappedValue - range.lowerBound) / Double(range.upperBound - range.lowerBound)
+        let index = Int(ceil(percent * Double(rowCount)))
+        
         _rowSelected = .init(initialValue: index)
     }
     
@@ -56,12 +61,9 @@ struct LiftPicker: View {
     }
     
     private func isInitialValueValid(value: Float) -> Bool {
-        value >= range.lowerBound && value <= range.upperBound && (value - range.lowerBound).truncatingRemainder(dividingBy: interval) == 0
-    }
-    
-    private func rowIndex(for value: Float) -> Int {
-        let percent = Double(value - range.lowerBound) / Double(range.upperBound - range.lowerBound)
-        return Int(round(percent * Double(rowCount - 1)))
+        let ret = value >= range.lowerBound && value <= range.upperBound && (value - range.lowerBound).truncatingRemainder(dividingBy: interval) == 0
+        print("ret:\(ret) value: \(value)")
+        return ret
     }
     
     var body: some View {
@@ -74,20 +76,25 @@ struct LiftPicker: View {
                                 Text(label(row: row))
                                     .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
                             } onTap: {
-                                customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? ""
-                                isSheetPresented = true
+                                if allowCustomInput {
+                                    customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? ""
+                                    isSheetPresented = true
+                                }
                             }
                             .onReceive([self.rowSelected].publisher.first()) { (row) in
                                 self.value = range.lowerBound + (interval * Float(row))
                             }
                         } else {
                             Button(action: {
-                                customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? ""
-                                isSheetPresented = true
+                                if allowCustomInput {
+                                    customInput = LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? ""
+                                    isSheetPresented = true
+                                }
                             }) {
                                 Text(LiftPicker.oneDecimalFormatter.string(from: NSNumber(value: value)) ?? "\(value)")
                                     .sfCompactDisplay(.regular, size: Theme.Font.Size.giga)
                             }
+                            .disabled(!allowCustomInput)
                         }
                     }
                     .frame(width: dimensions.width, height: 60.0)
@@ -128,7 +135,10 @@ struct LiftPicker: View {
                 
                 // If the new value is valid for the picker, update the row selection
                 if isInitialValueValid(value: floatValue) {
-                    rowSelected = rowIndex(for: floatValue)
+                    let rowCount = Int((range.upperBound - range.lowerBound) / interval) + 1
+                    let percent = Double(floatValue - range.lowerBound) / Double(range.upperBound - range.lowerBound)
+                    let index = Int(round(percent * Double(rowCount - 1)))
+                    rowSelected = index
                 }
             }
         }

@@ -24,11 +24,16 @@ struct LiftPickerCustomInputView: View {
                 .sfCompactDisplay(.regular, size: Theme.Font.Size.giga * 2)
                 .multilineTextAlignment(.center)
                 .focused($isTextFieldFocused)
-                .onSubmit {
-                    if let floatValue = Float(customInput) {
-                        onSubmit(floatValue)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") {
+                            if let floatValue = Float(customInput) {
+                                onSubmit(floatValue)
+                            }
+                            isPresented = false
+                        }
                     }
-                    isPresented = false
                 }
                 .onAppear {
                     isTextFieldFocused = true
