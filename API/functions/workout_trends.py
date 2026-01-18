@@ -1,33 +1,43 @@
-from openai import OpenAI
+from anthropic import Anthropic
 from firebase_functions import https_fn, logger
-from flask import Response
 
 import json
 import re
-from shared_params import OPENAI_API_KEY
+
+from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
+from shared_params import ANTHROPIC_API_KEY
 
 
-@https_fn.on_call()
-def workout_trends(req: https_fn.CallableRequest) -> Response | str:
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+def workout_trends(req: https_fn.CallableRequest) -> str:
 
     logger.info("exercise_trends starting")
 
-    client = OpenAI(api_key=OPENAI_API_KEY.value)
+    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     lifts_raw = req.data.get("lifts")
     if lifts_raw is None:
-        return https_fn.Response("Missing required 'lifts' parameter", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Missing required 'lifts' parameter"
+        )
 
     # Parse lifts param (accept JSON string or list)
     if isinstance(lifts_raw, str):
         try:
             lifts = json.loads(lifts_raw)
         except Exception:
-            return https_fn.Response("Invalid JSON for 'lifts' parameter", status=400)
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                message="Invalid JSON for 'lifts' parameter"
+            )
     elif isinstance(lifts_raw, list):
         lifts = lifts_raw
     else:
-        return https_fn.Response("Invalid 'lifts' parameter type", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Invalid 'lifts' parameter type"
+        )
 
     # Parse optional trainingSplit param (accept JSON string or list)
     training_split = None
@@ -37,11 +47,17 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
             try:
                 training_split = json.loads(training_split_raw)
             except Exception:
-                return https_fn.Response("Invalid JSON for 'trainingSplit' parameter", status=400)
+                raise https_fn.HttpsError(
+                    code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                    message="Invalid JSON for 'trainingSplit' parameter"
+                )
         elif isinstance(training_split_raw, list):
             training_split = training_split_raw
         else:
-            return https_fn.Response("Invalid 'trainingSplit' parameter type", status=400)
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                message="Invalid 'trainingSplit' parameter type"
+            )
 
     # Parse optional movementTypeRecommendation param (accept JSON string or list)
     movement_type_recommendation = None
@@ -51,11 +67,17 @@ def workout_trends(req: https_fn.CallableRequest) -> Response | str:
             try:
                 movement_type_recommendation = json.loads(movement_type_recommendation_raw)
             except Exception:
-                return https_fn.Response("Invalid JSON for 'movementTypeRecommendation' parameter", status=400)
+                raise https_fn.HttpsError(
+                    code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                    message="Invalid JSON for 'movementTypeRecommendation' parameter"
+                )
         elif isinstance(movement_type_recommendation_raw, list):
             movement_type_recommendation = movement_type_recommendation_raw
         else:
-            return https_fn.Response("Invalid 'movementTypeRecommendation' parameter type", status=400)
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                message="Invalid 'movementTypeRecommendation' parameter type"
+            )
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
     _INT_RE = re.compile(r"^-?\d+$")
@@ -161,23 +183,37 @@ Input lifts:
     logger.info("sending prompt to model")
     logger.info(prompt)
     try:
-        chat_completion = client.chat.completions.create(
-            messages=[{"role": "user", "content": prompt}],
-            model="gpt-4o-mini",
+        message = client.messages.create(
+            model=CLAUDE_SONNET_MODEL,
+            max_tokens=MAX_TOKENS_LONG_RESPONSE,
+            messages=[{"role": "user", "content": prompt}]
         )
     except Exception as e:
-        logger.error(f"OpenAI call failed: {e}")
-        return https_fn.Response("OpenAI request failed", status=500)
+        logger.error(f"Anthropic call failed: {e}")
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Anthropic request failed"
+        )
 
     try:
-        response = chat_completion.choices[0].message.content
+        response = message.content[0].text
     except Exception as e:
         logger.error(f"Malformed model response: {e}")
-        return https_fn.Response("Malformed model response", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Malformed model response"
+        )
+
+    # Strip markdown code blocks if present
+    response = response.replace("```json", "")
+    response = response.replace("```", "")
 
     cleaned = (response or "").strip()
     if not cleaned:
-        return https_fn.Response("Empty response from model", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Empty response from model"
+        )
 
     return cleaned
     

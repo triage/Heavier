@@ -36,7 +36,7 @@ public class WorkoutTrendsService: ObservableObject {
 
     private enum Constants {
         // Look back this many days when selecting lifts (used to compute payload)
-        static let lookbackDays = 14
+        static let lookbackDays = 1400
         // Require at least this many distinct days with lifts before calling the cloud function
         static let minDistinctLiftDaysForCloudCall = 3
     }

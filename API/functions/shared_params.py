@@ -1,3 +1,3 @@
-from firebase_functions.params import StringParam
+from firebase_functions.params import SecretParam
 
-OPENAI_API_KEY = StringParam("OPENAI_API_KEY")
+ANTHROPIC_API_KEY = SecretParam("ANTHROPIC_API_KEY")

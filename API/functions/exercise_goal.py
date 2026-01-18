@@ -1,28 +1,29 @@
-from openai import OpenAI
+from anthropic import Anthropic
 from firebase_functions import https_fn, logger
-from flask import Response
 
 import json
-from shared_params import OPENAI_API_KEY
+from shared_params import ANTHROPIC_API_KEY
+from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
 import re
 
-@https_fn.on_call()
-def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | None]:
-    """Parse a user's goal text into a structured JSON object using OpenAI.
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
+    """Parse a user's goal text into a structured JSON object using Anthropic.
 
     Returns fields: goal, targetWeight, reps, sets, exercise (resolved), movementType, timeframe
     """
 
     logger.info(f"starting")
 
-    client = OpenAI(
-        api_key=OPENAI_API_KEY.value,  # This is the default and can be omitted
-    )
+    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     # Require the `lifts` parameter (must not be None)
     lifts_raw = req.data.get("lifts")
     if lifts_raw is None:
-        return https_fn.Response("Missing required 'lifts' parameter", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Missing required 'lifts' parameter"
+        )
 
     logger.info(f"lifts: {lifts_raw}")
 
@@ -32,11 +33,17 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         try:
             lifts = json.loads(lifts_raw)
         except Exception:
-            return https_fn.Response("Invalid JSON for 'lifts' parameter", status=400)
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                message="Invalid JSON for 'lifts' parameter"
+            )
     elif isinstance(lifts_raw, list):
         lifts = lifts_raw
     else:
-        return https_fn.Response("Invalid 'lifts' parameter type", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Invalid 'lifts' parameter type"
+        )
 
     # Basic validation: each lift should be a dict with optional keys weight,reps,sets
     # if not isinstance(lifts, list) or any(not isinstance(l, dict) for l in lifts):
@@ -127,31 +134,41 @@ def exercise_goal(req: https_fn.CallableRequest) -> Response | dict[str, str | N
         logger.info(f"prompt: {prompt}")
     else:
         # If lifts is None, return an error (require lifts to be provided).
-        return https_fn.Response("Missing required 'lifts' data", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Missing required 'lifts' data"
+        )
 
 
-    chat_completion = client.chat.completions.create(
-         messages=[
-             {
-                 "role": "user",
-                 "content": prompt,
-             }
-         ],
-         model="gpt-4o-mini",
-     )
+    message = client.messages.create(
+        model=CLAUDE_SONNET_MODEL,
+        max_tokens=MAX_TOKENS_DEFAULT,
+        messages=[
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        ]
+    )
 
-    response = chat_completion.choices[0].message.content
+    response = message.content[0].text
     response = response.replace("```json", "")
     response = response.replace("```", "")
 
     logger.info(f"Model response: {response}")
     cleaned = response.strip()
     if not cleaned:
-        return https_fn.Response("Empty response from model", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Empty response from model"
+        )
     try:
         response_json = json.loads(cleaned)
     except json.JSONDecodeError:
-        return https_fn.Response(f"Invalid JSON from model: {cleaned}", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message=f"Invalid JSON from model: {cleaned}"
+        )
 
     # Only extract and return weight, reps, and sets as requested
     weight = response_json.get("weight")

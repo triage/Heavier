@@ -343,45 +343,45 @@
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "976A09DC-3E6A-4590-BAC8-4235E6C6C1B1"
+            uuid = "4C14CB51-9403-433C-B8C9-525051939444"
             shouldBeEnabled = "Yes"
             ignoreCount = "0"
             continueAfterRunningActions = "No"
             filePath = "Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "124"
-            endingLineNumber = "124"
+            startingLineNumber = "148"
+            endingLineNumber = "148"
             landmarkName = "fetchTrends()"
             landmarkType = "7">
             <Locations>
                <Location
-                  uuid = "976A09DC-3E6A-4590-BAC8-4235E6C6C1B1 - aaa0e6272368ae3"
+                  uuid = "4C14CB51-9403-433C-B8C9-525051939444 - d6d8bf9f48c6dc28"
                   shouldBeEnabled = "Yes"
                   ignoreCount = "0"
                   continueAfterRunningActions = "No"
-                  symbolName = "closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;Swift.String&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutTrendsService.fetchTrends() async throws -&gt; ()"
+                  symbolName = "(6) suspend resume partial function for closure #4 () async -&gt; () in closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;Swift.String&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutTrendsService.fetchTrends() async throws -&gt; ()"
                   moduleName = "Heavier.debug.dylib"
                   usesParentBreakpointCondition = "Yes"
                   urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
                   startingColumnNumber = "9223372036854775807"
                   endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "124"
-                  endingLineNumber = "124">
+                  startingLineNumber = "148"
+                  endingLineNumber = "148">
                </Location>
                <Location
-                  uuid = "976A09DC-3E6A-4590-BAC8-4235E6C6C1B1 - 3d087e479b5ce2ea"
+                  uuid = "4C14CB51-9403-433C-B8C9-525051939444 - 30ab2d0ca7337e2b"
                   shouldBeEnabled = "Yes"
                   ignoreCount = "0"
                   continueAfterRunningActions = "No"
-                  symbolName = "closure #4 () async -&gt; () in closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;Swift.String&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutTrendsService.fetchTrends() async throws -&gt; ()"
+                  symbolName = "(7) suspend resume partial function for closure #4 () async -&gt; () in closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;Swift.String&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutTrendsService.fetchTrends() async throws -&gt; ()"
                   moduleName = "Heavier.debug.dylib"
                   usesParentBreakpointCondition = "Yes"
                   urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
                   startingColumnNumber = "9223372036854775807"
                   endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "124"
-                  endingLineNumber = "124">
+                  startingLineNumber = "148"
+                  endingLineNumber = "148">
                </Location>
             </Locations>
          </BreakpointContent>
