@@ -5,3 +5,4 @@ API/functions/venv
 API/functions/.env.heavier-9266d
 API/functions/.env.heavier-9266d
 Heavier.xcodeproj/project.xcworkspace/xcuserdata/eric.xcuserdatad/UserInterfaceState.xcuserstate
+*.pyc

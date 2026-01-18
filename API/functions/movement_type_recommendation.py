@@ -1,33 +1,42 @@
-from openai import OpenAI
+from anthropic import Anthropic
 from firebase_functions import https_fn, logger
-from flask import Response
 
 import json
 import re
-from shared_params import OPENAI_API_KEY
+from shared_params import ANTHROPIC_API_KEY
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 
 
-@https_fn.on_call()
-def movement_type_recommendation(req: https_fn.CallableRequest) -> Response | list:
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
 
     logger.info("movement_type_recommendation starting")
 
-    client = OpenAI(api_key=OPENAI_API_KEY.value)
+    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     training_split_raw = req.data.get("trainingSplit")
     if training_split_raw is None:
-        return https_fn.Response("Missing required 'trainingSplit' parameter", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Missing required 'trainingSplit' parameter"
+        )
 
     # Parse trainingSplit param (accept JSON string or list)
     if isinstance(training_split_raw, str):
         try:
             training_split = json.loads(training_split_raw)
         except Exception:
-            return https_fn.Response("Invalid JSON for 'trainingSplit' parameter", status=400)
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                message="Invalid JSON for 'trainingSplit' parameter"
+            )
     elif isinstance(training_split_raw, list):
         training_split = training_split_raw
     else:
-        return https_fn.Response("Invalid 'trainingSplit' parameter type", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="Invalid 'trainingSplit' parameter type"
+        )
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
     _INT_RE = re.compile(r"^-?\d+$")
@@ -103,32 +112,52 @@ Historical Training Split:
     logger.info("sending prompt to model")
     logger.info(prompt)
     try:
-        chat_completion = client.chat.completions.create(
-            messages=[{"role": "user", "content": prompt}],
-            model="gpt-4o-mini",
+        message = client.messages.create(
+            model=CLAUDE_HAIKU_MODEL,
+            max_tokens=MAX_TOKENS_DEFAULT,
+            messages=[{"role": "user", "content": prompt}]
         )
     except Exception as e:
-        logger.error(f"OpenAI call failed: {e}")
-        return https_fn.Response("OpenAI request failed", status=500)
+        logger.error(f"Anthropic call failed: {e}")
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Anthropic request failed"
+        )
 
     try:
-        response = chat_completion.choices[0].message.content
+        response = message.content[0].text
     except Exception as e:
         logger.error(f"Malformed model response: {e}")
-        return https_fn.Response("Malformed model response", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Malformed model response"
+        )
+
+    # Strip markdown code blocks if present
+    response = response.replace("```json", "")
+    response = response.replace("```", "")
 
     cleaned = (response or "").strip()
     if not cleaned:
-        return https_fn.Response("Empty response from model", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Empty response from model"
+        )
 
     # Parse the JSON response
     try:
         movement_types = json.loads(cleaned)
         if not isinstance(movement_types, list):
             logger.error(f"Expected JSON array, got: {type(movement_types)}")
-            return https_fn.Response("Invalid response format from model", status=500)
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INTERNAL,
+                message="Invalid response format from model"
+            )
         return movement_types
     except json.JSONDecodeError as e:
         logger.error(f"Failed to parse JSON response: {e}, response: {cleaned}")
-        return https_fn.Response("Invalid JSON response from model", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Invalid JSON response from model"
+        )
 

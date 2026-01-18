@@ -1,21 +1,24 @@
-from openai import OpenAI
+from anthropic import Anthropic
 from firebase_functions import https_fn
-from flask import Response
 
 import json
 
 from vocabulary import exercise_resolve_name
 
-from shared_params import OPENAI_API_KEY
+from shared_params import ANTHROPIC_API_KEY
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 
-@https_fn.on_call()
-def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, str | None]:
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
     """Take the text parameter passed to this HTTP endpoint and insert it into
     a new document in the 'messages' collection."""
     # Grab the text parameter.
     query = req.data.get("query")
     if not query:
-        return https_fn.Response("No text parameter provided", status=400)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+            message="No text parameter provided"
+        )
 
     prompt = f"""
         Weightlifting
@@ -49,22 +52,21 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, s
         {query}
         """
 
-    client = OpenAI(
-        api_key=OPENAI_API_KEY.value,  # This is the default and can be omitted
-    )
+    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
-    chat_completion = client.chat.completions.create(
+    message = client.messages.create(
+        model=CLAUDE_HAIKU_MODEL,
+        max_tokens=MAX_TOKENS_DEFAULT,
         messages=[
             {
                 "role": "user",
                 "content": prompt,
             }
-        ],
-        model="gpt-4o-mini",
+        ]
     )
 
-    # Get the response from the chat completion
-    response = chat_completion.choices[0].message.content
+    # Get the response from the message
+    response = message.content[0].text
     # Replace the word ```json with ""
     response = response.replace("```json", "")
     # Replace the word ``` with ""
@@ -72,11 +74,17 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> Response | dict[str, s
     # Defensive: ensure we actually received something the model returned
     cleaned = response.strip()
     if not cleaned:
-        return https_fn.Response("Empty response from model", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message="Empty response from model"
+        )
     try:
         response_json = json.loads(cleaned)
     except json.JSONDecodeError:
-        return https_fn.Response(f"Invalid JSON from model: {cleaned}", status=500)
+        raise https_fn.HttpsError(
+            code=https_fn.FunctionsErrorCode.INTERNAL,
+            message=f"Invalid JSON from model: {cleaned}"
+        )
 
     exercise_name: str | None = response_json["exercise"]
     weight = response_json.get("weight")
