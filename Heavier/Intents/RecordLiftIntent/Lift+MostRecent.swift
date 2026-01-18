@@ -23,6 +23,40 @@ extension Lift.CoreData {
         fetchRequest.fetchLimit = 1
         return try? context.fetch(fetchRequest).first
     }
+
+    /*
+     Get unique exercise names from recent lifts (past 30 days)
+     Used to provide context for voice input exercise name recognition
+     */
+    static func recentUniqueExerciseNames(context: NSManagedObjectContext, limit: Int = 20) -> [String] {
+        let thirtyDaysAgo = Date().addingTimeInterval(-30 * 24 * 60 * 60)
+        let fetchRequest: NSFetchRequest<Lift> = Lift.fetchRequest()
+        fetchRequest.predicate = NSPredicate(format: "timestamp >= %@", thirtyDaysAgo as CVarArg)
+        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
+
+        guard let lifts = try? context.fetch(fetchRequest) else {
+            return []
+        }
+
+        // Extract unique exercise names, preserving order by recency
+        var uniqueNames: [String] = []
+        var seenNames = Set<String>()
+
+        for lift in lifts {
+            if let exerciseName = lift.exercise?.name {
+                let lowercaseName = exerciseName.lowercased()
+                if !seenNames.contains(lowercaseName) {
+                    seenNames.insert(lowercaseName)
+                    uniqueNames.append(exerciseName)
+                    if uniqueNames.count >= limit {
+                        break
+                    }
+                }
+            }
+        }
+
+        return uniqueNames
+    }
 }
 
 extension Lift {

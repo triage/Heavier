@@ -20,6 +20,23 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
             message="No text parameter provided"
         )
 
+    # Get optional recent exercises for better name recognition
+    recent_exercises = req.data.get("recent_exercises", [])
+
+    # Build recent exercises context for the prompt
+    recent_context = ""
+    if recent_exercises:
+        recent_context = f"""
+        IMPORTANT: The user has recently done these exercises (prioritize matching to these names):
+        {", ".join(recent_exercises)}
+
+        When the voice input is ambiguous or unclear, try to match it to one of these recent exercises.
+        For example:
+        - "we dealt fly" should match "rear delt fly" if that's in the recent exercises
+        - "that hold down" should match "lat pull down" if that's what they recently did
+        ---
+        """
+
     prompt = f"""
         Weightlifting
         Analyze and respond in JSON: {{ weight, reps, sets, exercise }}
@@ -27,6 +44,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Remove plurals from the exercise name
         Do not omit words from the exercise name
         Include exercise movement type "push" "pull" "legs" or "core"
+        {recent_context}
         ---
         Example: "I did deadlift, 1 set of 10 at 225 pounds"
         Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs" }}

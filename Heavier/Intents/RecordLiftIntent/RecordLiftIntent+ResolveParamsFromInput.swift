@@ -9,16 +9,29 @@ import Foundation
 import AppIntents
 import FirebaseCore
 import FirebaseFunctions
+import CoreData
 
 @available(iOS 18.0, *)
 extension RecordLiftIntent {
-    
-    static func resolveParamsFromInput(_ message: String) async -> ParamsResolved? {
+
+    static func resolveParamsFromInput(_ message: String, context: NSManagedObjectContext? = nil) async -> ParamsResolved? {
         do {
             guard let functions = await HeavierApp.functions else {
                 return nil
             }
-            let response = try await functions.httpsCallable("lift_resolve_params").call(["query": message])
+
+            // Build request payload
+            var payload: [String: Any] = ["query": message]
+
+            // Add recent exercise names if context is available
+            if let context = context {
+                let recentExercises = Lift.CoreData.recentUniqueExerciseNames(context: context, limit: 20)
+                if !recentExercises.isEmpty {
+                    payload["recent_exercises"] = recentExercises
+                }
+            }
+
+            let response = try await functions.httpsCallable("lift_resolve_params").call(payload)
             guard let exerciseDict = response.data as? [String: Any] else {
                 return nil
             }
