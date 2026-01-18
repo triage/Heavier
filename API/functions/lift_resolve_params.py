@@ -33,7 +33,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         When the voice input is ambiguous or unclear, try to match it to one of these recent exercises.
         For example:
         - "we dealt fly" should match "rear delt fly" if that's in the recent exercises
-        - "standing leg curl" should match "lying leg curl" if that's what they recently did
+        - "that hold down" should match "lat pull down" if that's what they recently did
         ---
         """
 
