@@ -16,6 +16,7 @@ public struct RecommendedLiftResponse: Codable {
     let reps: Int
     let sets: Int
     let change: String?
+    let reason: String?
 }
 
 public protocol AnyLift {
@@ -31,11 +32,20 @@ extension Lift: AnyLift {}
 
 @MainActor
 @Observable
-class RecommendedLiftService {
+public class RecommendedLiftService {
+    enum State {
+        case idle
+        case loading
+        case ready
+        case error
+    }
+
+    var state: State = .idle
     var sets: Int?
     var reps: Int?
     var weight: Double?
     var change: String?
+    var reason: String?
     
     func groupLiftsByDateCombinedByWeightAndReps(lifts: [AnyLift]) -> [[String: Any]] {
         let dateFormatter = DateFormatter()
@@ -148,6 +158,7 @@ class RecommendedLiftService {
         self.reps = response.reps
         self.sets = response.sets
         self.change = response.change
+        self.reason = response.reason
     }
     
     @discardableResult
@@ -155,41 +166,53 @@ class RecommendedLiftService {
         // Check cache first (one response per exercise per day)
         if let cached = loadCachedResponse() {
             applyResponse(cached)
+            state = .ready
             return cached
         }
-        
+
+        state = .loading
+
         let moc = PersistenceController.shared.container.newBackgroundContext()
-        
+
         // Fetch recent lifts and encode them in the background context
         let liftsArray: [Lift] = try await moc.perform {
             let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
             request.fetchLimit = 20
             let recentLifts = try moc.fetch(request)
-            
+
             guard !recentLifts.isEmpty else { return [] }
             return recentLifts
         }
-        
-        guard !liftsArray.isEmpty else { return nil }
-        
+
+        guard !liftsArray.isEmpty else {
+            state = .idle
+            return nil
+        }
+
         let groupedAndSorted = groupLiftsByDateCombinedByWeightAndReps(lifts: liftsArray)
-        
+
         #if canImport(FirebaseFunctions)
         do {
             let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": groupedAndSorted])
-            guard let dict = response.data as? [String: Any] else { return nil }
+            guard let dict = response.data as? [String: Any] else {
+                state = .error
+                return nil
+            }
             let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
             let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
-            
+
             self.saveCachedResponse(decoded)
             self.applyResponse(decoded)
-            
+            state = .ready
+
             return decoded
         } catch {
             print("Network error: \(error)")
+            state = .error
             return nil
         }
         #else
+        state = .idle
         return nil
         #endif
     }

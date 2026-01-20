@@ -18,7 +18,7 @@ import FirebaseAnalytics
 struct ExerciseView: View {
     let exercise: Exercise
     let recommendedLift: RecommendedLiftResponse?
-    
+
     @State private var confettiCounter: Int = 10
     @State private var liftViewPresented = false
     @State private var calendarButtonIsVisible = false
@@ -30,6 +30,7 @@ struct ExerciseView: View {
     @State private var lifts: LiftsObservable
     @State var toastMessage: Lift.Toast?
     @State var showToast = false
+    @State private var recommendedLiftService: RecommendedLiftService
     
     // swiftlint:disable:next weak_delegate
     @StateObject private var scrollViewDelegate = UIScrollViewDelegateObservable()
@@ -45,12 +46,19 @@ struct ExerciseView: View {
         }
         self.exercise = exercise
         self.recommendedLift = recommendedLift
-        
+
         _lifts = .init(
             wrappedValue: LiftsObservable(
                 exercise: exercise,
                 context: managedObjectContext,
                 ascending: false
+            )
+        )
+
+        _recommendedLiftService = .init(
+            wrappedValue: RecommendedLiftService(
+                exercise: exercise,
+                recommendedLift: recommendedLift
             )
         )
     }
@@ -144,6 +152,18 @@ struct ExerciseView: View {
             confettiCounter = 0
         }
     }
+
+    var recommendationToolbarItem: AnyView? {
+        switch recommendedLiftService.state {
+        case .loading:
+            return AnyView(
+                ProgressView()
+                    .progressViewStyle(.circular)
+            )
+        default:
+            return nil
+        }
+    }
     
     var body: some View {
         return ScrollView {
@@ -153,7 +173,7 @@ struct ExerciseView: View {
 
                     RecommendedLift(
                         exercise: exercise,
-                        recommendedLift: recommendedLift
+                        service: recommendedLiftService
                     )
                     .background(
                         GeometryReader { geo in
@@ -276,7 +296,10 @@ struct ExerciseView: View {
         .navigationTitle(exercise.name!)
         .toolbar(
             content: {
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
+                    if let recommendationItem = recommendationToolbarItem {
+                        recommendationItem
+                    }
                     Button(action: {
                         liftViewPresented = true
                     }, label: {
@@ -346,7 +369,7 @@ struct ExerciseView_Previews: PreviewProvider {
                 ExerciseView(
                     exercise: exercise,
                     managedObjectContext: PersistenceController.preview.container.viewContext,
-                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar")
+                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar", reason: "Failed attempt at 3 sets of 10 -> Repeat")
                 )
             }
             NavigationView {

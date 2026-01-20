@@ -35,11 +35,11 @@ extension Lift: Encodable {
 
 public struct RecommendedLift: View {
     let exercise: Exercise
-    @State private var service: RecommendedLiftService
-    
-    public init(exercise: Exercise, recommendedLift: RecommendedLiftResponse?) {
+    let service: RecommendedLiftService
+
+    public init(exercise: Exercise, service: RecommendedLiftService) {
         self.exercise = exercise
-        _service = State(wrappedValue: RecommendedLiftService(exercise: exercise, recommendedLift: recommendedLift))
+        self.service = service
     }
 
     public var body: some View {
@@ -48,12 +48,13 @@ public struct RecommendedLift: View {
                let sets = service.sets,
                let weight = service.weight,
                let change = service.change {
-                
+
                 RecommendedLiftView(
                     recommendedSets: sets,
                     recommendedReps: reps,
                     recommendedWeight: weight,
-                    recommendedChange: change
+                    recommendedChange: change,
+                    recommendedReason: service.reason
                 )
             }
         }
@@ -75,6 +76,7 @@ fileprivate struct RecommendedLiftView: View {
     let recommendedReps: Int
     let recommendedWeight: Double
     let recommendedChange: String?
+    let recommendedReason: String?
     let units = Settings().units == .imperial ? String(localized: "lb") : String(localized: "kg")
 
     var body: some View {
@@ -93,12 +95,12 @@ fileprivate struct RecommendedLiftView: View {
                     Text("\(units)").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     Spacer()
                 }
-//                if let change = recommendedChange {
-//                    Text(change)
-//                        .sfCompactDisplay(.regular, size: Theme.Font.Size.small)
-//                        .foregroundColor(.secondary)
-//                        .padding([.top], Theme.Spacing.small)
-//                }
+                if let reason = recommendedReason {
+                    Text(reason)
+                        .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
+                        .foregroundColor(.secondary)
+                        .padding([.top], Theme.Spacing.small)
+                }
             }
             .padding(Theme.Spacing.mediumPlus)
             .background(Color.secondary.opacity(0.2))
@@ -115,6 +117,15 @@ public struct RecommendedLiftPreview: PreviewProvider {
         exercise.name = "Romanian Deadlift"
         exercise.id = UUID()
 
-        return RecommendedLiftView(recommendedSets: 3, recommendedReps: 10, recommendedWeight: 135, recommendedChange: "weight_increase")
+        let recommendedLiftResponse = RecommendedLiftResponse(
+            weight: 135,
+            reps: 10,
+            sets: 3,
+            change: "weight_increase",
+            reason: "You completed 3 sets of 10 reps last time, so let's try increasing the weight."
+        )
+        let service = RecommendedLiftService(exercise: exercise, recommendedLift: recommendedLiftResponse)
+
+        return RecommendedLift(exercise: exercise, service: service)
     }
 }
