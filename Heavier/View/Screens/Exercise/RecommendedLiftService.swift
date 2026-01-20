@@ -16,6 +16,7 @@ public struct RecommendedLiftResponse: Codable {
     let reps: Int
     let sets: Int
     let change: String?
+    let reason: String?
 }
 
 public protocol AnyLift {
@@ -36,6 +37,7 @@ class RecommendedLiftService {
     var reps: Int?
     var weight: Double?
     var change: String?
+    var reason: String?
     
     func groupLiftsByDateCombinedByWeightAndReps(lifts: [AnyLift]) -> [[String: Any]] {
         let dateFormatter = DateFormatter()
@@ -148,6 +150,7 @@ class RecommendedLiftService {
         self.reps = response.reps
         self.sets = response.sets
         self.change = response.change
+        self.reason = response.reason
     }
     
     @discardableResult

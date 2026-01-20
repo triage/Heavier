@@ -95,7 +95,8 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Suggestion: Retain total # of sets
         Suggestion: Identify warmup sets and ignore them
         Input: recent lifts, bucketed by date
-        Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change }}
+        Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change, reason }}
+        The 'reason' field should be a 1-sentence explanation of why you're recommending this goal (e.g., increasing weight, decreasing weight, or trying a failed goal again).
         Respond with ONLY valid JSON.
         No markdown.
         No comments.
@@ -125,7 +126,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
               }},
           ]
         =====
-        Example output: {{ weight: 200, sets: 3, reps: 7, change: "weight_increase" }}
+        Example output: {{ weight: 200, sets: 3, reps: 7, change: "weight_increase", reason: "You completed 2 sets of 8 reps at 200 lbs last time, so let's try increasing to 3 sets." }}
         ---
         Input below:
         {lifts_for_prompt}
@@ -175,10 +176,12 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
     reps = response_json.get("reps")
     sets = response_json.get("sets")
     change = response_json.get("change")
+    reason = response_json.get("reason")
 
     return {
         "weight": weight,
         "reps": reps,
         "sets": sets,
         "change": change,
+        "reason": reason,
     }
