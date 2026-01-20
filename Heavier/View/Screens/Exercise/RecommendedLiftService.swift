@@ -32,7 +32,7 @@ extension Lift: AnyLift {}
 
 @MainActor
 @Observable
-class RecommendedLiftService {
+public class RecommendedLiftService {
     enum State {
         case idle
         case loading
