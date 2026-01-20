@@ -346,7 +346,7 @@ struct ExerciseView_Previews: PreviewProvider {
                 ExerciseView(
                     exercise: exercise,
                     managedObjectContext: PersistenceController.preview.container.viewContext,
-                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar")
+                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar", reason: "Failed attempt at 3 sets of 10 -> Repeat")
                 )
             }
             NavigationView {

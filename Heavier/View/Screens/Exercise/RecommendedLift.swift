@@ -97,7 +97,7 @@ fileprivate struct RecommendedLiftView: View {
                 }
                 if let reason = recommendedReason {
                     Text(reason)
-                        .sfCompactDisplay(.regular, size: Theme.Font.Size.small)
+                        .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                         .foregroundColor(.secondary)
                         .padding([.top], Theme.Spacing.small)
                 }
