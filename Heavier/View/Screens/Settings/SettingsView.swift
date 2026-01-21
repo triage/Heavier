@@ -11,7 +11,18 @@ import FirebaseAnalytics
 
 struct SettingsView: View {
     @Bindable var settings = Settings.shared
-    
+
+    var goalExplanation: String {
+        switch settings.goal {
+        case .hypertrophy:
+            return String(localized: "Focus on moderate weight with 8-12 reps to maximize muscle growth.", comment: "Hypertrophy goal explanation")
+        case .strength:
+            return String(localized: "Focus on heavy weight with 3-5 reps to maximize strength gains.", comment: "Strength goal explanation")
+        case .endurance:
+            return String(localized: "Focus on lighter weight with 12-15+ reps to build muscular endurance.", comment: "Endurance goal explanation")
+        }
+    }
+
     var body: some View {
         NavigationView {
             Form {
@@ -21,6 +32,10 @@ struct SettingsView: View {
                             Text(goal.description).tag(goal.rawValue)
                         }
                     }
+
+                    Text(goalExplanation)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
 
                 Section(header: Text("Units", comment: "Settings - Units Section")) {
