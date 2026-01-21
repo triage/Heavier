@@ -8,10 +8,14 @@
 import Foundation
 import SwiftUI
 import FirebaseAnalytics
+import AlertToast
 
 struct SettingsView: View {
-    @Bindable var settings = Settings.shared
+    @Bindable private var settings = Settings.shared
     @FocusState private var isNotesFieldFocused: Bool
+    
+    @State private var showToast = false
+    @State private var toastMessage: String?
 
     private let maxUserNotesCharacters = 200
     private let warningThreshold = 180
@@ -36,6 +40,13 @@ struct SettingsView: View {
                             Text(goal.description).tag(goal.rawValue)
                         }
                     }
+                    .onChange(of: settings.goal) { oldValue, newValue in
+                        let generator = UINotificationFeedbackGenerator()
+                        generator.notificationOccurred(.success)
+                        
+                        toastMessage = "Goal updated to \(Settings.Goal(rawValue: newValue.rawValue)?.description ?? "")"
+                        showToast = true
+                    }
 
                     Text(goalExplanation)
                         .font(.caption)
@@ -44,11 +55,11 @@ struct SettingsView: View {
 
                 Section(header: Text("Analysis", comment: "Settings - Analysis Section")) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Anything you want me to know?", comment: "User notes prompt")
+                        Text("Anything you want your coach to know?", comment: "User notes prompt")
                             .font(.subheadline)
                             .fontWeight(.medium)
 
-                        TextField("", text: $settings.userNotes, axis: .vertical)
+                        TextField("e.g., nursing an injury, taking a deload week, limited mobility", text: $settings.userNotes, axis: .vertical)
                             .lineLimit(3...6)
                             .padding(12)
                             .background(Color(.systemGray6).opacity(0.3))
@@ -58,21 +69,28 @@ struct SettingsView: View {
                             )
                             .cornerRadius(8)
                             .focused($isNotesFieldFocused)
+                            .submitLabel(.done)
                             .onSubmit {
                                 isNotesFieldFocused = false
                             }
                             .onChange(of: settings.userNotes) { oldValue, newValue in
+                                // Trim excess characters
                                 if newValue.count > maxUserNotesCharacters {
                                     settings.userNotes = String(newValue.prefix(maxUserNotesCharacters))
                                 }
+                                
+                                // Dismiss keyboard if user just added a newline
+                                if newValue.last == "\n" {
+                                    settings.userNotes = String(newValue.dropLast())
+                                    isNotesFieldFocused = false
+                                    
+                                    let generator = UINotificationFeedbackGenerator()
+                                    generator.notificationOccurred(.success)
+                                    
+                                    toastMessage = "Notes saved"
+                                    showToast = true
+                                }
                             }
-
-                        if settings.userNotes.isEmpty {
-                            Text("e.g., nursing an injury, taking a deload week, limited mobility")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .italic()
-                        }
 
                         Text("Help me personalize your workout recommendations (\(maxUserNotesCharacters) characters max)")
                             .font(.caption)
@@ -95,6 +113,21 @@ struct SettingsView: View {
             }
             .navigationTitle(String(localized: "Settings", comment: "Settings"))
         }
+        .toast(
+            isPresenting: $showToast,
+            duration: 2,
+            tapToDismiss: true,
+            offsetY: 40,
+            alert: {
+                AlertToast(
+                    displayMode: .hud,
+                    type: .regular,
+                    title: toastMessage ?? ""
+                )
+            },
+            onTap: {},
+            completion: { toastMessage = nil }
+        )
         .analyticsScreen(name: "Settings")
         .accentColor(Color(.accent))
     }
