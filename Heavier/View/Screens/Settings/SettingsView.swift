@@ -11,6 +11,9 @@ import FirebaseAnalytics
 
 struct SettingsView: View {
     @Bindable var settings = Settings.shared
+    
+    private let maxUserNotesCharacters = 200
+    private let warningThreshold = 180
 
     var goalExplanation: String {
         switch settings.goal {
@@ -54,8 +57,8 @@ struct SettingsView: View {
                             )
                             .cornerRadius(8)
                             .onChange(of: settings.userNotes) { oldValue, newValue in
-                                if newValue.count > 200 {
-                                    settings.userNotes = String(newValue.prefix(200))
+                                if newValue.count > maxUserNotesCharacters {
+                                    settings.userNotes = String(newValue.prefix(maxUserNotesCharacters))
                                 }
                             }
 
@@ -66,13 +69,13 @@ struct SettingsView: View {
                                 .italic()
                         }
 
-                        Text("Help me personalize your workout recommendations (200 characters max)")
+                        Text("Help me personalize your workout recommendations (\(maxUserNotesCharacters) characters max)")
                             .font(.caption)
                             .foregroundColor(.secondary)
 
-                        Text("\(settings.userNotes.count)/200")
+                        Text("\(settings.userNotes.count)/\(maxUserNotesCharacters)")
                             .font(.caption2)
-                            .foregroundColor(settings.userNotes.count > 180 ? .orange : .secondary)
+                            .foregroundColor(settings.userNotes.count > warningThreshold ? .orange : .secondary)
                     }
                     .padding(.vertical, 8)
                 }
@@ -84,7 +87,8 @@ struct SettingsView: View {
                         }
                     }
                 }
-            }.navigationTitle(String(localized: "Settings", comment: "Settings"))
+            }
+            .navigationTitle(String(localized: "Settings", comment: "Settings"))
         }
         .analyticsScreen(name: "Settings")
         .accentColor(Color(.accent))
