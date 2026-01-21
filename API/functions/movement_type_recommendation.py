@@ -3,6 +3,7 @@ from firebase_functions import https_fn, logger
 
 import json
 import re
+from datetime import datetime, date
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 
@@ -68,41 +69,59 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
     processed_training_split = _unwrap_protobuf_wrappers(training_split)
     logger.info(f"processed_training_split: {processed_training_split}")
 
-    training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
+    # Transform dates to daysAgo for better LLM understanding
+    today = date.today()
+    transformed_training_split = []
+    for entry in processed_training_split:
+        if "date" in entry:
+            try:
+                workout_date = datetime.strptime(entry["date"], "%Y-%m-%d").date()
+                days_ago = (today - workout_date).days
+                transformed_entry = {
+                    "daysAgo": days_ago,
+                    "movementTypes": entry.get("movementTypes", [])
+                }
+                transformed_training_split.append(transformed_entry)
+            except ValueError:
+                logger.warning(f"Invalid date format: {entry['date']}")
+                continue
+
+    logger.info(f"transformed_training_split: {transformed_training_split}")
+    training_split_for_prompt = json.dumps(transformed_training_split, ensure_ascii=False, indent=2)
 
     prompt = f"""
-    
+
     You are a strength coach and workout planner.
     This is a weightlifting app focused on progressive overload.
-    
-    You will receive a Historical Training Split containing dates and their associated movementTypes:
+
+    You will receive a Historical Training Split showing how many days ago each workout occurred and their associated movementTypes:
     Example Input:
     [
-            {{ date: "2025-12-25", movementTypes: ["push", "core"] }},
-            {{ date: "2025-12-24", movementTypes: ["pull"] }},
-            {{ date: "2025-12-23", movementTypes: ["legs"] }}
+            {{ daysAgo: 0, movementTypes: ["push", "core"] }},  // trained today
+            {{ daysAgo: 1, movementTypes: ["pull"] }},          // trained yesterday
+            {{ daysAgo: 2, movementTypes: ["legs"] }}           // trained 2 days ago
     ]
     Example Output:
     ["legs"]
-    
-    Analyze the training split and determine the optimal movement type(s) for today.
+
+    Analyze the training split and determine the optimal movement type(s) for today (daysAgo: 0 represents today).
     Possible values: "push", "pull", "legs", "core"
     You may recommend multiple movement types for today
-    Respect the lifter's existing training split
-        
+    Respect the lifter's existing training split and recovery patterns
+
     Consider:
-    - The frequency of each movement type in the recent history
-    - Rest days and recovery patterns
+    - How recently each movement type was trained (lower daysAgo = more recent)
+    - Rest days and recovery patterns (typically 48-72 hours between similar movements)
     - Balance across movement types (push, pull, legs, core)
     - Training split patterns (e.g., push/pull/legs rotation)
-    - When each movement type was last trained
+    - Movement types that haven't been trained recently should be prioritized
     - Adequate recovery time between similar movement types
-    
+
     Return ONLY a JSON array of recommended movement types for today.
     Example output: ["push", "legs"]
     Example output: ["pull"]
     Example output: ["legs", "core"]
-    
+
     Do not include any explanation or additional text. Return only the JSON array.
 
 Historical Training Split:

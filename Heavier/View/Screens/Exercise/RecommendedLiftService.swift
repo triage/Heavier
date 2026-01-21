@@ -193,7 +193,11 @@ public class RecommendedLiftService {
 
         #if canImport(FirebaseFunctions)
         do {
-            let response = try await Functions.functions().httpsCallable("exercise_goal").call(["lifts": groupedAndSorted])
+            let goal = Settings.shared.goal.jsonDescription
+            let response = try await Functions.functions().httpsCallable("exercise_goal").call([
+                "lifts": groupedAndSorted,
+                "goal": goal
+            ])
             guard let dict = response.data as? [String: Any] else {
                 state = .error
                 return nil

@@ -134,6 +134,17 @@ Historical Training Split:
 {training_split_for_prompt}
 """
 
+    # Optional `userNotes` parameter for additional context
+    user_notes = req.data.get("userNotes", "")
+    # Sanitize and limit user notes to prevent prompt injection
+    if user_notes:
+        # Enforce 200 character limit
+        user_notes = str(user_notes)[:200]
+        # Remove any XML-like tags or special characters that could be used for prompt injection
+        user_notes = user_notes.replace("<", "").replace(">", "").replace("{", "").replace("}", "")
+        # Wrap in delimiters to clearly separate user content from instructions
+        user_notes = user_notes.strip()
+
     # Process movementTypeRecommendation if provided
     movement_type_focus_section = ""
     if movement_type_recommendation is not None:
@@ -145,6 +156,16 @@ Recommended Movement Types for Today:
 {movement_type_recommendation_for_prompt}
 
 IMPORTANT: Focus your analysis and recommendations ONLY on exercises and lifts related to these movement types. Ignore or de-emphasize lifts from other movement types.
+"""
+
+    # Add user notes section if provided
+    user_notes_section = ""
+    if user_notes:
+        user_notes_section = f"""
+User Context (consider this when making recommendations):
+---
+{user_notes}
+---
 """
 
     prompt = f"""
@@ -175,7 +196,7 @@ IMPORTANT: Focus your analysis and recommendations ONLY on exercises and lifts r
         Example: **Highlights:**
 {training_split_section}
 {movement_type_focus_section}
-
+{user_notes_section}
 Input lifts:
 {lifts_for_prompt}
 """
