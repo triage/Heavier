@@ -11,7 +11,8 @@ import FirebaseAnalytics
 
 struct SettingsView: View {
     @Bindable var settings = Settings.shared
-    
+    @FocusState private var isNotesFieldFocused: Bool
+
     private let maxUserNotesCharacters = 200
     private let warningThreshold = 180
 
@@ -56,6 +57,15 @@ struct SettingsView: View {
                                     .stroke(Color(.systemGray4).opacity(0.5), lineWidth: 1)
                             )
                             .cornerRadius(8)
+                            .focused($isNotesFieldFocused)
+                            .toolbar {
+                                ToolbarItemGroup(placement: .keyboard) {
+                                    Spacer()
+                                    Button("Done") {
+                                        isNotesFieldFocused = false
+                                    }
+                                }
+                            }
                             .onChange(of: settings.userNotes) { oldValue, newValue in
                                 if newValue.count > maxUserNotesCharacters {
                                     settings.userNotes = String(newValue.prefix(maxUserNotesCharacters))
