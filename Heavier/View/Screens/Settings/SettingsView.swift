@@ -48,8 +48,8 @@ struct SettingsView: View {
                             .font(.subheadline)
                             .fontWeight(.medium)
 
-                        TextEditor(text: $settings.userNotes)
-                            .frame(minHeight: 72)
+                        TextField("", text: $settings.userNotes, axis: .vertical)
+                            .lineLimit(3...6)
                             .padding(12)
                             .background(Color(.systemGray6).opacity(0.3))
                             .overlay(
@@ -58,13 +58,8 @@ struct SettingsView: View {
                             )
                             .cornerRadius(8)
                             .focused($isNotesFieldFocused)
-                            .toolbar {
-                                ToolbarItemGroup(placement: .keyboard) {
-                                    Spacer()
-                                    Button("Done") {
-                                        isNotesFieldFocused = false
-                                    }
-                                }
+                            .onSubmit {
+                                isNotesFieldFocused = false
                             }
                             .onChange(of: settings.userNotes) { oldValue, newValue in
                                 if newValue.count > maxUserNotesCharacters {
