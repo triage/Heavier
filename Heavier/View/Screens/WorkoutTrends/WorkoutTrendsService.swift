@@ -47,7 +47,7 @@ public class WorkoutTrendsService: ObservableObject {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd"
         let day = formatter.string(from: Date())
-        return "workoutTrends:\(day)"
+        return "workoutTrends_v2:\(day)"
     }
 
     public init() {
