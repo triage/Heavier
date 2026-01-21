@@ -36,25 +36,45 @@ struct SettingsView: View {
                     Text(goalExplanation)
                         .font(.caption)
                         .foregroundColor(.secondary)
+                }
 
-                    VStack(alignment: .leading, spacing: 4) {
+                Section(header: Text("Analysis", comment: "Settings - Analysis Section")) {
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("Anything you want me to know?", comment: "User notes prompt")
                             .font(.subheadline)
-                        TextField("e.g., nursing an injury, taking a deload week, limited mobility", text: $settings.userNotes)
-                            .textFieldStyle(.roundedBorder)
+                            .fontWeight(.medium)
+
+                        TextEditor(text: $settings.userNotes)
+                            .frame(minHeight: 72)
+                            .padding(12)
+                            .background(Color(.systemGray6).opacity(0.3))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8)
+                                    .stroke(Color(.systemGray4).opacity(0.5), lineWidth: 1)
+                            )
+                            .cornerRadius(8)
                             .onChange(of: settings.userNotes) { oldValue, newValue in
                                 if newValue.count > 200 {
                                     settings.userNotes = String(newValue.prefix(200))
                                 }
                             }
+
+                        if settings.userNotes.isEmpty {
+                            Text("e.g., nursing an injury, taking a deload week, limited mobility")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .italic()
+                        }
+
                         Text("Help me personalize your workout recommendations (200 characters max)")
                             .font(.caption)
                             .foregroundColor(.secondary)
+
                         Text("\(settings.userNotes.count)/200")
                             .font(.caption2)
                             .foregroundColor(settings.userNotes.count > 180 ? .orange : .secondary)
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 8)
                 }
 
                 Section(header: Text("Units", comment: "Settings - Units Section")) {
