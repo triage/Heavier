@@ -25,6 +25,9 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
             message="Missing required 'lifts' parameter"
         )
 
+    # Optional `goal` parameter (hypertrophy, strength, or endurance)
+    goal = req.data.get("goal", "hypertrophy")
+
     logger.info(f"lifts: {lifts_raw}")
 
     lifts = None
@@ -83,14 +86,39 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
 
     # If we have a lifts history, use the progressive-overload prompt to recommend a daily goal
     if lifts is not None:
+        # Add goal-specific guidance
+        goal_guidance = ""
+        if goal == "hypertrophy":
+            goal_guidance = """
+        USER'S GOAL: Hypertrophy (Muscle Growth)
+        - Prioritize moderate weight with moderate to high reps (8-12 reps per set)
+        - Focus on progressive overload while maintaining this rep range
+        - When increasing weight, ensure reps stay in the 8-12 range
+        """
+        elif goal == "strength":
+            goal_guidance = """
+        USER'S GOAL: Strength (Maximum Weight)
+        - Prioritize heavy weight with lower reps (3-5 reps per set)
+        - Focus on progressive overload by increasing weight
+        - Lower rep ranges are preferred for strength development
+        """
+        elif goal == "endurance":
+            goal_guidance = """
+        USER'S GOAL: Endurance (High Reps)
+        - Prioritize higher reps with lighter to moderate weight (12-15+ reps per set)
+        - Focus on maintaining or increasing reps while keeping weight moderate
+        - Volume (total reps) is more important than heavy weight
+        """
+
         prompt = f"""
         You are a JSON generator
         Weightlifting
         Progressive overload
         Recommend my daily goal based on previous lifts
+        {goal_guidance}
         Suggestion: Either increase weight or reps
         Suggestion: When you increase weight, you probably decrease reps
-        Suggestion: Respect rep ranges 3-5, 5-8, 8-12, 12-15
+        Suggestion: Respect rep ranges based on the user's goal
         Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
         Suggestion: Retain total # of sets
         Suggestion: Identify warmup sets and ignore them

@@ -15,9 +15,19 @@ struct SettingsView: View {
     var body: some View {
         NavigationView {
             Form {
-                Picker(selection: $settings.units, label: Text("Units", comment: "Units")) {
-                    ForEach(Settings.Units.allCases, id: \.self) { unit in
-                        Text(unit.description).tag(unit.rawValue)
+                Section(header: Text("Goals", comment: "Settings - Goals Section")) {
+                    Picker(selection: $settings.goal, label: Text("Weightlifting Goal", comment: "Weightlifting Goal")) {
+                        ForEach(Settings.Goal.allCases, id: \.self) { goal in
+                            Text(goal.description).tag(goal.rawValue)
+                        }
+                    }
+                }
+
+                Section(header: Text("Units", comment: "Settings - Units Section")) {
+                    Picker(selection: $settings.units, label: Text("Weight Units", comment: "Weight Units")) {
+                        ForEach(Settings.Units.allCases, id: \.self) { unit in
+                            Text(unit.description).tag(unit.rawValue)
+                        }
                     }
                 }
             }.navigationTitle(String(localized: "Settings", comment: "Settings"))

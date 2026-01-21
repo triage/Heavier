@@ -14,6 +14,7 @@ import Combine
     
     private enum Keys {
         static let units = "units"
+        static let goal = "goal"
     }
     
     enum Units: Int, CustomStringConvertible, CaseIterable, Identifiable {
@@ -88,18 +89,63 @@ import Combine
             }
         }
     }
-    
+
+    enum Goal: Int, CustomStringConvertible, CaseIterable, Identifiable {
+        case hypertrophy
+        case strength
+        case endurance
+
+        var description: String {
+            switch self {
+            case .hypertrophy:
+                return String(localized: "Hypertrophy (Muscle Growth)", comment: "Settings - Goal - Hypertrophy")
+            case .strength:
+                return String(localized: "Strength (Max Weight)", comment: "Settings - Goal - Strength")
+            case .endurance:
+                return String(localized: "Endurance (High Reps)", comment: "Settings - Goal - Endurance")
+            }
+        }
+
+        var jsonDescription: String {
+            switch self {
+            case .hypertrophy:
+                return "hypertrophy"
+            case .strength:
+                return "strength"
+            case .endurance:
+                return "endurance"
+            }
+        }
+
+        // swiftlint:disable:next identifier_name
+        var id: Int {
+            rawValue
+        }
+    }
+
     var units: Units = Units.imperial {
         didSet {
             UserDefaults.standard.set(units.rawValue as NSNumber, forKey: Settings.Keys.units)
         }
     }
-    
+
+    var goal: Goal = Goal.hypertrophy {
+        didSet {
+            UserDefaults.standard.set(goal.rawValue as NSNumber, forKey: Settings.Keys.goal)
+        }
+    }
+
     init() {
         if let number = UserDefaults.standard.object(forKey: Settings.Keys.units) as? NSNumber {
             units = Units(rawValue: number.intValue)!
         } else {
             units = Units(measurementSystem: Locale.current.measurementSystem)
+        }
+
+        if let number = UserDefaults.standard.object(forKey: Settings.Keys.goal) as? NSNumber {
+            goal = Goal(rawValue: number.intValue)!
+        } else {
+            goal = .hypertrophy
         }
     }
 }
