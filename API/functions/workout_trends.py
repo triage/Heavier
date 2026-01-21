@@ -191,6 +191,7 @@ User Context (consider this when making recommendations):
     Suggestion: Look for evidence of progressive overload
     Suggestion: Notice when they hit a plateau
     Suggestion: Provide some encouragement
+    Suggestion: Consider a training split for "leg day" could also be "push" that works quadriceps or "pull" targeting glutes/hamstrings
     Highlight key parts and headings in markdown bold, example: 
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
         Example: **Highlights:**
