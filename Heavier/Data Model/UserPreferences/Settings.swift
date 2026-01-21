@@ -15,6 +15,7 @@ import Combine
     private enum Keys {
         static let units = "units"
         static let goal = "goal"
+        static let userNotes = "userNotes"
     }
     
     enum Units: Int, CustomStringConvertible, CaseIterable, Identifiable {
@@ -135,6 +136,12 @@ import Combine
         }
     }
 
+    var userNotes: String = "" {
+        didSet {
+            UserDefaults.standard.set(userNotes, forKey: Settings.Keys.userNotes)
+        }
+    }
+
     init() {
         if let number = UserDefaults.standard.object(forKey: Settings.Keys.units) as? NSNumber {
             units = Units(rawValue: number.intValue)!
@@ -146,6 +153,12 @@ import Combine
             goal = Goal(rawValue: number.intValue)!
         } else {
             goal = .hypertrophy
+        }
+
+        if let notes = UserDefaults.standard.string(forKey: Settings.Keys.userNotes) {
+            userNotes = notes
+        } else {
+            userNotes = ""
         }
     }
 }

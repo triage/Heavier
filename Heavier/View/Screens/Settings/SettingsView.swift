@@ -36,6 +36,25 @@ struct SettingsView: View {
                     Text(goalExplanation)
                         .font(.caption)
                         .foregroundColor(.secondary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Anything you want me to know?", comment: "User notes prompt")
+                            .font(.subheadline)
+                        TextField("e.g., nursing an injury, taking a deload week, limited mobility", text: $settings.userNotes)
+                            .textFieldStyle(.roundedBorder)
+                            .onChange(of: settings.userNotes) { oldValue, newValue in
+                                if newValue.count > 200 {
+                                    settings.userNotes = String(newValue.prefix(200))
+                                }
+                            }
+                        Text("Help me personalize your workout recommendations (200 characters max)")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text("\(settings.userNotes.count)/200")
+                            .font(.caption2)
+                            .foregroundColor(settings.userNotes.count > 180 ? .orange : .secondary)
+                    }
+                    .padding(.vertical, 4)
                 }
 
                 Section(header: Text("Units", comment: "Settings - Units Section")) {

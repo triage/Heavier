@@ -134,10 +134,15 @@ public class WorkoutTrendsService: ObservableObject {
                                 continuation.resume(returning: nil)
                                 return
                             }
-                            let response = try await Functions.functions().httpsCallable("workout_trends").call([
+                            let userNotes = Settings.shared.userNotes
+                            var params: [String: Any] = [
                                 "lifts": liftData,
                                 "movementTypeRecommendation": movementTypeRecommendation
-                            ])
+                            ]
+                            if !userNotes.isEmpty {
+                                params["userNotes"] = userNotes
+                            }
+                            let response = try await Functions.functions().httpsCallable("workout_trends").call(params)
                             if let str = response.data as? String {
                                 continuation.resume(returning: str)
                             } else {
