@@ -6,6 +6,7 @@ import re
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from exercise_recommendations import get_missing_movement_types, get_recommended_exercises_by_movement_type
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -114,6 +115,8 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
     # Process trainingSplit if provided
     training_split_section = ""
     training_split_directions = ""
+    missing_exercises_section = ""
+
     if training_split is not None:
         processed_training_split = _unwrap_protobuf_wrappers(training_split)
         logger.info(f"processed_training_split: {processed_training_split}")
@@ -126,12 +129,33 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
             { date: "2025-12-24", movementTypes: ["pull"] },
             { date: "2025-12-23", movementTypes: ["legs"] }
     ]
-    
+
     Use the training split to understand their structured workout schedule and movement type patterns.
 """
         training_split_section = f"""
 Historical Training Split:
 {training_split_for_prompt}
+"""
+
+        # Detect missing movement types and suggest exercises
+        missing_movement_types = get_missing_movement_types(processed_training_split, lookback_days=14)
+        logger.info(f"missing_movement_types: {missing_movement_types}")
+
+        if missing_movement_types:
+            # Build exercise suggestions for missing movement types
+            exercise_suggestions = {}
+            for movement_type in missing_movement_types:
+                exercises = get_recommended_exercises_by_movement_type(movement_type, count=5)
+                exercise_suggestions[movement_type] = exercises
+
+            exercise_suggestions_json = json.dumps(exercise_suggestions, ensure_ascii=False, indent=2)
+            missing_exercises_section = f"""
+Missing Movement Types Detected: {', '.join(missing_movement_types)}
+
+Suggested Exercises for Missing Movement Types:
+{exercise_suggestions_json}
+
+IMPORTANT: The user has NOT trained these movement types in the past 2 weeks. You MUST highlight this gap and provide specific exercise recommendations from the suggested list above to help them balance their training.
 """
 
     # Optional `userNotes` parameter for additional context
@@ -192,10 +216,13 @@ User Context (consider this when making recommendations):
     Suggestion: Notice when they hit a plateau
     Suggestion: Provide some encouragement
     Suggestion: Consider a training split for "leg day" could also be "push" that works quadriceps or "pull" targeting glutes/hamstrings
-    Highlight key parts and headings in markdown bold, example: 
+    Suggestion: If there are missing movement types, create a dedicated section suggesting 3-5 specific exercises to help them start training that muscle group
+    Highlight key parts and headings in markdown bold, example:
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
         Example: **Highlights:**
+        Example: **Missing Muscle Groups:** You haven't trained [movement type] in the past 2 weeks. Try adding: [exercise 1], [exercise 2], [exercise 3]
 {training_split_section}
+{missing_exercises_section}
 {movement_type_focus_section}
 {user_notes_section}
 Input lifts:
