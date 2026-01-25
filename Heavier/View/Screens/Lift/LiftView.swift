@@ -123,6 +123,7 @@ struct LiftView: View {
             lift.id = UUID()
             lift.exercise = exercise
             updateFromState(lift: lift)
+            lift.notes = nil
         } else if let lift = lift {
             updateFromState(lift: lift)
         }
@@ -142,6 +143,13 @@ struct LiftView: View {
                     let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
                 } catch {
                     /* noop */
+                }
+                
+                // Backfill movement type if necessary
+                if exercise.movementType == nil {
+                    await ExerciseDataBackfillActor.shared.backfillMovementTypeIfNecessary(
+                        ExerciseSendable(exercise: exercise)
+                    )
                 }
             }
             #endif

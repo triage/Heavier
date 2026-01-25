@@ -128,6 +128,7 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
     ]
     
     Use the training split to understand their structured workout schedule and movement type patterns.
+    Some users may do two "leg day" in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull).
 """
         training_split_section = f"""
 Historical Training Split:

@@ -116,7 +116,7 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
     - Training split patterns (e.g., push/pull/legs rotation)
     - Movement types that haven't been trained recently should be prioritized
     - Adequate recovery time between similar movement types
-    - "Legs" could be push (squat, leg press) or pull (hip thrust, deadlift, hamstring curl)
+    - Some users could do two "leg day" workouts in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull)
 
     Return ONLY a JSON array of recommended movement types for today.
     Example output: ["push", "legs"]

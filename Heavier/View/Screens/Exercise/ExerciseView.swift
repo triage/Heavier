@@ -193,6 +193,7 @@ struct ExerciseView: View {
                         managedObjectContext: context
                     )
                     .offset(x: 0, y: recommendedLiftHeight)
+                    .padding(.bottom, recommendedLiftHeight)
                     
                     BlackOverlay(visible: calendarIsFloating)
                         .opacity(calendaryUnderlayOpacity)
