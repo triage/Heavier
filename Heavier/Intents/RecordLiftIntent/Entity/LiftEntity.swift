@@ -203,7 +203,7 @@ struct LiftEntity {
         ))
     }
 
-    private static func buildLookupMessage(
+    static func buildLookupMessage(
         exerciseName: String,
         lastLift: Lift,
         recommended: RecommendedLiftResponse?,

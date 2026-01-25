@@ -10,17 +10,16 @@ import AppIntents
 import CoreData
 
 @available(iOS 18.0, *)
-@AssistantIntent(schema: .journal.search)
 struct ExerciseLookupIntent: AppIntent {
 
     static var title: LocalizedStringResource = "Lookup exercise"
     static var description: IntentDescription = "Look up your last lift and today's goal for an exercise"
 
-    @Parameter(title: "Exercise", description: "The exercise to look up", requestValueDialog: IntentDialog("What exercise do you want to look up?"))
-    var criteria: StringSearchCriteria
+    @Parameter(title: "Exercise", requestValueDialog: IntentDialog("What exercise do you want to look up?"))
+    var exerciseName: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Look up \(\.$criteria)")
+        Summary("Look up \(\.$exerciseName)")
     }
 
     static let openAppWhenRun: Bool = false
@@ -30,24 +29,22 @@ struct ExerciseLookupIntent: AppIntent {
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<LiftEntity?> & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         let context = PersistenceController.shared.container.viewContext
-        let searchTerm = String(criteria.term)
+        let searchTerm = exerciseName
 
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup", "query": searchTerm])
 
         // Resolve the exercise name
         guard let exercise = try await resolveExercise(name: searchTerm, context: context) else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "exercise_not_found"])
-            let entity = LiftEntity(failedQuery: searchTerm)
-            return .result(value: entity, dialog: IntentDialog(entity.displayRepresentation.title))
+            return .result(dialog: IntentDialog("I couldn't find an exercise called \(searchTerm)."))
         }
 
         // Get the last lift for this exercise
         guard let lastLift = exercise.lastLift else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "no_lifts"])
-            let entity = LiftEntity(failedQuery: exercise.name ?? searchTerm)
-            return .result(value: entity, dialog: IntentDialog(entity.displayRepresentation.title))
+            return .result(dialog: IntentDialog("You haven't recorded any lifts for \(exercise.name ?? searchTerm) yet."))
         }
 
         // Fetch the recommended goal
@@ -58,18 +55,16 @@ struct ExerciseLookupIntent: AppIntent {
             // Continue without recommendation if it fails
         }
 
-        // Create the lookup entity with last lift and goal
-        if let entity = LiftEntity(
-            exercise: exercise,
+        // Build the response message
+        let message = LiftEntity.buildLookupMessage(
+            exerciseName: exercise.name ?? searchTerm,
             lastLift: lastLift,
             recommended: recommended,
-            context: .lookup
-        ) {
-            HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": true, "name": exercise.name ?? ""])
-            return .result(value: entity, dialog: IntentDialog(entity.displayRepresentation.title))
-        } else {
-            throw AppIntentError.Unrecoverable.unknown
-        }
+            units: units
+        )
+
+        HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": true, "name": exercise.name ?? ""])
+        return .result(dialog: IntentDialog(stringLiteral: message))
     }
 
     @MainActor
@@ -104,11 +99,11 @@ struct ExerciseLookupIntent: AppIntent {
 
         if matches.count > 0 {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_disambiguate", "name": name])
-            let disambiguated = try await $criteria.requestDisambiguation(
-                among: matches.map { StringSearchCriteria(term: $0.name!) },
+            let disambiguated = try await $exerciseName.requestDisambiguation(
+                among: matches.compactMap { $0.name },
                 dialog: IntentDialog("We found a few exercises matching \(name). Which one?")
             )
-            if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.term), caseSensitive: true, context: context) {
+            if let found = try? Exercise.CoreData.findExactMatch(name: disambiguated, caseSensitive: true, context: context) {
                 return found
             }
         }
