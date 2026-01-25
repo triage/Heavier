@@ -110,34 +110,32 @@ struct LiftEntity {
     }
     
     init(exercise: Exercise) {
+        // Initialize these once, before the if/else
+        self.previousDate = nil
+        self.dailyVolume = nil
+        self.recommended = nil
+        self.query = nil
+        
         if let lift = exercise.lastLift, let name = exercise.name, let id = lift.id {
             self.id = id
-            context = .searchFound
-            reps = lift.reps
-            sets = lift.sets
-            weight = lift.weight
-            units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
-            query = nil
-            previousDate = nil
-            dailyVolume = nil
-            recommended = nil
-            entryDate = lift.timestamp
-            message = AttributedString(name)
-            mediaItems = []
+            self.context = .searchFound
+            self.reps = lift.reps
+            self.sets = lift.sets
+            self.weight = lift.weight
+            self.units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
+            self.entryDate = lift.timestamp
+            self.message = AttributedString(name)
+            self.mediaItems = []
         } else {
-            id = UUID()
-            context = .searchNotFound
-            sets = nil
-            reps = nil
-            previousDate = nil
-            units = nil
-            weight = nil
-            dailyVolume = nil
-            recommended = nil
-            query = nil
-            message = .init(localized: "No lifts found")
-            entryDate = nil
-            mediaItems = []
+            self.id = UUID()
+            self.context = .searchNotFound
+            self.sets = nil
+            self.reps = nil
+            self.units = nil
+            self.weight = nil
+            self.message = .init(localized: "No lifts found")
+            self.entryDate = nil
+            self.mediaItems = []
         }
     }
     
@@ -177,24 +175,24 @@ struct LiftEntity {
             return nil
         }
         self.id = id
-        self.context = _context
-        self.reps = lastLift.reps
-        self.sets = lastLift.sets
-        self.weight = lastLift.weight
-        self.units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
-        self.query = nil
-        self.recommended = recommended
-        self.entryDate = lastLift.timestamp
-        self.mediaItems = []
-
+        
         let liftsToday = exercise.liftsToday()
-        self.dailyVolume = liftsToday?.volume
-
+        
+        context = _context
+        reps = lastLift.reps
+        sets = lastLift.sets
+        weight = lastLift.weight
+        units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
+        query = nil
+        self.recommended = recommended
+        dailyVolume = liftsToday?.volume
         if let previousDate = exercise.liftsOnPreviousDay() {
             self.previousDate = LiftsOnDateSummary(date: previousDate.0, volume: previousDate.1.volume)
         } else {
-            self.previousDate = nil
+            previousDate = nil
         }
+        entryDate = lastLift.timestamp
+        mediaItems = []
 
         // Build the lookup message
         self.message = AttributedString(LiftEntity.buildLookupMessage(
