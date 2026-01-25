@@ -74,11 +74,20 @@ struct ExerciseLookupIntent: AppIntent {
             return exactMatch
         }
 
-        // Try fuzzy match via cloud function
+        // Get recent exercise names for better voice input recognition
+        let recentExercises = Lift.CoreData.recentUniqueExerciseNames(context: context)
+
+        // Try LLM-assisted resolution via cloud function with recent exercises context
         do {
             if let functions = HeavierApp.functions {
-                let response = try await functions.httpsCallable("exercise_resolve_name").call(["query": name])
-                if let resolvedName = response.data as? String,
+                let response = try await functions.httpsCallable("exercise_resolve_name_v2").call([
+                    "query": name,
+                    "recent_exercises": recentExercises
+                ])
+                if let data = response.data as? [String: Any],
+                   let matched = data["matched"] as? Bool,
+                   matched,
+                   let resolvedName = data["name"] as? String,
                    let found = try? Exercise.CoreData.findExactMatch(name: resolvedName, caseSensitive: false, context: context) {
                     return found
                 }
