@@ -69,6 +69,16 @@ struct PersistenceController {
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
         }
+
+        // Allow Siri intents to access data when device is locked (after first unlock since boot)
+        // Without this, Siri will prompt "You'll need to unlock your iPhone first"
+        if let description = container.persistentStoreDescriptions.first {
+            description.setOption(
+                FileProtectionType.completeUntilFirstUserAuthentication as NSObject,
+                forKey: NSPersistentStoreFileProtectionKey
+            )
+        }
+
         container.viewContext.automaticallyMergesChangesFromParent = true
         container.loadPersistentStores(completionHandler: { (_, error) in
             if let error = error as NSError? {
