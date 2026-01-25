@@ -18,6 +18,7 @@ struct LiftEntity {
         case searchFound
         case searchNotFound
         case exerciseNotFound
+        case lookup
     }
     
     static var defaultQuery = Query()
@@ -48,6 +49,10 @@ struct LiftEntity {
             if let query = query {
                 return DisplayRepresentation(title: LocalizedStringResource("We were unable to find any lift for \(query)"))
             }
+        case .lookup:
+            if let message = message {
+                return DisplayRepresentation(title: LocalizedStringResource(stringLiteral: String(message.characters)))
+            }
         }
         return DisplayRepresentation(title: LocalizedStringResource("Something went wrong"))
     }
@@ -63,7 +68,8 @@ struct LiftEntity {
     let query: String?
     let dailyVolume: Float?
     let previousDate: LiftsOnDateSummary?
-    
+    let recommended: RecommendedLiftResponse?
+
     var mediaItems: [IntentFile]
     var entryDate: Date?
     var location: CLPlacemark?
@@ -97,8 +103,10 @@ struct LiftEntity {
         query = failedQuery
         previousDate = nil
         dailyVolume = nil
+        recommended = nil
         message = .init(localized: "No lifts found")
         entryDate = nil
+        mediaItems = []
     }
     
     init(exercise: Exercise) {
@@ -112,6 +120,7 @@ struct LiftEntity {
             query = nil
             previousDate = nil
             dailyVolume = nil
+            recommended = nil
             entryDate = lift.timestamp
             message = AttributedString(name)
             mediaItems = []
@@ -124,9 +133,11 @@ struct LiftEntity {
             units = nil
             weight = nil
             dailyVolume = nil
+            recommended = nil
             query = nil
             message = .init(localized: "No lifts found")
             entryDate = nil
+            mediaItems = []
         }
     }
     
@@ -135,10 +146,10 @@ struct LiftEntity {
             return nil
         }
         self.id = id
-        
+
         let liftsToday = exercise.liftsToday()
         dailyVolume = liftsToday?.volume
-        
+
         if let previousDate = exercise.liftsOnPreviousDay() {
             self.previousDate = LiftsOnDateSummary(date: previousDate.0, volume: previousDate.1.volume)
         } else {
@@ -150,6 +161,7 @@ struct LiftEntity {
         weight = lift.weight
         units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
         query = nil
+        self.recommended = recommended
         entryDate = lift.timestamp
         if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift, recommendedLiftResponse: recommended) {
             message = AttributedString(displayRepresentation)
@@ -158,4 +170,67 @@ struct LiftEntity {
         }
         mediaItems = []
     }
+
+    /// Initializer for lookup intent - returns last lift info and today's goal
+    init?(exercise: Exercise, lastLift: Lift, recommended: RecommendedLiftResponse?, context _context: Context) {
+        guard _context == .lookup, let id = lastLift.id, let name = exercise.name else {
+            return nil
+        }
+        self.id = id
+        self.context = _context
+        self.reps = lastLift.reps
+        self.sets = lastLift.sets
+        self.weight = lastLift.weight
+        self.units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
+        self.query = nil
+        self.recommended = recommended
+        self.entryDate = lastLift.timestamp
+        self.mediaItems = []
+
+        let liftsToday = exercise.liftsToday()
+        self.dailyVolume = liftsToday?.volume
+
+        if let previousDate = exercise.liftsOnPreviousDay() {
+            self.previousDate = LiftsOnDateSummary(date: previousDate.0, volume: previousDate.1.volume)
+        } else {
+            self.previousDate = nil
+        }
+
+        // Build the lookup message
+        self.message = AttributedString(LiftEntity.buildLookupMessage(
+            exerciseName: name,
+            lastLift: lastLift,
+            recommended: recommended,
+            units: self.units!
+        ))
+    }
+
+    private static func buildLookupMessage(
+        exerciseName: String,
+        lastLift: Lift,
+        recommended: RecommendedLiftResponse?,
+        units: String
+    ) -> String {
+        var message = ""
+
+        // Last lift info
+        if let timestamp = lastLift.timestamp,
+           let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: lastLift.weight) as NSNumber) {
+            let dateFormatted = DateFormatter.Heaver.monthNameFormatter.string(from: timestamp)
+            message = String(localized: "Your last \(exerciseName) was on \(dateFormatted). You did \(Lift.setsDescription(Int(lastLift.sets))) of \(lastLift.reps) at \(weightFormatted) \(units).")
+        }
+
+        // Today's goal
+        if let recommended = recommended {
+            let goalMessage = String(localized: "\nToday's goal: \(recommended.sets) sets of \(recommended.reps) at \(Int(recommended.weight)) \(units).")
+            message.append(goalMessage)
+
+            if let reason = recommended.reason, !reason.isEmpty {
+                message.append(" \(reason)")
+            }
+        }
+
+        return message
+    }
 }
+
