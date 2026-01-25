@@ -12,7 +12,7 @@ import CoreData
 @available(iOS 18.0, *)
 struct ExerciseLookupIntent: AppIntent {
 
-    static var title: LocalizedStringResource = "Lookup exercise"
+    static var title: LocalizedStringResource = "Lookup an exercise"
     static var description: IntentDescription = "Look up your last lift and today's goal for an exercise"
 
     @Parameter(title: "Exercise", requestValueDialog: IntentDialog("What exercise do you want to look up?"))
