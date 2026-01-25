@@ -193,9 +193,27 @@ struct RecordLiftIntent: AppIntent {
 @available(iOS 18.0, *)
 struct LiftShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: RecordLiftIntent(), phrases: [
-            "Record a lift in \(.applicationName)",
-            "\(.applicationName) lift",
-        ], shortTitle: "Record a lift", systemImageName: "scalemass.fill")
+        AppShortcut(
+            intent: RecordLiftIntent(),
+            phrases: [
+                "Record a lift in \(.applicationName)",
+                "\(.applicationName) lift",
+            ],
+            shortTitle: "Record a lift",
+            systemImageName: "scalemass.fill"
+        )
+        
+        AppShortcut(
+            intent: ExerciseLookupIntent(),
+            phrases: [
+                "Lookup in \(.applicationName)",
+                "Look up in \(.applicationName)",
+                "Check \(.applicationName)",
+                "\(.applicationName) lookup",
+                "What should I lift in \(.applicationName)",
+            ],
+            shortTitle: "Lookup exercise",
+            systemImageName: "magnifyingglass"
+        )
     }
 }

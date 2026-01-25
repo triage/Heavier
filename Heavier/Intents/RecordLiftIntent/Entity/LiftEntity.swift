@@ -174,25 +174,24 @@ struct LiftEntity {
         guard _context == .lookup, let id = lastLift.id, let name = exercise.name else {
             return nil
         }
-        self.id = id
-        
         let liftsToday = exercise.liftsToday()
-        
+        self.id = id
         context = _context
         reps = lastLift.reps
         sets = lastLift.sets
         weight = lastLift.weight
         units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
         query = nil
-        self.recommended = recommended
         dailyVolume = liftsToday?.volume
+
         if let previousDate = exercise.liftsOnPreviousDay() {
             self.previousDate = LiftsOnDateSummary(date: previousDate.0, volume: previousDate.1.volume)
         } else {
-            previousDate = nil
+            self.previousDate = nil
         }
-        entryDate = lastLift.timestamp
-        mediaItems = []
+        self.recommended = recommended
+        self.entryDate = lastLift.timestamp
+        self.mediaItems = []
 
         // Build the lookup message
         self.message = AttributedString(LiftEntity.buildLookupMessage(
@@ -214,18 +213,14 @@ struct LiftEntity {
         // Last lift info
         if let timestamp = lastLift.timestamp,
            let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: lastLift.weight) as NSNumber) {
-            let dateFormatted = DateFormatter.Heaver.monthNameFormatter.string(from: timestamp)
+            let dateFormatted = DateFormatter.Heaver.monthDayFormatter.string(from: timestamp)
             message = String(localized: "Your last \(exerciseName) was on \(dateFormatted). You did \(Lift.setsDescription(Int(lastLift.sets))) of \(lastLift.reps) at \(weightFormatted) \(units).")
         }
 
         // Today's goal
         if let recommended = recommended {
-            let goalMessage = String(localized: "\nToday's goal: \(recommended.sets) sets of \(recommended.reps) at \(Int(recommended.weight)) \(units).")
+            let goalMessage = String(localized: "\nToday's goal is to lift \(recommended.sets) sets of \(recommended.reps) at \(Int(recommended.weight)) \(units).")
             message.append(goalMessage)
-
-            if let reason = recommended.reason, !reason.isEmpty {
-                message.append(" \(reason)")
-            }
         }
 
         return message

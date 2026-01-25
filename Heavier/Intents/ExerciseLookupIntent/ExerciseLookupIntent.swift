@@ -76,7 +76,7 @@ struct ExerciseLookupIntent: AppIntent {
 
         // Try fuzzy match via cloud function
         do {
-            if let functions = await HeavierApp.functions {
+            if let functions = HeavierApp.functions {
                 let response = try await functions.httpsCallable("exercise_resolve_name").call(["query": name])
                 if let resolvedName = response.data as? String,
                    let found = try? Exercise.CoreData.findExactMatch(name: resolvedName, caseSensitive: false, context: context) {
@@ -112,20 +112,20 @@ struct ExerciseLookupIntent: AppIntent {
     }
 }
 
-@available(iOS 18.0, *)
-struct ExerciseLookupShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: ExerciseLookupIntent(),
-            phrases: [
-                "Lookup in \(.applicationName)",
-                "Look up in \(.applicationName)",
-                "Check \(.applicationName)",
-                "\(.applicationName) lookup",
-                "What should I lift in \(.applicationName)",
-            ],
-            shortTitle: "Lookup exercise",
-            systemImageName: "magnifyingglass"
-        )
-    }
-}
+//@available(iOS 18.0, *)
+//struct ExerciseLookupShortcuts: AppShortcutsProvider {
+//    static var appShortcuts: [AppShortcut] {
+//        AppShortcut(
+//            intent: ExerciseLookupIntent(),
+//            phrases: [
+//                "Lookup in \(.applicationName)",
+//                "Look up in \(.applicationName)",
+//                "Check \(.applicationName)",
+//                "\(.applicationName) lookup",
+//                "What should I lift in \(.applicationName)",
+//            ],
+//            shortTitle: "Lookup exercise",
+//            systemImageName: "magnifyingglass"
+//        )
+//    }
+//}
