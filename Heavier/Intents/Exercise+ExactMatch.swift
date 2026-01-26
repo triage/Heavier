@@ -9,7 +9,6 @@ import Foundation
 import CoreData
 import AppIntents
 
-@available(iOS 18.0, *)
 extension Exercise.CoreData {
     static func findExactMatch(name: String, caseSensitive: Bool, context: NSManagedObjectContext) throws -> Exercise? {
         do {

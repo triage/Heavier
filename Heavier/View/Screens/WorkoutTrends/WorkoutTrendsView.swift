@@ -1,7 +1,6 @@
 import SwiftUI
 import MarkdownUI
 
-@available(iOS 17.0, *)
 public struct WorkoutTrendsView: View {
     public let date: Date
     public let trendsText: String
@@ -43,7 +42,6 @@ public struct WorkoutTrendsView: View {
 }
 
 // MARK: - Previews
-@available(iOS 17.0, *)
 struct WorkoutTrendsView_Previews: PreviewProvider {
     static let sampleText = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.

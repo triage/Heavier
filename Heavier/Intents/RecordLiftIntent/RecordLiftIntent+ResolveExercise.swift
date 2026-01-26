@@ -11,7 +11,6 @@ import CoreData
 import FirebaseCore
 import FirebaseFunctions
 
-@available(iOS 18.0, *)
 extension RecordLiftIntent {
     /*
      fuzzyMatchName - resolve the provided name using our vocabulary

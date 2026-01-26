@@ -183,7 +183,7 @@ struct PersistenceController {
                         return
                     }
                     do {
-                        let exercises = try context.fetch<Exercise>(Exercise.fetchRequest())
+                        let exercises = try context.fetch(Exercise.fetchRequest())
                         exercises.forEach { exercise in
                             let matchingExercise = exercisesJSON.first {
                                 exercise.name?.lowercased() == $0.name.lowercased()

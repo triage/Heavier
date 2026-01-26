@@ -9,8 +9,7 @@ import Foundation
 import AppIntents
 import CoreLocation
 
-@available(iOS 18.0, *)
-@AssistantEntity(schema: .journal.entry)
+@AppEntity(schema: .journal.entry)
 struct LiftEntity {
     
     enum Context {

@@ -11,7 +11,7 @@ import CoreData
 import FirebaseFunctions
 #endif
 
-public struct RecommendedLiftResponse: Codable {
+public struct RecommendedLiftResponse: Codable, Sendable {
     let weight: Double
     let reps: Int
     let sets: Int
@@ -173,10 +173,18 @@ public class RecommendedLiftService {
         state = .loading
 
         let moc = PersistenceController.shared.container.newBackgroundContext()
+        
+        // Capture the exercise reference on the main actor before going to background
+        let exerciseObjectID = exercise.objectID
 
         // Fetch recent lifts and encode them in the background context
         let liftsArray: [Lift] = try await moc.perform {
-            let request = Lift.CoreData.fetchRequest(exercise: self.exercise, ascending: false)
+            // Get the exercise in the background context
+            guard let bgExercise = try? moc.existingObject(with: exerciseObjectID) as? Exercise else {
+                return []
+            }
+            
+            let request = Lift.CoreData.fetchRequest(exercise: bgExercise, ascending: false)
             request.fetchLimit = 20
             let recentLifts = try moc.fetch(request)
 

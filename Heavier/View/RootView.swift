@@ -114,7 +114,7 @@ struct RootView: View {
     @Environment(\.requestReview) var requestReview
     
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ContentView(viewType: viewType)
                 .toolbar {
                     ToolbarItem(placement: .navigationBarLeading) {
@@ -136,7 +136,6 @@ struct RootView: View {
                     }
                 }
         }
-        .navigationViewStyle(.stack)
         .accentColor(Color(.accent))
         .edgesIgnoringSafeArea([.top, .bottom])
         .sheet(isPresented: $settingsVisible, content: {

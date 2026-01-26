@@ -24,14 +24,12 @@ struct NavigationStackModifier<Item, Destination: View>: ViewModifier {
     let destination: (Item) -> Destination
 
     func body(content: Content) -> some View {
-        content.background(NavigationLink(isActive: item.mappedToBool()) {
+        content.navigationDestination(isPresented: item.mappedToBool()) {
             if let item = item.wrappedValue {
                 destination(item)
             } else {
                 EmptyView()
             }
-        } label: {
-            EmptyView()
-        })
+        }
     }
 }

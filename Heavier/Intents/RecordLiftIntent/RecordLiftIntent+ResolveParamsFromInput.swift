@@ -11,7 +11,6 @@ import FirebaseCore
 import FirebaseFunctions
 import CoreData
 
-@available(iOS 18.0, *)
 extension RecordLiftIntent {
 
     static func resolveParamsFromInput(_ message: String, context: NSManagedObjectContext? = nil) async -> ParamsResolved? {

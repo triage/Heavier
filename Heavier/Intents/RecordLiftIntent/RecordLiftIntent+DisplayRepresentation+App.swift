@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(iOS 18.0, *)
 extension RecordLiftIntent {
     private static func shouldAddMaximumMessage(lifts: [Lift]) -> Bool {
         // only return the extended message on the first lift of the day

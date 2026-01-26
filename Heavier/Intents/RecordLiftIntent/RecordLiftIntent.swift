@@ -9,14 +9,8 @@ import AppIntents
 import CoreLocation
 import CoreData
 
-@available(iOS 18.0, *)
-@AssistantIntent(schema: .journal.createEntry)
 struct RecordLiftIntent: AppIntent {
-    var value: Never?
-    
     static var title: LocalizedStringResource = "Record a lift"
-
-    var title: String?
     
     @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog("What did you lift?"))
     var message: AttributedString
@@ -190,7 +184,6 @@ struct RecordLiftIntent: AppIntent {
     static let openAppWhenRun: Bool = false
 }
 
-@available(iOS 18.0, *)
 struct LiftShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

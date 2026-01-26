@@ -32,7 +32,7 @@ struct HeavierApp: App {
         WindowGroup {
             RootView()
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                .onChange(of: scenePhase) { newPhase in
+                .onChange(of: scenePhase) { newPhase, _ in
                     if newPhase == .background {
                         BackgroundFetchManager.shared.scheduleAppRefresh()
                     }
