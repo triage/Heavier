@@ -91,13 +91,6 @@ struct OlderLifts: View {
     
     var body: some View {
         return ScrollViewReader { (proxy: ScrollViewProxy) in
-            NavigationLink(
-                destination: NavigationLazyView(ExerciseOnDate(exercise: exercise, date: olderLiftDateSelected.date, context: context)),
-                isActive: $isPresented,
-                label: {
-                    EmptyView()
-                }
-            )
             LazyVStack(alignment: .leading) {
                 ForEach(lifts.sections, id: \.id) { section in
                     Button(action: {
@@ -110,6 +103,9 @@ struct OlderLifts: View {
                 }
             }
             .padding([.top], LiftsCalendarView.frameHeight)
+            .navigationDestination(isPresented: $isPresented) {
+                NavigationLazyView(ExerciseOnDate(exercise: exercise, date: olderLiftDateSelected.date, context: context))
+            }
             .onChange(of: dateSelected) { _, dateSelected in
                 guard let dateSelected = dateSelected else {
                     return
@@ -170,11 +166,11 @@ struct OlderLiftsPreviews: PreviewProvider {
         }
         exercise.lifts = NSOrderedSet(array: lifts)
         return Group {
-            NavigationView {
+            NavigationStack {
                 OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
             }
             .previewDisplayName("light")
-            NavigationView {
+            NavigationStack {
                 OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
             }
             .previewDisplayName("dark")
