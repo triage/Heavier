@@ -101,7 +101,7 @@ struct ListView: View {
                 .onDelete(perform: delete)
             }
             .listStyle(PlainListStyle())
-            .navigationDestination(for: $exerciseSelected) { exercise in
+            .navigationDestination(for: Exercise.self) { exercise in
                 ExerciseView(exercise: exercise, managedObjectContext: PersistenceController.shared.container.viewContext)
             }
         }.searchable(
@@ -148,10 +148,7 @@ struct ExerciseCell: View {
     }
     
     var body: some View {
-        Button(action: {
-            exerciseSelected = exercise
-            isPresenting = true
-        }, label: {
+        NavigationLink(value: exercise) {
             HStack(alignment: .top, spacing: nil, content: {
                 VStack(alignment: .leading) {
                     Text(exercise.name ?? "")
@@ -167,7 +164,8 @@ struct ExerciseCell: View {
                     .scaleEffect(0.5)
             })
             .padding(.vertical, Theme.Spacing.medium)
-        })
+        }
+        .buttonStyle(.plain)
     }
 }
 
