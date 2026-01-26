@@ -22,7 +22,7 @@ struct OlderLift: View {
             let formatted = Lift.weightsFormatter.string(from: NSNumber(value: volume)) else {
                 return nil
         }
-        return "= \(formatted) \(Settings.shared.units.label)"
+        return "\(formatted) \(Settings.shared.units.label)"
     }
     
     var day: Date? {
@@ -31,27 +31,34 @@ struct OlderLift: View {
     
     var body: some View {
         if let day = day, let groups = section.groups {
-            HStack {
-                VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
+                HStack {
                     Text(MostRecentLift.lastLiftDateFormatter.string(from: day))
                         .foregroundStyle(Color(.calendarDayLifts))
-                        .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                        .padding([.bottom, .top], Theme.Spacing.small)
+                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                     
-                    GroupedLiftsOnDay(groups: groups)
+                    Spacer()
                     
                     if let volume = volume(lifts: section.lifts!) {
                         Text(volume)
                             .foregroundStyle(Color(.calendarDayLifts))
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
-                            .padding([.top], Theme.Spacing.small)
-                            .padding([.bottom], Theme.Spacing.medium)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
                     }
                 }
-                Spacer()
+                
+                GroupedLiftsOnDay(groups: groups)
             }
-            .padding([.leading], Theme.Spacing.large)
-            .background(section.id == selectedSectionId ? Color.blue : Color.clear)
+            .padding(Theme.Spacing.medium)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Spacing.medium)
+                    .fill(Color(.textInverseBackground).opacity(0.07))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Spacing.medium)
+                    .stroke(section.id == selectedSectionId ? Color.blue : Color.clear, lineWidth: 2)
+            )
+            .padding(.horizontal, Theme.Spacing.medium)
+            .padding(.vertical, Theme.Spacing.small)
         } else {
             EmptyView()
         }
