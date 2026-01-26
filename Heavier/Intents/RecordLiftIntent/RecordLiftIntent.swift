@@ -9,7 +9,6 @@ import AppIntents
 import CoreLocation
 import CoreData
 
-@available(iOS 18.0, *)
 @AssistantIntent(schema: .journal.createEntry)
 struct RecordLiftIntent: AppIntent {
     var value: Never?
@@ -190,7 +189,6 @@ struct RecordLiftIntent: AppIntent {
     static let openAppWhenRun: Bool = false
 }
 
-@available(iOS 18.0, *)
 struct LiftShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

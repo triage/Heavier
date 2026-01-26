@@ -9,7 +9,6 @@ import Foundation
 import AppIntents
 import CoreData
 
-@available(iOS 18.0, *)
 struct ExerciseLookupIntent: AppIntent {
 
     static var title: LocalizedStringResource = "Lookup an exercise"

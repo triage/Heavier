@@ -10,7 +10,6 @@ import AppIntents
 import CoreData
 import CoreLocation
 
-@available(iOS 18.0, *)
 @AssistantIntent(schema: .journal.search)
 struct ExerciseSearchIntent: ShowInAppSearchResultsIntent {
     
