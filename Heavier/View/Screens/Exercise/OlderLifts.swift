@@ -66,17 +66,11 @@ struct OlderLift: View {
 }
 
 struct OlderLifts: View {
-    private class DateObservable: ObservableObject {
-        @Published var date: Date = Date()
-    }
-    
     @Environment(\.managedObjectContext) var context
     
     @State private var lifts: LiftsObservable
-    @StateObject private var olderLiftDateSelected = DateObservable()
     
     @State var selectedSectionId: String?
-    @State var isPresented = false
     
     @Binding var dateSelected: Date?
     
@@ -100,18 +94,18 @@ struct OlderLifts: View {
         return ScrollViewReader { (proxy: ScrollViewProxy) in
             LazyVStack(alignment: .leading) {
                 ForEach(lifts.sections, id: \.id) { section in
-                    Button(action: {
-                        olderLiftDateSelected.date = section.lifts!.first!.timestamp!
-                        isPresented = true
-                    }, label: {
-                        OlderLift(section: section, selectedSectionId: selectedSectionId)
-                            .id(section.id)
-                    })
+                    if let firstLift = section.lifts?.first, let timestamp = firstLift.timestamp {
+                        NavigationLink(value: timestamp) {
+                            OlderLift(section: section, selectedSectionId: selectedSectionId)
+                                .id(section.id)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
             .padding([.top], LiftsCalendarView.frameHeight)
-            .navigationDestination(isPresented: $isPresented) {
-                NavigationLazyView(ExerciseOnDate(exercise: exercise, date: olderLiftDateSelected.date, context: context))
+            .navigationDestination(for: Date.self) { date in
+                NavigationLazyView(ExerciseOnDate(exercise: exercise, date: date, context: context))
             }
             .onChange(of: dateSelected) { _, dateSelected in
                 guard let dateSelected = dateSelected else {
