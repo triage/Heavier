@@ -9,7 +9,7 @@ import Foundation
 import AppIntents
 import CoreLocation
 
-@AssistantEntity(schema: .journal.entry)
+@AppEntity(schema: .journal.entry)
 struct LiftEntity {
     
     enum Context {

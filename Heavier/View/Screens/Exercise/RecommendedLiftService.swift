@@ -11,7 +11,7 @@ import CoreData
 import FirebaseFunctions
 #endif
 
-public struct RecommendedLiftResponse: Codable {
+public struct RecommendedLiftResponse: Codable, Sendable {
     let weight: Double
     let reps: Int
     let sets: Int
