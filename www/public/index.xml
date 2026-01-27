@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Heavier - Weightlifting Progressive Overload App for iOS</title>
+    <title>Heavier - A.I. Assisted Weightlifting Progressive Overload App for iOS</title>
     <link>https://heavierapp.com/</link>
-    <description>Recent content on Heavier - Weightlifting Progressive Overload App for iOS</description>
+    <description>Recent content on Heavier - A.I. Assisted Weightlifting Progressive Overload App for iOS</description>
     <generator>Hugo</generator>
     <language>en</language>
     <copyright>{year}</copyright>
-    <lastBuildDate>Mon, 13 Jan 2025 23:07:59 -0500</lastBuildDate>
+    <lastBuildDate>Sun, 26 Jan 2025 00:00:00 -0500</lastBuildDate>
     <atom:link href="https://heavierapp.com/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>AI Coaching</title>
+      <link>https://heavierapp.com/ai-coaching/</link>
+      <pubDate>Sun, 26 Jan 2025 00:00:00 -0500</pubDate>
+      <guid>https://heavierapp.com/ai-coaching/</guid>
+      <description></description>
+    </item>
     <item>
       <title>Articles</title>
       <link>https://heavierapp.com/items/</link>

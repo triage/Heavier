@@ -34,7 +34,7 @@ googleAnalytics = "G-ZH6TQPPPE7"
 ## -----------------------------------------------
 
 [Params]
-  description = "Heavier - A beautiful, fast progressive overload weightlifting app for iOS, with hands-free integration with Siri and Apple Intelligence"
+  description = "Heavier - AI-assisted strength traning app for iOS, with hands-free integration with Siri and Apple Intelligence"
   logo = "images/banner.jpg"
   favicon = true
   author = "Strategic Information Services"
@@ -42,7 +42,7 @@ googleAnalytics = "G-ZH6TQPPPE7"
   combine_page_and_site_title = false
 
   [Params.meta]
-    keywords = "weightlifting, progressive overload, gym, fitness, app, iphone, weight, lifting, heavier, heavy"
+    keywords = "weightlifting, strength training, progressive overload, gym, fitness, app, iphone, weight, lifting, heavier, heavy"
 
 [Params.social]
   #github = "https://github.com/caressofsteel/"

@@ -2,10 +2,13 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
-    <loc>https://heavierapp.com/items/</loc>
-    <lastmod>2025-01-13T23:07:59-05:00</lastmod>
+    <loc>https://heavierapp.com/ai-coaching/</loc>
+    <lastmod>2025-01-26T00:00:00-05:00</lastmod>
   </url><url>
     <loc>https://heavierapp.com/</loc>
+    <lastmod>2025-01-26T00:00:00-05:00</lastmod>
+  </url><url>
+    <loc>https://heavierapp.com/items/</loc>
     <lastmod>2025-01-13T23:07:59-05:00</lastmod>
   </url><url>
     <loc>https://heavierapp.com/progressive-overload/</loc>
