@@ -6,7 +6,8 @@ content: |
   Heavier uses AI to help you train smarter, not just harder.<br /><br />
   <strong>Personalized recommendations</strong> — Get weight and rep suggestions based on your training history.<br />
   <strong>Progress insights</strong> — AI analyzes your trends and identifies what's working.<br />
-  <strong>Workout planning</strong> — Let AI help you build or adjust your training program.
+  <strong>Workout planning</strong> — Let AI help you build or adjust your training program.<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">Learn More</a>
 image:
-  src: "images/recommendation.heic"
+  src: "images/recommendation.png"
   alt: "Heavier AI Coaching"

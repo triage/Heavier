@@ -2,13 +2,13 @@
 
 <html lang="en">
 	
-	<head>
-	<title>Heavier - A.I. Assisted Weightlifting Progressive Overload App for iOS</title>
+	<head><script src="/livereload.js?mindelay=10&amp;v=2&amp;port=1313&amp;path=livereload" data-no-instant defer></script>
+	<title>Heavier - Weightlifting Progressive Overload App for iOS</title>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
 	<meta name="author" content="Strategic Information Services">
 	<meta name="description" content="Heavier - AI-assisted strength traning app for iOS, with hands-free integration with Siri and Apple Intelligence" />
-	<link rel="canonical" href="https://heavierapp.com/ai-coaching/" />
+	<link rel="canonical" href="//localhost:1313/ai-coaching/" />
 	
 	<meta name="msapplication-TileColor" content="#da532c">
     <meta name="theme-color" content="#ffffff">	
@@ -21,15 +21,15 @@
 	
 	
 	
-	<link rel="stylesheet" href="../css/main.min.css">
+	<link rel="stylesheet" href="../css/main.css">
 	
 	
 	
-	<noscript><link rel="stylesheet" href="../css/noscript.min.css" /></noscript>
+	<noscript><link rel="stylesheet" href="../css/noscript.css" /></noscript>
 	
 
 	
-	<link rel="stylesheet" href="https://heavierapp.com/css/fontawesome-all.min.css">
+	<link rel="stylesheet" href="//localhost:1313/css/fontawesome-all.min.css">
 
 </head>
 
@@ -82,6 +82,7 @@
     }
     #menu ul {
         display: flex;
+        flex-wrap: wrap;
         list-style-type: none;
         margin: 0;
         margin-left: 14px;
@@ -89,6 +90,7 @@
     }
     #menu li {
         margin-right: 12px;
+        white-space: nowrap;
     }
     #menu a:link {
         color: black;
@@ -143,6 +145,7 @@
     }
     #menu ul {
         display: flex;
+        flex-wrap: wrap;
         list-style-type: none;
         margin: 0;
         margin-left: 14px;
@@ -150,6 +153,7 @@
     }
     #menu li {
         margin-right: 12px;
+        white-space: nowrap;
     }
     #menu a:link {
         color: black;
@@ -163,12 +167,29 @@
         <p><p>
   <h3>Heavier uses artificial intelligence to analyze your training and provide personalized guidance—like having a strength coach in your pocket. No more guessing what weight to use or wondering if your program has gaps.</h3>
 
-  <div style="display: flex; flex-direction: row; gap: 16px; justify-content: center; margin: 2rem 0;">
-    <div style="width: 45%; height: 500px; overflow: hidden; border-radius: 8px;">
-      <img src="../images/ai-1.heic" alt="AI coaching recommendation" style="width: 100%; height: 166%; object-fit: cover; object-position: top;" />
+  <style>
+    .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+    .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+    .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+    @media (max-width: 900px) {
+      .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+      .ai-image-container { width: 100%; height: 700px; }
+    }
+    @media (max-width: 700px) {
+      .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+      .ai-image-container { width: 100%; height: 400px; }
+    }
+    @media (max-width: 400px) {
+      .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+      .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+    }
+  </style>
+  <div class="ai-images">
+    <div class="ai-image-container">
+      <img src="../images/ai-1.png" alt="AI coaching recommendation" />
     </div>
-    <div style="width: 45%; height: 500px; overflow: hidden; border-radius: 8px;">
-      <img src="../images/ai-2.heic" alt="AI training analysis" style="width: 100%; height: 166%; object-fit: cover; object-position: top;" />
+    <div class="ai-image-container">
+      <img src="../images/ai-2.png" alt="AI training analysis" />
     </div>
   </div>
 
