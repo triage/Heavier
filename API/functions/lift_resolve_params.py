@@ -12,6 +12,7 @@ from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
     """Take the text parameter passed to this HTTP endpoint and insert it into
     a new document in the 'messages' collection."""
+
     # Grab the text parameter.
     query = req.data.get("query")
     if not query:
@@ -85,12 +86,14 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
 
     # Get the response from the message
     response = message.content[0].text
+
     # Replace the word ```json with ""
     response = response.replace("```json", "")
     # Replace the word ``` with ""
     response = response.replace("```", "")
     # Defensive: ensure we actually received something the model returned
     cleaned = response.strip()
+
     if not cleaned:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
@@ -122,3 +125,4 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         "sets": sets,
         "reps": reps,
     }
+
