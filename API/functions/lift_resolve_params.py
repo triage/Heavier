@@ -115,7 +115,13 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
     # Resolve the exercise name
     exercise_name_original = exercise_name
     if exercise_name:
-        exercise_name = exercise_resolve_name(exercise_name) or exercise_name
+        # Skip resolution if LLM already matched to a recent exercise (exact match)
+        if exercise_name in recent_exercises:
+            # LLM found exact match in recent exercises, use it as-is
+            pass
+        else:
+            # Resolve against full vocabulary
+            exercise_name = exercise_resolve_name(exercise_name) or exercise_name
 
     # return the json response of the exercise name, weight, sets, and reps
     return {
