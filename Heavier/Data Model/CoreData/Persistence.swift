@@ -77,6 +77,13 @@ struct PersistenceController {
                 FileProtectionType.completeUntilFirstUserAuthentication as NSObject,
                 forKey: NSPersistentStoreFileProtectionKey
             )
+
+            // Migrate existing store files to use completeUntilFirstUserAuthentication BEFORE loading.
+            // The protection attribute is set when the store is created and persists,
+            // so we must change it on existing files before Core Data opens them.
+            if let storeURL = description.url {
+                PersistenceController.migrateFileProtectionIfNecessary(storeURL: storeURL)
+            }
         }
 
         container.viewContext.automaticallyMergesChangesFromParent = true
@@ -213,5 +220,38 @@ struct PersistenceController {
             }
             addMovementTypeIfNecessary()
         }
+    }
+
+    /// Migrates existing Core Data store files to use completeUntilFirstUserAuthentication,
+    /// allowing Siri intents to access data after the device's first unlock since boot.
+    /// Must be called BEFORE loadPersistentStores since the file must not be open.
+    private static func migrateFileProtectionIfNecessary(storeURL: URL) {
+        guard !UserDefaults.migrationFileProtectionNone else {
+            return
+        }
+
+        let fileManager = FileManager.default
+        // Core Data SQLite stores have multiple files: .sqlite, .sqlite-wal, .sqlite-shm
+        let relatedExtensions = ["", "-wal", "-shm"]
+
+        for ext in relatedExtensions {
+            let fileURL = ext.isEmpty ? storeURL : storeURL.deletingPathExtension().appendingPathExtension(storeURL.pathExtension + ext)
+
+            guard fileManager.fileExists(atPath: fileURL.path) else {
+                continue
+            }
+
+            do {
+                try fileManager.setAttributes(
+                    [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                    ofItemAtPath: fileURL.path
+                )
+            } catch {
+                // Log but don't fail - the store will still work, just may prompt for unlock
+                print("Failed to update file protection for \(fileURL.path): \(error)")
+            }
+        }
+
+        UserDefaults.migrationFileProtectionNone = true
     }
 }

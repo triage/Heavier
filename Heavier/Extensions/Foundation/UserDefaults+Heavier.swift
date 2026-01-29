@@ -42,4 +42,7 @@ extension UserDefaults {
     
     @UserDefault(key: "feature_movement_type", defaultValue: false)
     static var featureMovementType: Bool
+
+    @UserDefault(key: "migration_file_protection_none", defaultValue: false)
+    static var migrationFileProtectionNone: Bool
 }
