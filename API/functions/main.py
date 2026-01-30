@@ -9,5 +9,4 @@ from workout_trends import workout_trends
 from movement_type_recommendation import movement_type_recommendation
 from workout_summary import workout_summary
 
-
 initialize_app()
