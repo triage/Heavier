@@ -1,0 +1,67 @@
+name: Bump iOS Version
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '.github/workflows/**'
+
+jobs:
+  bump-version:
+    runs-on: ubuntu-latest
+
+    # Skip if the commit message indicates this is already a version bump
+    if: "!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, 'Bump iOS version')"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Get current version
+        id: get_version
+        run: |
+          CURRENT_VERSION=$(grep -m 1 'MARKETING_VERSION = ' Heavier.xcodeproj/project.pbxproj | sed 's/.*MARKETING_VERSION = \([0-9.]*\);/\1/')
+          echo "current_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+          echo "Current version: $CURRENT_VERSION"
+
+      - name: Bump minor version
+        id: bump_version
+        run: |
+          CURRENT_VERSION="${{ steps.get_version.outputs.current_version }}"
+
+          # Split version into parts
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT_VERSION"
+
+          # Bump minor version and reset patch to 0
+          NEW_MINOR=$((MINOR + 1))
+          NEW_VERSION="${MAJOR}.${NEW_MINOR}.0"
+
+          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "Bumping version from $CURRENT_VERSION to $NEW_VERSION"
+
+      - name: Update project.pbxproj
+        run: |
+          CURRENT_VERSION="${{ steps.get_version.outputs.current_version }}"
+          NEW_VERSION="${{ steps.bump_version.outputs.new_version }}"
+
+          # Replace all instances of the marketing version
+          sed -i "s/MARKETING_VERSION = ${CURRENT_VERSION};/MARKETING_VERSION = ${NEW_VERSION};/g" Heavier.xcodeproj/project.pbxproj
+
+          # Verify the change
+          echo "Updated version entries:"
+          grep 'MARKETING_VERSION' Heavier.xcodeproj/project.pbxproj
+
+      - name: Commit and push
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+
+          NEW_VERSION="${{ steps.bump_version.outputs.new_version }}"
+
+          git add Heavier.xcodeproj/project.pbxproj
+          git commit -m "Bump iOS version to ${NEW_VERSION} [skip ci]"
+          git push
