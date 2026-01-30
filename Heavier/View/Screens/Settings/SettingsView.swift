@@ -10,12 +10,22 @@ import SwiftUI
 import FirebaseAnalytics
 import AlertToast
 
-struct SettingsView: View {
+struct SettingsView<Manager: NotificationManaging>: View {
     @Bindable private var settings = Settings.shared
     @FocusState private var isNotesFieldFocused: Bool
-    
+
     @State private var showToast = false
     @State private var toastMessage: String?
+
+    @ObservedObject private var notificationManager: Manager
+    
+    init(notificationManager: Manager) {
+        self.notificationManager = notificationManager
+    }
+    
+    init() where Manager == NotificationManager {
+        self.notificationManager = NotificationManager.shared as! Manager
+    }
 
     private let maxUserNotesCharacters = 200
     private let warningThreshold = 180
@@ -28,6 +38,103 @@ struct SettingsView: View {
             return String(localized: "Focus on heavy weight with 3-5 reps to maximize strength gains.", comment: "Strength goal explanation")
         case .endurance:
             return String(localized: "Focus on lighter weight with 12-15+ reps to build muscular endurance.", comment: "Endurance goal explanation")
+        }
+    }
+
+    @ViewBuilder
+    var notificationSettingsContent: some View {
+        switch notificationManager.authorizationStatus {
+        case .notDetermined:
+            // Not yet requested - show Subscribe button
+            VStack(alignment: .leading, spacing: 8) {
+                Button(action: {
+                    Task {
+                        await notificationManager.requestPermission()
+                        let generator = UINotificationFeedbackGenerator()
+                        generator.notificationOccurred(.success)
+                        toastMessage = "Notifications enabled"
+                        showToast = true
+                    }
+                }) {
+                    HStack {
+                        Image(systemName: "bell")
+                        Text("Subscribe")
+                    }
+                }
+
+                Text("Get a daily summary from your AI coach after each workout.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+        case .denied:
+            // Blocked - show button to go to Settings
+            VStack(alignment: .leading, spacing: 8) {
+                Button(action: {
+                    notificationManager.openAppSettings()
+                }) {
+                    HStack {
+                        Image(systemName: "bell.slash")
+                        Text("Notifications Blocked")
+                    }
+                    .foregroundColor(.secondary)
+                }
+
+                Text("Tap to open Settings and enable notifications.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+        case .authorized, .provisional, .ephemeral:
+            // Authorized - show subscribed/unsubscribed state
+            if notificationManager.isOptedIn {
+                // Subscribed
+                VStack(alignment: .leading, spacing: 8) {
+                    Button(action: {
+                        notificationManager.unsubscribe()
+                        let generator = UINotificationFeedbackGenerator()
+                        generator.notificationOccurred(.warning)
+                        toastMessage = "Notifications disabled"
+                        showToast = true
+                    }) {
+                        HStack {
+                            Image(systemName: "bell")
+                            Text("Subscribed")
+                        }
+                        .foregroundColor(Color(.accent))
+                    }
+
+                    Text("You'll receive a daily workout summary after logging lifts.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            } else {
+                // Unsubscribed (opted out)
+                VStack(alignment: .leading, spacing: 8) {
+                    Button(action: {
+                        Task {
+                            await notificationManager.subscribe()
+                            let generator = UINotificationFeedbackGenerator()
+                            generator.notificationOccurred(.success)
+                            toastMessage = "Notifications enabled"
+                            showToast = true
+                        }
+                    }) {
+                        HStack {
+                            Image(systemName: "bell.slash")
+                            Text("Unsubscribed")
+                        }
+                        .foregroundColor(.secondary)
+                    }
+
+                    Text("Tap to re-enable daily workout summaries.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+            }
+
+        @unknown default:
+            EmptyView()
         }
     }
 
@@ -103,6 +210,10 @@ struct SettingsView: View {
                     .padding(.vertical, 8)
                 }
 
+                Section(header: Text("Notifications", comment: "Settings - Notifications Section")) {
+                    notificationSettingsContent
+                }
+
                 Section(header: Text("Units", comment: "Settings - Units Section")) {
                     Picker(selection: $settings.units, label: Text("Weight Units", comment: "Weight Units")) {
                         ForEach(Settings.Units.allCases, id: \.self) { unit in
@@ -130,13 +241,52 @@ struct SettingsView: View {
         )
         .analyticsScreen(name: "Settings")
         .accentColor(Color(.accent))
+        .onAppear {
+            Task {
+                await notificationManager.refreshAuthorizationStatus()
+            }
+        }
     }
 }
 
 struct SettingsView_Preview: PreviewProvider {
     static var previews: some View {
         Group {
-            SettingsView()
+            // State 1: Permission granted + opted-in (subscribed)
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .authorized,
+                    isOptedIn: true
+                )
+            )
+            .previewDisplayName("Subscribed")
+            
+            // State 2: Permission granted + opted-out (unsubscribed)
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .authorized,
+                    isOptedIn: false
+                )
+            )
+            .previewDisplayName("Unsubscribed")
+            
+            // State 3: Permission not requested
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .notDetermined,
+                    isOptedIn: false
+                )
+            )
+            .previewDisplayName("Not Requested")
+            
+            // State 4: Permission denied/blocked
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .denied,
+                    isOptedIn: false
+                )
+            )
+            .previewDisplayName("Blocked")
         }
     }
 }

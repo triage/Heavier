@@ -13,6 +13,7 @@ struct LiftsOnDateView: View {
     
     @State var lifts: LiftsObservable
     private let daySelected: DateComponents
+    @State private var showWorkoutSummary = false
     
     init?(daySelected: DateComponents?, context: NSManagedObjectContext) {
         guard var daySelected = daySelected else {
@@ -88,6 +89,18 @@ struct LiftsOnDateView: View {
             .listStyle(.plain)
         }
         .navigationTitle(navigationTitle ?? "")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    showWorkoutSummary = true
+                }) {
+                    Image(systemName: "sparkles")
+                }
+            }
+        }
+        .sheet(isPresented: $showWorkoutSummary) {
+            WorkoutSummaryView(date: daySelected.date)
+        }
     }
 }
 

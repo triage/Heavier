@@ -158,9 +158,13 @@ struct LiftView: View {
             
             let hapticFeedback = UIImpactFeedbackGenerator(style: .medium)
             hapticFeedback.impactOccurred()
-            
+
             presented.toggle()
-            
+
+            // Schedule workout summary notification for 1 hour from now
+            // This cancels any existing notification and reschedules
+            NotificationManager.shared.scheduleWorkoutSummaryNotification()
+
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
         } catch (_) {

@@ -165,9 +165,10 @@ struct RecordLiftIntent: AppIntent {
         lift.weight = Lift.normalize(weight: Float(weight))
         lift.exercise = exercise
         try context.save() // Save changes on the background context
-        
-        
-        
+
+        // Schedule workout summary notification for 1 hour from now
+        NotificationManager.shared.scheduleWorkoutSummaryNotification()
+
         if let entity = LiftEntity(
             lift: lift,
             context: .record,

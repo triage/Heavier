@@ -12,6 +12,8 @@ import FirebaseFunctions
 
 @main
 struct HeavierApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     let persistenceController = PersistenceController.shared
     @Environment(\.scenePhase) var scenePhase
 

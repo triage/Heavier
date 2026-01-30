@@ -7,5 +7,6 @@ from exercise_resolve_movement_type import exercise_resolve_movement_type
 from exercise_goal import exercise_goal
 from workout_trends import workout_trends
 from movement_type_recommendation import movement_type_recommendation
+from workout_summary import workout_summary
 
 initialize_app()
