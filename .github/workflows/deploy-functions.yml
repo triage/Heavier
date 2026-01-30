@@ -7,6 +7,7 @@ on:
     paths:
       - 'API/functions/**'
       - 'API/firebase.json'
+      - '.github/workflows/deploy-functions.yml'
 
 jobs:
   deploy:
@@ -19,7 +20,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
       - name: Create virtual environment and install dependencies
         run: |
