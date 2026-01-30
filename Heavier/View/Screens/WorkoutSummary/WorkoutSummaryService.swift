@@ -124,6 +124,39 @@ public class WorkoutSummaryService: ObservableObject {
                             return
                         }
 
+                        // Get unique exercise names from today's lifts
+                        let exerciseNames = Set(lifts.compactMap { $0.exercise?.name })
+
+                        // Fetch historical lifts for each exercise (last 3 weeks, excluding today)
+                        let threeWeeksAgo = calendar.date(byAdding: .day, value: -21, to: startOfDay) ?? startOfDay
+                        var exerciseHistory: [String: [[String: Any]]] = [:]
+
+                        for exerciseName in exerciseNames {
+                            let historyRequest: NSFetchRequest<Lift> = Lift.fetchRequest()
+                            historyRequest.predicate = NSPredicate(
+                                format: "exercise.name == %@ AND timestamp >= %@ AND timestamp < %@",
+                                exerciseName,
+                                threeWeeksAgo as CVarArg,
+                                startOfDay as CVarArg
+                            )
+                            historyRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
+
+                            if let historyLifts = try? moc.fetch(historyRequest) {
+                                let historyData = historyLifts.map { lift in
+                                    return [
+                                        "timestamp": ISO8601DateFormatter().string(from: lift.timestamp!),
+                                        "weight": lift.weightLocalized.weight,
+                                        "reps": lift.reps as Any,
+                                        "sets": lift.sets as Any,
+                                        "units": Settings.shared.units.label
+                                    ] as [String: Any]
+                                }
+                                if !historyData.isEmpty {
+                                    exerciseHistory[exerciseName] = historyData
+                                }
+                            }
+                        }
+
                         #if canImport(FirebaseFunctions)
                         Task {
                             do {
@@ -131,6 +164,9 @@ public class WorkoutSummaryService: ObservableObject {
                                 var params: [String: Any] = ["lifts": liftData]
                                 if !userNotes.isEmpty {
                                     params["userNotes"] = userNotes
+                                }
+                                if !exerciseHistory.isEmpty {
+                                    params["exerciseHistory"] = exerciseHistory
                                 }
 
                                 let response = try await Functions.functions().httpsCallable("workout_summary").call(params)

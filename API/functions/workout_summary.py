@@ -15,6 +15,7 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
 
     Parameters:
         lifts: Array of lift objects from today's workout
+        exerciseHistory: Optional dict mapping exercise names to their historical lifts (last 3 weeks)
         userNotes: Optional user context/notes
 
     Returns:
@@ -55,6 +56,26 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
             message="No lifts provided for summary"
         )
 
+    # Parse optional exerciseHistory param
+    exercise_history_raw = req.data.get("exerciseHistory")
+    exercise_history = None
+    if exercise_history_raw is not None:
+        if isinstance(exercise_history_raw, str):
+            try:
+                exercise_history = json.loads(exercise_history_raw)
+            except Exception:
+                raise https_fn.HttpsError(
+                    code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                    message="Invalid JSON for 'exerciseHistory' parameter"
+                )
+        elif isinstance(exercise_history_raw, dict):
+            exercise_history = exercise_history_raw
+        else:
+            raise https_fn.HttpsError(
+                code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
+                message="Invalid 'exerciseHistory' parameter type"
+            )
+
     # Defensive unwrap for protobuf wrapper types and numeric strings
     _INT_RE = re.compile(r"^-?\d+$")
     _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
@@ -86,6 +107,20 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
     logger.info(f"processed_lifts: {processed_lifts}")
 
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
+
+    # Process exercise history if provided
+    exercise_history_section = ""
+    if exercise_history is not None:
+        processed_history = _unwrap_protobuf_wrappers(exercise_history)
+        logger.info(f"processed_exercise_history: {processed_history}")
+        history_for_prompt = json.dumps(processed_history, ensure_ascii=False, indent=2)
+        exercise_history_section = f"""
+You also have access to the user's recent history (last 3 weeks) for each exercise performed today.
+Use this to identify progress, plateaus, or areas where they're getting stronger.
+
+Exercise History (grouped by exercise name):
+{history_for_prompt}
+"""
 
     # Optional `userNotes` parameter for additional context
     user_notes = req.data.get("userNotes", "")
@@ -125,8 +160,9 @@ Guidelines:
 - Be supportive and positive, but honest
 - Keep it concise (2-4 short paragraphs)
 - Highlight what they accomplished today
-- Note total volume or number of exercises if relevant
-- Mention any particularly impressive lifts
+- Compare today's performance to their recent history when available — note PRs, improvements, or consistency
+- If they lifted more weight or did more reps than recent sessions, celebrate the progress
+- If they appear to be plateauing on an exercise, acknowledge it and offer encouragement or a small tip
 - Frame feedback in terms of progressive overload - building strength over time
 - Provide one small tip or encouragement for next time related to getting stronger
 - Don't be overly effusive - be genuine and helpful
@@ -137,7 +173,8 @@ Guidelines:
     Example: Today you hit **3 sets of 8 at 185 lbs** on bench press — solid work.
     Example: **Great session today!** You logged 5 exercises targeting your upper body.
     Example: **Tip for next time:** Try adding 5 lbs to your working weight.
-
+    Example: **New PR!** You increased your squat by 10 lbs compared to last week.
+{exercise_history_section}
 {user_notes_section}
 
 Today's lifts:
