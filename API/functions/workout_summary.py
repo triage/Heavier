@@ -129,11 +129,14 @@ Guidelines:
 - Mention any particularly impressive lifts
 - Frame feedback in terms of progressive overload - building strength over time
 - Provide one small tip or encouragement for next time related to getting stronger
-- Use markdown bold for emphasis on key points
 - Don't be overly effusive - be genuine and helpful
 - If they only logged a few lifts, that's fine - celebrate showing up and putting in the work
 - End with brief encouragement about their strength journey
 - If user notes mention injuries, goals, or limitations, be mindful of these in your feedback
+- Highlight key parts and headings in markdown bold using double asterisks, example:
+    Example: Today you hit **3 sets of 8 at 185 lbs** on bench press — solid work.
+    Example: **Great session today!** You logged 5 exercises targeting your upper body.
+    Example: **Tip for next time:** Try adding 5 lbs to your working weight.
 
 {user_notes_section}
 
