@@ -116,6 +116,7 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
         history_for_prompt = json.dumps(processed_history, ensure_ascii=False, indent=2)
         exercise_history_section = f"""
 You also have access to the user's recent history (last 3 weeks) for each exercise performed today.
+Each historical lift includes a "daysAgo" field indicating how many days before today it was performed (e.g., daysAgo: 7 means one week ago).
 Use this to identify progress, plateaus, or areas where they're getting stronger.
 
 Exercise History (grouped by exercise name):

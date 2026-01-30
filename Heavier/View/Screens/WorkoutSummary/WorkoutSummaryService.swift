@@ -142,9 +142,13 @@ public class WorkoutSummaryService: ObservableObject {
                             historyRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
 
                             if let historyLifts = try? moc.fetch(historyRequest) {
-                                let historyData = historyLifts.map { lift in
+                                let historyData = historyLifts.compactMap { lift -> [String: Any]? in
+                                    guard let liftTimestamp = lift.timestamp else { return nil }
+                                    let liftDay = calendar.startOfDay(for: liftTimestamp)
+                                    let daysAgo = calendar.dateComponents([.day], from: liftDay, to: startOfDay).day ?? 0
                                     return [
-                                        "timestamp": ISO8601DateFormatter().string(from: lift.timestamp!),
+                                        "timestamp": ISO8601DateFormatter().string(from: liftTimestamp),
+                                        "daysAgo": daysAgo,
                                         "weight": lift.weightLocalized.weight,
                                         "reps": lift.reps as Any,
                                         "sets": lift.sets as Any,
