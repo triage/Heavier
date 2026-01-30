@@ -24,6 +24,8 @@ jobs:
       - name: Install Python dependencies
         run: |
           cd API/functions
+          python -m venv venv
+          source venv/bin/activate
           pip install -r requirements.txt
 
       - name: Authenticate to Google Cloud
