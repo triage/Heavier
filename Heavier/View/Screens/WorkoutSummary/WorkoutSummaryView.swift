@@ -7,6 +7,7 @@
 
 import SwiftUI
 import MarkdownUI
+import ConfettiSwiftUI
 
 public struct WorkoutSummaryView: View {
     @StateObject private var summaryService = WorkoutSummaryService()
@@ -17,16 +18,7 @@ public struct WorkoutSummaryView: View {
     public var body: some View {
         NavigationView {
             content
-                .navigationTitle(String(localized: "Today's Workout"))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button(action: { dismiss() }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
         }
         .task {
             await summaryService.fetchSummary()
@@ -40,7 +32,7 @@ public struct WorkoutSummaryView: View {
             loadingView
         case .ready:
             if let summary = summaryService.summary {
-                summaryContentView(summary)
+                WorkoutSummaryViewContent(date: Date(), summary: summary)
             } else {
                 errorView("No summary available")
             }
@@ -61,36 +53,6 @@ public struct WorkoutSummaryView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(.systemBackground))
-    }
-
-    private func summaryContentView(_ summary: String) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
-            // Date header
-            Text(Date(), format: .dateTime.month(.wide).day().year())
-                .sfDisplay(.bold, size: Theme.Font.Size.large)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal)
-                .padding(.top)
-
-            ScrollView {
-                Markdown(summary)
-                    .padding(.horizontal)
-                    .markdownTextStyle(\.emphasis) {
-                        FontFamilyVariant(.normal)
-                        FontWeight(.bold)
-                        BackgroundColor(Color(.textInverseBackground))
-                        ForegroundColor(Color(.textInverse))
-                    }
-                    .markdownTextStyle(\.strong) {
-                        FontFamilyVariant(.normal)
-                        FontWeight(.bold)
-                        BackgroundColor(Color(.textInverseBackground))
-                        ForegroundColor(Color(.textInverse))
-                    }
-            }
-        }
         .background(Color(.systemBackground))
     }
 
@@ -125,14 +87,119 @@ public struct WorkoutSummaryView: View {
     }
 }
 
+public struct WorkoutSummaryViewContent: View {
+    public let date: Date
+    public let summary: String
+    
+    @State private var confettiCounter: Int = 0
+
+    public init(date: Date, summary: String) {
+        self.date = date
+        self.summary = summary
+    }
+    
+    enum Confetti {
+        static let radius = 400.0
+        static let duration = 2.0
+    }
+    
+    func startConfetti() {
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+        
+        confettiCounter = 300
+        withAnimation(.easeOut(duration: Confetti.duration)) {
+            confettiCounter = 0
+        }
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
+            // Date header
+            Text(date, format: .dateTime.month(.wide).day().year())
+                .sfDisplay(.bold, size: Theme.Font.Size.large)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal)
+                .padding(.top)
+
+            ScrollView {
+                Markdown(summary)
+                    .padding(.horizontal)
+                    .markdownTextStyle(\.emphasis) {
+                        FontFamilyVariant(.normal)
+                        FontWeight(.bold)
+                        BackgroundColor(Color(.textInverseBackground))
+                        ForegroundColor(Color(.textInverse))
+                    }
+                    .markdownTextStyle(\.strong) {
+                        FontFamilyVariant(.normal)
+                        FontWeight(.bold)
+                        BackgroundColor(Color(.textInverseBackground))
+                        ForegroundColor(Color(.textInverse))
+                    }
+            }
+        }
+        .background(Color(.systemBackground))
+        .accessibilityElement(children: .contain)
+        .confettiCannon(
+            counter: $confettiCounter,
+            num: 50,
+            rainHeight: 600,
+            openingAngle: .degrees(0),
+            closingAngle: .degrees(180),
+            radius: Confetti.radius
+        )
+        .onAppear {
+            startConfetti()
+        }
+    }
+}
+
 // MARK: - Previews
 struct WorkoutSummaryView_Previews: PreviewProvider {
+    static let sampleSummary = """
+    Great session today! You focused on upper body pushing movements with solid volume across the board.
+
+    *Workout Breakdown:*
+
+    • **Bench Press**: 4 sets of 8 reps at 185 lbs — strong performance with consistent form. You maintained the same weight as last week while adding an extra set, which shows good progressive overload.
+
+    • **Overhead Press**: 3 sets of 10 reps at 95 lbs — excellent stability and control. Your press has been steadily improving over the past month.
+
+    • **Dips**: 3 sets of 12 reps (bodyweight) — nice work on hitting higher reps. Consider adding weight next session if these felt too easy.
+
+    • **Tricep Pushdowns**: 3 sets of 15 reps at 50 lbs — good isolation work to finish the session.
+
+    *Key Observations:*
+
+    Your total pressing volume this week is up *12% compared to last week*, which aligns well with your hypertrophy goals. Form notes from your last session showed you maintaining proper shoulder positioning throughout the movements.
+
+    *Recommendations for Next Session:*
+
+    1. **Bench Press**: Try increasing to 190 lbs for your working sets. If you can hit 4×8 with good form, you're ready for this jump.
+
+    2. **Add Horizontal Pulling**: Your pressing volume is strong, but I noticed you haven't done any rowing movements in 4 days. Consider adding *barbell rows* or *cable rows* tomorrow to maintain balance and shoulder health.
+
+    3. **Recovery Focus**: You've trained 4 days this week with minimal rest days. Plan for an active recovery session or complete rest tomorrow to ensure your next workout is at full capacity.
+
+    4. **Dip Progression**: Start the next pressing day with *weighted dips* using 10-15 lbs to keep challenging yourself.
+
+    *Overall Assessment:*
+
+    You're on track with your goals. Your consistency over the past two weeks has been excellent, and your progressive overload strategy is working. Keep prioritizing sleep and nutrition to support this training volume.
+
+    Solid work — keep it up! 💪
+    """
+
     static var previews: some View {
         Group {
-            WorkoutSummaryView()
+            let sampleDate = Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 30))!
+
+            WorkoutSummaryViewContent(date: sampleDate, summary: sampleSummary)
                 .previewDisplayName("Default")
 
-            WorkoutSummaryView()
+            WorkoutSummaryViewContent(date: sampleDate, summary: sampleSummary)
                 .preferredColorScheme(.dark)
                 .previewDisplayName("Dark Mode")
         }

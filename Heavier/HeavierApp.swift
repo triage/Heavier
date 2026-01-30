@@ -20,7 +20,8 @@ struct HeavierApp: App {
     static var functions: Functions?
 
     init() {
-        // Firebase is configured in AppDelegate
+        // Runs when the process starts (foreground or background)
+        FirebaseApp.configure()
         HeavierApp.functions = Functions.functions()
 
         // Register background refresh task handler (BackgroundTasks framework)

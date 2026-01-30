@@ -17,20 +17,20 @@ struct NotificationPermissionView: View {
             Spacer()
 
             // Icon
-            Image(systemName: "bell.badge.fill")
-                .font(.system(size: 60))
+            Image(systemName: "sparkles")
+                .sfDisplay(.bold, size: Theme.Font.Size.giga)
                 .foregroundStyle(Color(.accent))
                 .padding(.bottom, Theme.Spacing.medium)
 
             // Title
             Text("Get Notifications from your AI Coach")
-                .sfCompactDisplay(.bold, size: 28)
+                .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
 
             // Body
             Text("Subscribe to notifications, and your coach will provide you a daily summary of how you did!")
-                .sfCompactDisplay(.regular, size: 18)
+                .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
@@ -47,13 +47,13 @@ struct NotificationPermissionView: View {
                 }
             }) {
                 HStack {
-                    Image(systemName: "bell.fill")
+                    Image(systemName: "bell")
                     Text("Let's do this")
-                        .sfCompactDisplay(.medium, size: 18)
+                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
                 }
                 .padding(Theme.Spacing.medium)
                 .frame(maxWidth: .infinity)
-                .foregroundColor(.white)
+                .foregroundColor(Color(.textInverse))
                 .background(Color(.accent))
                 .cornerRadius(Theme.Spacing.medium * 2.0)
             }
@@ -65,7 +65,7 @@ struct NotificationPermissionView: View {
                 onDismiss()
             }) {
                 Text("Maybe later")
-                    .sfCompactDisplay(.regular, size: 16)
+                    .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     .foregroundStyle(.secondary)
             }
             .padding(.bottom, Theme.Spacing.large)

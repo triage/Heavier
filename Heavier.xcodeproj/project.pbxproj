@@ -69,6 +69,16 @@
 		0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		0784FF572F269E130037EECF /* ExerciseLookupIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */; };
+		0784FF5B2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */; };
+		0784FF5C2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */; };
+		0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */; };
+		0784FF5E2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */; };
+		0784FF612F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
+		0784FF622F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
+		0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
+		0784FF652F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
+		0784FF662F2C5DBF0037EECF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCB22D1F4DF900507CDC /* AppDelegate.swift */; };
+		0784FF672F2C5DBF0037EECF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCB22D1F4DF900507CDC /* AppDelegate.swift */; };
 		07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07899CEA252191EF006C85B1 /* ExerciseView.swift */; };
 		078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
@@ -326,6 +336,10 @@
 		0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Volume.swift"; sourceTree = "<group>"; };
 		0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftPickerCustomInputView.swift; sourceTree = "<group>"; };
 		0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupIntent.swift; sourceTree = "<group>"; };
+		0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryService.swift; sourceTree = "<group>"; };
+		0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryView.swift; sourceTree = "<group>"; };
+		0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionView.swift; sourceTree = "<group>"; };
+		0784FF632F2C5CC80037EECF /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		07875CD925806CD800D1CBD8 /* Overload 2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 2.xcdatamodel"; sourceTree = "<group>"; };
 		07899CEA252191EF006C85B1 /* ExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseView.swift; sourceTree = "<group>"; };
 		078B4C732EEE055D004B48DA /* RecommendedLift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLift.swift; sourceTree = "<group>"; };
@@ -602,6 +616,8 @@
 		076487E7257672EB00E22030 /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				0784FF602F2C5CA10037EECF /* Notifications */,
+				0784FF5A2F2C5C840037EECF /* WorkoutSummary */,
 				0725E24D2F094F1B001DAA93 /* WorkoutTrends */,
 				07D4A3F326B726DE00C1F243 /* Calendar */,
 				0781F2A1254E416100B9AE63 /* Lift */,
@@ -634,6 +650,23 @@
 				0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */,
 			);
 			path = ExerciseLookupIntent;
+			sourceTree = "<group>";
+		};
+		0784FF5A2F2C5C840037EECF /* WorkoutSummary */ = {
+			isa = PBXGroup;
+			children = (
+				0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */,
+				0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */,
+			);
+			path = WorkoutSummary;
+			sourceTree = "<group>";
+		};
+		0784FF602F2C5CA10037EECF /* Notifications */ = {
+			isa = PBXGroup;
+			children = (
+				0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */,
+			);
+			path = Notifications;
 			sourceTree = "<group>";
 		};
 		0798EAF025771CA200008A28 /* Settings */ = {
@@ -798,6 +831,7 @@
 		07FE35882F09F0AF00B44A2A /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				0784FF632F2C5CC80037EECF /* NotificationManager.swift */,
 				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
 			);
 			path = Services;
@@ -1208,6 +1242,7 @@
 				07DA92F425850A6F00FB95BB /* Conversion.swift in Sources */,
 				07DA92EA25850A4800FB95BB /* Constants.swift in Sources */,
 				07A7B53C25491EA3006468C1 /* Color+UIColor.swift in Sources */,
+				0784FF662F2C5DBF0037EECF /* AppDelegate.swift in Sources */,
 				07022163256DFA4600456C4C /* LiftsCalendarView.swift in Sources */,
 				07E3EA222CF9708600E02286 /* LiftEntity.swift in Sources */,
 				0749FE7D2D13CD1C00BF57F2 /* RecordLiftIntent+DisplayRepresentation+App.swift in Sources */,
@@ -1243,6 +1278,7 @@
 				07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */,
 				79B6BA8A25B09B4F008EC2DC /* LiftsSection.swift in Sources */,
 				79D77EAD259974760051F03B /* DayLabel.swift in Sources */,
+				0784FF622F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */,
 				795A76BD25982A800094052B /* TextView.swift in Sources */,
 				079376242579EA3F00382DB1 /* JSONSerialization+Load.swift in Sources */,
 				79D77EA82599743B0051F03B /* MonthLabel.swift in Sources */,
@@ -1256,9 +1292,12 @@
 				0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				07A000F62D09D46200437E6A /* UserFeatureMessaging.swift in Sources */,
 				0721F3192D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */,
+				0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */,
 				0705CFB425373AAA00756220 /* Exercise+FetchRequest.swift in Sources */,
 				3A217D2428B1590400E4EA29 /* Binding+MapToBool.swift in Sources */,
 				079E746F256A0A8A00D87F98 /* NavigationLazyView.swift in Sources */,
+				0784FF5B2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */,
+				0784FF5C2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */,
 				795A76C52599006E0094052B /* LiftButton.swift in Sources */,
 				07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */,
 				0702218425715A4300456C4C /* Exercise+PreviewContent.swift in Sources */,
@@ -1312,6 +1351,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0784FF672F2C5DBF0037EECF /* AppDelegate.swift in Sources */,
 				07D4A3F626B726EE00C1F243 /* RootCalendarView.swift in Sources */,
 				078B4C782EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
 				074C529C2CFF41A90078D4FE /* DateFormatter+Heavier.swift in Sources */,
@@ -1335,11 +1375,15 @@
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
 				79F72E7925AB5CA600C38F2E /* OlderLifts.swift in Sources */,
 				79B688C2259A89FB00845127 /* RootView.swift in Sources */,
+				0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */,
+				0784FF5E2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */,
 				79B688C3259A89FB00845127 /* Overload.xcdatamodeld in Sources */,
 				79B6888C259A89CD00845127 /* Conversion.swift in Sources */,
+				0784FF652F2C5CC80037EECF /* NotificationManager.swift in Sources */,
 				79B6888D259A89CD00845127 /* MetricImperialConversion.swift in Sources */,
 				074C52982CFF40720078D4FE /* NumberFormatter+Heavier.swift in Sources */,
 				79B6888E259A89CD00845127 /* Measurement.swift in Sources */,
+				0784FF612F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */,
 				79B6888F259A89CD00845127 /* Constants.swift in Sources */,
 				79B68890259A89CD00845127 /* Exercise+FetchRequest.swift in Sources */,
 				79B68891259A89CD00845127 /* Exercise+Init.swift in Sources */,
