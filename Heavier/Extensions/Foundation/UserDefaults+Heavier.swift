@@ -45,4 +45,18 @@ extension UserDefaults {
 
     @UserDefault(key: "migration_file_protection_none", defaultValue: false)
     static var migrationFileProtectionNone: Bool
+
+    // MARK: - Notification Settings
+
+    /// Whether the user has opted in to receive workout summary notifications
+    @UserDefault(key: "notification_opted_in", defaultValue: false)
+    static var notificationOptedIn: Bool
+
+    /// Number of times the user has opened the WorkoutTrendsView
+    @UserDefault(key: "workout_trends_view_open_count", defaultValue: 0)
+    static var workoutTrendsViewOpenCount: Int
+
+    /// Whether the notification pre-permission prompt has been shown
+    @UserDefault(key: "notification_permission_prompt_shown", defaultValue: false)
+    static var notificationPermissionPromptShown: Bool
 }

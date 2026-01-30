@@ -71,8 +71,11 @@ struct RootView: View {
     @State var announcementsToDisplay: [UserFeatureMessaging.Feature] = []
 
     @StateObject private var trendsService = WorkoutTrendsService()
+    @StateObject private var notificationCoordinator = NotificationCoordinator.shared
     @State private var showTrendsModal: Bool = false
     @State private var trendsModalDate: Date = Date()
+    @State private var showNotificationPermissionPrompt: Bool = false
+    @State private var showWorkoutSummary: Bool = false
     
     private static let trendsLastShownKey = "workoutTrends:lastShownDate"
 
@@ -177,6 +180,34 @@ struct RootView: View {
             trendsService.state = .dismissed
         }) {
             WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
+                .onAppear {
+                    // Increment open count
+                    UserDefaults.workoutTrendsViewOpenCount += 1
+
+                    // Show notification permission prompt on 3rd open if not already shown
+                    if UserDefaults.workoutTrendsViewOpenCount == 3 &&
+                       !UserDefaults.notificationPermissionPromptShown {
+                        // Delay slightly so the trends view appears first
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            showNotificationPermissionPrompt = true
+                        }
+                    }
+                }
+                .sheet(isPresented: $showNotificationPermissionPrompt) {
+                    NotificationPermissionView {
+                        showNotificationPermissionPrompt = false
+                    }
+                }
+        }
+        .sheet(isPresented: $showWorkoutSummary) {
+            WorkoutSummaryView()
+        }
+        .onReceive(notificationCoordinator.$showWorkoutSummary) { shouldShow in
+            if shouldShow {
+                showWorkoutSummary = true
+                // Reset the coordinator state
+                notificationCoordinator.showWorkoutSummary = false
+            }
         }
     }
 

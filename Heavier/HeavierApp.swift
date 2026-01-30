@@ -12,14 +12,15 @@ import FirebaseFunctions
 
 @main
 struct HeavierApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
+
     let persistenceController = PersistenceController.shared
     @Environment(\.scenePhase) var scenePhase
 
     static var functions: Functions?
 
     init() {
-        // Runs when the process starts (foreground or background)
-        FirebaseApp.configure()
+        // Firebase is configured in AppDelegate
         HeavierApp.functions = Functions.functions()
 
         // Register background refresh task handler (BackgroundTasks framework)
