@@ -9,9 +9,24 @@ import Foundation
 import UserNotifications
 import UIKit
 
+/// Protocol for notification management
+@MainActor
+protocol NotificationManaging: AnyObject, ObservableObject {
+    var authorizationStatus: UNAuthorizationStatus { get }
+    var isOptedIn: Bool { get set }
+    
+    func refreshAuthorizationStatus() async
+    func requestPermission() async -> Bool
+    func subscribe() async
+    func unsubscribe()
+    func openAppSettings()
+    func scheduleWorkoutSummaryNotification()
+    func cancelWorkoutSummaryNotification()
+}
+
 /// Manages local notifications for workout summaries
 @MainActor
-final class NotificationManager: NSObject, ObservableObject {
+final class NotificationManager: NSObject, ObservableObject, NotificationManaging {
 
     static let shared = NotificationManager()
 
@@ -29,7 +44,7 @@ final class NotificationManager: NSObject, ObservableObject {
         set { UserDefaults.notificationOptedIn = newValue }
     }
 
-    private override init() {
+    override init() {
         super.init()
         Task {
             await refreshAuthorizationStatus()
@@ -145,3 +160,48 @@ final class NotificationManager: NSObject, ObservableObject {
         cancelWorkoutSummaryNotification()
     }
 }
+// MARK: - Mock for Previews and Testing
+
+/// Mock notification manager for SwiftUI previews and testing
+@MainActor
+final class MockNotificationManager: ObservableObject, NotificationManaging {
+    @Published var authorizationStatus: UNAuthorizationStatus
+    @Published var isOptedIn: Bool
+    
+    init(authorizationStatus: UNAuthorizationStatus = .notDetermined, isOptedIn: Bool = false) {
+        self.authorizationStatus = authorizationStatus
+        self.isOptedIn = isOptedIn
+    }
+    
+    func refreshAuthorizationStatus() async {
+        // Mock implementation - no-op
+    }
+    
+    @discardableResult
+    func requestPermission() async -> Bool {
+        authorizationStatus = .authorized
+        isOptedIn = true
+        return true
+    }
+    
+    func subscribe() async {
+        isOptedIn = true
+    }
+    
+    func unsubscribe() {
+        isOptedIn = false
+    }
+    
+    func openAppSettings() {
+        // Mock implementation - no-op
+    }
+    
+    func scheduleWorkoutSummaryNotification() {
+        // Mock implementation - no-op
+    }
+    
+    func cancelWorkoutSummaryNotification() {
+        // Mock implementation - no-op
+    }
+}
+

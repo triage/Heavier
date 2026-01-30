@@ -24,12 +24,52 @@ public class WorkoutSummaryService: ObservableObject {
 
     @Published public var summary: String?
     @Published public var state: WorkoutSummaryServiceState = .idle
+    
+    private let date: Date?
+    
+    // Shared cache for all instances - keyed by date string (yyyy-MM-dd)
+    private static var summaryCache: [String: String] = [:]
+    
+    private static let cacheDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone.current
+        return formatter
+    }()
 
-    public init() {}
+    public init(date: Date? = nil) {
+        self.date = date
+    }
+    
+    /// Get cache key for a given date
+    private func cacheKey(for date: Date) -> String {
+        return Self.cacheDateFormatter.string(from: date)
+    }
+    
+    /// Check if we have a cached summary for the target date
+    private func getCachedSummary() -> String? {
+        let targetDate = date ?? Date()
+        let key = cacheKey(for: targetDate)
+        return Self.summaryCache[key]
+    }
+    
+    /// Cache a summary for the target date
+    private func cacheSummary(_ summary: String) {
+        let targetDate = date ?? Date()
+        let key = cacheKey(for: targetDate)
+        Self.summaryCache[key] = summary
+    }
 
 #if canImport(FirebaseFunctions)
     /// Fetch today's lifts and generate a summary via the cloud function
     public func fetchSummary() async {
+        // Check cache first
+        if let cachedSummary = getCachedSummary() {
+            self.summary = cachedSummary
+            state = .ready
+            return
+        }
+        
         state = .loading
 
         let ymdFormatter = DateFormatter()
@@ -39,13 +79,24 @@ public class WorkoutSummaryService: ObservableObject {
             let summary: String? = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String?, Error>) in
                 PersistenceController.shared.container.performBackgroundTask { moc in
                     do {
-                        // Get start of today
+                        // Get start of the target date (use provided date or default to today)
                         let calendar = Calendar.current
-                        let startOfToday = calendar.startOfDay(for: Date())
+                        let targetDate = self.date ?? Date()
+                        let startOfDay = calendar.startOfDay(for: targetDate)
+                        
+                        // Calculate end of day for the predicate
+                        guard let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else {
+                            continuation.resume(returning: nil)
+                            return
+                        }
 
-                        // Fetch lifts from today
+                        // Fetch lifts from the target date
                         let request: NSFetchRequest<Lift> = Lift.fetchRequest()
-                        request.predicate = NSPredicate(format: "timestamp >= %@", startOfToday as CVarArg)
+                        request.predicate = NSPredicate(
+                            format: "timestamp >= %@ AND timestamp < %@",
+                            startOfDay as CVarArg,
+                            endOfDay as CVarArg
+                        )
                         request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: true)]
 
                         let lifts: [Lift] = try moc.fetch(request)
@@ -103,14 +154,28 @@ public class WorkoutSummaryService: ObservableObject {
             }
 
             if let summary = summary {
+                // Cache the summary before setting state
+                cacheSummary(summary)
                 self.summary = summary
                 state = .ready
             } else {
-                state = .error("No lifts found for today")
+                let dateString = self.date != nil ? "that date" : "today"
+                state = .error("No lifts found for \(dateString)")
             }
         } catch {
             state = .error(error.localizedDescription)
         }
+    }
+    
+    /// Clear all cached summaries (useful for testing or when user logs out)
+    public static func clearCache() {
+        summaryCache.removeAll()
+    }
+    
+    /// Clear cached summary for a specific date
+    public static func clearCache(for date: Date) {
+        let key = cacheDateFormatter.string(from: date)
+        summaryCache.removeValue(forKey: key)
     }
 #endif
 }

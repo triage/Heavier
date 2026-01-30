@@ -10,10 +10,12 @@ import MarkdownUI
 import ConfettiSwiftUI
 
 public struct WorkoutSummaryView: View {
-    @StateObject private var summaryService = WorkoutSummaryService()
+    @StateObject private var summaryService: WorkoutSummaryService
     @Environment(\.dismiss) private var dismiss
 
-    public init() {}
+    public init(date: Date? = nil) {
+        _summaryService = StateObject(wrappedValue: WorkoutSummaryService(date: date))
+    }
 
     public var body: some View {
         NavigationView {

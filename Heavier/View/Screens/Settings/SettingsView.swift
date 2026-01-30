@@ -10,14 +10,22 @@ import SwiftUI
 import FirebaseAnalytics
 import AlertToast
 
-struct SettingsView: View {
+struct SettingsView<Manager: NotificationManaging>: View {
     @Bindable private var settings = Settings.shared
     @FocusState private var isNotesFieldFocused: Bool
 
     @State private var showToast = false
     @State private var toastMessage: String?
 
-    @StateObject private var notificationManager = NotificationManager.shared
+    @ObservedObject private var notificationManager: Manager
+    
+    init(notificationManager: Manager) {
+        self.notificationManager = notificationManager
+    }
+    
+    init() where Manager == NotificationManager {
+        self.notificationManager = NotificationManager.shared as! Manager
+    }
 
     private let maxUserNotesCharacters = 200
     private let warningThreshold = 180
@@ -244,7 +252,41 @@ struct SettingsView: View {
 struct SettingsView_Preview: PreviewProvider {
     static var previews: some View {
         Group {
-            SettingsView()
+            // State 1: Permission granted + opted-in (subscribed)
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .authorized,
+                    isOptedIn: true
+                )
+            )
+            .previewDisplayName("Subscribed")
+            
+            // State 2: Permission granted + opted-out (unsubscribed)
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .authorized,
+                    isOptedIn: false
+                )
+            )
+            .previewDisplayName("Unsubscribed")
+            
+            // State 3: Permission not requested
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .notDetermined,
+                    isOptedIn: false
+                )
+            )
+            .previewDisplayName("Not Requested")
+            
+            // State 4: Permission denied/blocked
+            SettingsView(
+                notificationManager: MockNotificationManager(
+                    authorizationStatus: .denied,
+                    isOptedIn: false
+                )
+            )
+            .previewDisplayName("Blocked")
         }
     }
 }
