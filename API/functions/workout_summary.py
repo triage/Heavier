@@ -115,8 +115,8 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
         logger.info(f"processed_exercise_history: {processed_history}")
         history_for_prompt = json.dumps(processed_history, ensure_ascii=False, indent=2)
         exercise_history_section = f"""
-You also have access to the user's recent history (last 3 weeks) for each exercise performed today.
-Each historical lift includes a "daysAgo" field indicating how many days before today it was performed (e.g., daysAgo: 7 means one week ago).
+You also have access to the user's recent history (last 3 weeks) for each exercise performed in this workout.
+Each historical lift includes a "daysAgo" field indicating how many days before this workout it was performed (e.g., daysAgo: 7 means one week before this workout).
 Use this to identify progress, plateaus, or areas where they're getting stronger.
 
 Exercise History (grouped by exercise name):
@@ -148,20 +148,20 @@ User Context (consider this when making your summary):
 You are a supportive weightlifting coach providing a daily workout summary.
 This is a progressive overload weightlifting app. The user's primary goal is to get stronger over time by gradually increasing weight, reps, or sets.
 
-You will receive a JSON array of lifts from today's workout session:
+You will receive a JSON array of lifts from the workout session:
 Example:
 [
     {{ "timestamp": "2025-12-25T14:30:00", "exercise": "Bench Press", "weight": 185, "sets": 3, "reps": 8, "units": "lbs" }},
     {{ "timestamp": "2025-12-25T14:45:00", "exercise": "Incline Dumbbell Press", "weight": 60, "sets": 3, "reps": 10, "units": "lbs" }}
 ]
 
-Your task: Provide a brief, encouraging summary of today's workout.
+Your task: Provide a brief, encouraging summary of this workout.
 
 Guidelines:
 - Be supportive and positive, but honest
 - Keep it concise (2-4 short paragraphs)
-- Highlight what they accomplished today
-- Compare today's performance to their recent history when available — note PRs, improvements, or consistency
+- Highlight what they accomplished in this workout
+- Compare this workout's performance to their recent history when available — note PRs, improvements, or consistency
 - If they lifted more weight or did more reps than recent sessions, celebrate the progress
 - If they appear to be plateauing on an exercise, acknowledge it and offer encouragement or a small tip
 - Frame feedback in terms of progressive overload - building strength over time
@@ -178,7 +178,7 @@ Guidelines:
 {exercise_history_section}
 {user_notes_section}
 
-Today's lifts:
+Workout lifts:
 {lifts_for_prompt}
 """
 
