@@ -48,6 +48,11 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
             message="Invalid 'lifts' parameter type"
         )
 
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
+
     # Basic validation: each lift should be a dict with optional keys weight,reps,sets
     # if not isinstance(lifts, list) or any(not isinstance(l, dict) for l in lifts):
         # return https_fn.Response("'lifts' must be an array of objects", status=400)
@@ -110,12 +115,20 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         - Volume (total reps) is more important than heavy weight
         """
 
+        # Add language instruction if preferred language is specified
+        language_instruction = ""
+        if preferred_language and preferred_language.lower() != 'en':
+            language_instruction = f"""
+        IMPORTANT: The 'reason' field must be in {preferred_language}, not English.
+        """
+
         prompt = f"""
         You are a JSON generator
         Weightlifting
         Progressive overload
         Recommend my daily goal based on previous lifts
         {goal_guidance}
+        {language_instruction}
         Suggestion: Either increase weight or reps
         Suggestion: When you increase weight, you probably decrease reps
         Suggestion: Respect rep ranges based on the user's goal

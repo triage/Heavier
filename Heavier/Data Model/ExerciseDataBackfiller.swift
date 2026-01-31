@@ -60,7 +60,7 @@ struct ExerciseSendable: Sendable {
         do {
             let result = try await Functions.functions()
                 .httpsCallable("exercise_resolve_movement_type", requestAs: [String: String].self, responseAs: MovementTypeResolver.self)
-                .call(["query": exercise.name])
+                .call(["query": exercise.name, "preferredLanguage": Locale.preferredLanguages.first ?? "en"])
             
             await PersistenceController.shared.container.performBackgroundTask { context in
                 do {

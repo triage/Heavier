@@ -173,6 +173,9 @@ public class WorkoutSummaryService: ObservableObject {
                                     params["exerciseHistory"] = exerciseHistory
                                 }
 
+                                let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+                                params["preferredLanguage"] = preferredLanguage
+
                                 let response = try await Functions.functions().httpsCallable("workout_summary").call(params)
                                 if let str = response.data as? String {
                                     continuation.resume(returning: str)
@@ -219,3 +222,4 @@ public class WorkoutSummaryService: ObservableObject {
     }
 #endif
 }
+

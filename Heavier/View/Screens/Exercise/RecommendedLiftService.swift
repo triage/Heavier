@@ -202,9 +202,11 @@ public class RecommendedLiftService {
         #if canImport(FirebaseFunctions)
         do {
             let goal = Settings.shared.goal.jsonDescription
+            let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             let response = try await Functions.functions().httpsCallable("exercise_goal").call([
                 "lifts": groupedAndSorted,
-                "goal": goal
+                "goal": goal,
+                "preferredLanguage": preferredLanguage
             ])
             guard let dict = response.data as? [String: Any] else {
                 state = .error
@@ -229,3 +231,4 @@ public class RecommendedLiftService {
         #endif
     }
 }
+

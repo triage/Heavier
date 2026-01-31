@@ -123,8 +123,10 @@ public class WorkoutTrendsService: ObservableObject {
                     #if canImport(FirebaseFunctions)
                     Task {
                         do {
+                            let preferredLanguage = Locale.preferredLanguages.first ?? "en"
                             let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call([
-                                "trainingSplit": trainingSplitData
+                                "trainingSplit": trainingSplitData,
+                                "preferredLanguage": preferredLanguage
                             ])
                             guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String] else {
                                 continuation.resume(returning: nil)
@@ -142,6 +144,7 @@ public class WorkoutTrendsService: ObservableObject {
                             if !userNotes.isEmpty {
                                 params["userNotes"] = userNotes
                             }
+                            params["preferredLanguage"] = preferredLanguage
                             let response = try await Functions.functions().httpsCallable("workout_trends").call(params)
                             if let str = response.data as? String {
                                 continuation.resume(returning: str)

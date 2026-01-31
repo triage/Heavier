@@ -134,6 +134,11 @@ Exercise History (grouped by exercise name):
         # Wrap in delimiters to clearly separate user content from instructions
         user_notes = user_notes.strip()
 
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
+
     # Add user notes section if provided
     user_notes_section = ""
     if user_notes:
@@ -144,9 +149,17 @@ User Context (consider this when making your summary):
 ---
 """
 
+    # Add language instruction if preferred language is specified
+    language_instruction = ""
+    if preferred_language and preferred_language.lower() != 'en':
+        language_instruction = f"""
+IMPORTANT: Respond in {preferred_language}. Write the entire summary in {preferred_language}, not English.
+"""
+
     prompt = f"""
 You are a supportive weightlifting coach providing a daily workout summary.
 This is a progressive overload weightlifting app. The user's primary goal is to get stronger over time by gradually increasing weight, reps, or sets.
+{language_instruction}
 
 You will receive a JSON array of lifts from the workout session:
 Example:
