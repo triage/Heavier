@@ -124,7 +124,7 @@ import Combine
         }
     }
 
-    var units: Units = Units.imperial {
+    var units: Units = Units(measurementSystem: Locale.current.measurementSystem) {
         didSet {
             UserDefaults.standard.set(units.rawValue as NSNumber, forKey: Settings.Keys.units)
         }

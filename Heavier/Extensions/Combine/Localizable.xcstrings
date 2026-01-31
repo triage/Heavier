@@ -1426,13 +1426,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bizeps wächst nicht auf Bäumen"
+            "value" : "Stärke kommt von innen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los bíceps no crecen en los árboles"
+            "value" : "El hierro no miente"
           }
         },
         "fr" : {
@@ -1484,13 +1484,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Körper im Aufbau. Geist auf Mission"
+            "value" : "Heb schwer, leb leicht"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuerpo en construcción. Mente en misión"
+            "value" : "Una repetición más"
           }
         },
         "fr" : {
@@ -1836,17 +1836,18 @@
       }
     },
     "Don't be afraid to fail. Be afraid not to try" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Habt keine Angst zu scheitern. Keine Angst, es nicht zu versuchen"
+            "value" : "Der Schmerz vergeht, der Stolz bleibt"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tengas miedo a fracasar. No tengas miedo de no intentarlo"
+            "value" : "Hoy duele, mañana brilla"
           }
         },
         "fr" : {
@@ -1858,7 +1859,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non avere paura di fallire. Abbiate paura di non provarci"
+            "value" : "Il ferro non mente "
           }
         },
         "ja" : {
@@ -3073,17 +3074,18 @@
       }
     },
     "If it doesn't challenge you, it doesn't change you" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn es dich nicht herausfordert, verändert es dich nicht"
+            "value" : "Eisen lügt nicht"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si no te desafía, no te cambia"
+            "value" : "Levanta pesado, vive liviano"
           }
         },
         "fr" : {
@@ -3095,7 +3097,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se non ti mette alla prova, non ti cambia."
+            "value" : "Un'altra ripetizione"
           }
         },
         "ja" : {
@@ -3131,6 +3133,7 @@
       }
     },
     "If you cheat, you only cheat yourself" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3141,7 +3144,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si haces trampas, sólo te engañas a ti mismo"
+            "value" : "El dolor es temporal, la fuerza es para siempre"
           }
         },
         "fr" : {
@@ -3153,7 +3156,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se imbrogli, imbrogli solo te stesso"
+            "value" : "Solleva pesante, vivi leggero "
           }
         },
         "ja" : {
@@ -3252,13 +3255,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es wird nicht leichter. Man wird nur stärker"
+            "value" : "Jedes Kilo zählt"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se hace más fácil. Sólo te haces más fuerte"
+            "value" : "Tu único límite eres tú "
           }
         },
         "fr" : {
@@ -4328,7 +4331,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non ci sono scuse"
+            "value" : "Il dolore passa, la forza resta "
           }
         },
         "ja" : {
@@ -6259,6 +6262,7 @@
       }
     },
     "The pain you feel today will be the strength you feel tomorrow" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6269,7 +6273,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El dolor que sientas hoy será la fuerza que sientas mañana"
+            "value" : "No cuentes los días, cuenta las repeticiones"
           }
         },
         "fr" : {
@@ -6281,7 +6285,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il dolore che provate oggi sarà la forza che proverete domani"
+            "value" : "Niente scuse, solo risultati "
           }
         },
         "ja" : {

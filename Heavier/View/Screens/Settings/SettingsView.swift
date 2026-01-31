@@ -24,7 +24,7 @@ struct SettingsView<Manager: NotificationManaging>: View {
     }
     
     init() where Manager == NotificationManager {
-        self.notificationManager = NotificationManager.shared as! Manager
+        self.notificationManager = NotificationManager.shared 
     }
 
     private let maxUserNotesCharacters = 200
@@ -49,7 +49,7 @@ struct SettingsView<Manager: NotificationManaging>: View {
             VStack(alignment: .leading, spacing: 8) {
                 Button(action: {
                     Task {
-                        await notificationManager.requestPermission()
+                        let _ = await notificationManager.requestPermission()
                         let generator = UINotificationFeedbackGenerator()
                         generator.notificationOccurred(.success)
                         toastMessage = "Notifications enabled"
