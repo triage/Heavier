@@ -253,10 +253,10 @@ struct LiftEntity {
 
         return sortedGroups.map { _, lifts in
             guard let firstLift = lifts.first else { return "" }
-            let sets = lifts.count
+            let totalSets = lifts.reduce(0) { $0 + Int($1.sets) }
             let reps = Int(firstLift.reps)
             let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: firstLift.weight) as NSNumber) ?? "\(firstLift.weight)"
-            return "\(Lift.setsDescription(sets)) of \(reps) at \(weightFormatted) \(units)"
+            return "\(Lift.setsDescription(totalSets)) of \(reps) at \(weightFormatted) \(units)"
         }.joined(separator: ", ")
     }
 }
