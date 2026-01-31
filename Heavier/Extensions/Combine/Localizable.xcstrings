@@ -1422,6 +1422,7 @@
       }
     },
     "Biceps don't grow on trees" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1438,7 +1439,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les biceps ne poussent pas sur les arbres"
+            "value" : "Petit à petit, l'oiseau fait son nid"
           }
         },
         "it" : {
@@ -1450,36 +1451,37 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上腕二頭筋は木に生えない"
+            "value" : "七転び八起き"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이두근은 나무에서 자라지 않습니다"
+            "value" : "포기하면 거기서 끝이다 "
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os bíceps não crescem nas árvores"
+            "value" : "Quem não arrisca, não petisca"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bicepșii nu cresc în copaci"
+            "value" : "Cine rabdă, trece marea"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Biceps växer inte på träd"
+            "value" : "Ingen möda, ingen lön"
           }
         }
       }
     },
     "Body under construction. Mind on a mission" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1496,7 +1498,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un corps en construction. L'esprit en mission"
+            "value" : "C'est en forgeant qu'on devient forgeron"
           }
         },
         "it" : {
@@ -1508,31 +1510,31 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "建設中の身体。使命に燃える心"
+            "value" : "継続は力なり"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "몸은 건설 중입니다. 임무에 임하는 마음"
+            "value" : "하면 된다"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corpo em construção. Mente em missão"
+            "value" : "Água mole em pedra dura, tanto bate até que fura"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corp în construcție. Mintea în misiune"
+            "value" : "Fără muncă nu-i nimic "
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kroppen under uppbyggnad. Hjärnan på uppdrag"
+            "value" : "Bara den som väntar på något gott, väntar för länge"
           }
         }
       }
@@ -1853,7 +1855,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "N'ayez pas peur d'échouer. N'ayez pas peur de ne pas essayer"
+            "value" : "Pas de bras, pas de chocolat "
           }
         },
         "it" : {
@@ -1865,31 +1867,31 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "失敗を恐れるな。挑戦しないことを恐れるな"
+            "value" : "一歩一歩 "
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "실패를 두려워하지 마세요. 시도하지 않는 것을 두려워하지 마세요."
+            "value" : "오늘의 땀이 내일의 힘이다"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não tenhas medo de falhar. Tenha medo de não tentar"
+            "value" : "Devagar se vai ao longe"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nu vă fie teamă să eșuați. Nu-ți fie teamă să nu încerci"
+            "value" : "Greutatea de azi, forța de mâine"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Var inte rädd för att misslyckas. Var rädd för att inte försöka"
+            "value" : "Trägen vinner"
           }
         }
       }
@@ -3091,7 +3093,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S'il ne vous met pas au défi, il ne vous changera pas."
+            "value" : "Qui veut, peut"
           }
         },
         "it" : {
@@ -3103,31 +3105,31 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "挑戦しなければ、自分を変えることはできない"
+            "value" : "本気を出せ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "도전하지 않으면 변화하지 않습니다."
+            "value" : "고생 끝에 낙이 온다"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se não nos desafia, não nos muda"
+            "value" : "Força na peruca"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dacă nu te provoacă, nu te schimbă"
+            "value" : "Căderea nu e înfrângere"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Om det inte utmanar dig, förändrar det dig inte"
+            "value" : "Inga genvägar"
           }
         }
       }
@@ -3150,7 +3152,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si vous trichez, vous ne trichez qu'avec vous-même"
+            "value" : "La douleur est temporaire, la fierté est éternelle"
           }
         },
         "it" : {
@@ -3162,31 +3164,31 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ごまかしても、自分をごまかすだけだ"
+            "value" : "負けるな"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "속임수를 쓰면 스스로를 속이는 것뿐입니다."
+            "value" : "작심삼일은 없다 "
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se fizeres batota, só te enganas a ti próprio"
+            "value" : "Quem quer, consegue"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dacă trișezi, te trișezi doar pe tine însuți"
+            "value" : "Nu te lăsa"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Om du fuskar, fuskar du bara mot dig själv"
+            "value" : "Lite mer varje dag "
           }
         }
       }
@@ -3251,6 +3253,7 @@
       }
     },
     "It doesn't get easier. You just get stronger" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3267,43 +3270,43 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cela ne devient pas plus facile. On devient juste plus fort"
+            "value" : "On lâche rien"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non diventa più facile. Si diventa solo più forti"
+            "value" : "La barra non aspetta nessuno"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "楽にはならない。ただ強くなるだけだ"
+            "value" : "自分に勝つ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이보다 더 쉬울 수는 없습니다. 더 강해질 뿐입니다."
+            "value" : "나 자신과의 싸움"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não se torna mais fácil. Apenas se torna mais forte"
+            "value" : "O suor de hoje é a glória de amanhã"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nu devine mai ușor. Devii doar mai puternic"
+            "value" : "Un efort în plus, un om nou "
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Det blir inte lättare. Man blir bara starkare."
+            "value" : "Det gäller att bita ihop"
           }
         }
       }
@@ -4309,6 +4312,7 @@
       }
     },
     "No excuses" : {
+      "comment" : "motivational",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4325,7 +4329,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pas d'excuses"
+            "value" : "À cœur vaillant rien d'impossible"
           }
         },
         "it" : {
@@ -4337,31 +4341,31 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "言い訳はしない"
+            "value" : "努力は裏切らない"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "변명의 여지 없음"
+            "value" : "한 번 더"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sem desculpas"
+            "value" : "Não existe vitória sem sacrifício"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fără scuze"
+            "value" : "Ce nu te omoară te întărește"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inga ursäkter"
+            "value" : "Den som gapar efter mycket mister ofta hela stycket"
           }
         }
       }
@@ -6279,7 +6283,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La douleur que vous ressentez aujourd'hui sera la force que vous ressentirez demain."
+            "value" : "Encore une"
           }
         },
         "it" : {
@@ -6291,31 +6295,31 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "今日感じる痛みは、明日感じる強さになる"
+            "value" : "今やるか、一生やらないか"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오늘 느끼는 고통이 내일의 힘이 될 것입니다."
+            "value" : "끝까지 가자"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A dor que sentes hoje será a força que sentirás amanhã"
+            "value" : "Vai com tudo"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durerea pe care o simți astăzi va fi puterea pe care o vei simți mâine"
+            "value" : "Pas cu pas se urcă muntele"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Den smärta du känner idag kommer att vara den styrka du känner imorgon"
+            "value" : "Kämpa på"
           }
         }
       }

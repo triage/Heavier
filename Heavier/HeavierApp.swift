@@ -26,17 +26,26 @@ struct HeavierApp: App {
 
         // Register background refresh task handler (BackgroundTasks framework)
         BackgroundFetchManager.shared.register()
-        // Schedule an initial refresh attempt (the system ultimately controls execution timing)
-        BackgroundFetchManager.shared.scheduleAppRefresh()
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(\.managedObjectContext, persistenceController.container.viewContext)
-                .onChange(of: scenePhase) { newPhase, _ in
-                    if newPhase == .background {
+                .onChange(of: scenePhase) { oldPhase, newPhase in
+                    switch newPhase {
+                    case .background:
+                        // Schedule background refresh when app moves to background
                         BackgroundFetchManager.shared.scheduleAppRefresh()
+                    case .active:
+                        // Schedule on first launch when app becomes active
+                        if oldPhase == .inactive {
+                            BackgroundFetchManager.shared.scheduleAppRefresh()
+                        }
+                    case .inactive:
+                        break
+                    @unknown default:
+                        break
                     }
                 }
         }
