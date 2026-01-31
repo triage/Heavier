@@ -18,10 +18,24 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict[str, s
             message="No text parameter provided"
         )
 
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
+
+    # Add language instruction if preferred language is specified
+    language_instruction = ""
+    if preferred_language and preferred_language.lower() != 'en':
+        language_instruction = f"""
+        NOTE: Return the JSON in English regardless of language preference.
+        The movement_type values must always be: "push", "pull", "legs", "core", or "unknown" (English keywords)
+        """
+
     prompt = f"""
         Weightlifting
         Analyze the exercise type and respond in JSON: {{ movement_type }}
         Possible values are "push" "pull" "legs" "core" or "unknown" 
+        {language_instruction}
         ---
         Example: "deadlift"
         Result: {{ movement_type: "legs" }}

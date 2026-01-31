@@ -12,7 +12,6 @@ import AppIntents
 import StoreKit
 
 struct ContentView: View {
-    private static let title = "Exercises"
     
     let viewType: RootView.ViewType
 
@@ -33,7 +32,7 @@ struct ContentView: View {
                 RootCalendarView(context: context)
             } else {
                 ListView()
-                    .navigationTitle(ContentView.title)
+                    .navigationTitle("Exercises")
             }
         }
     }

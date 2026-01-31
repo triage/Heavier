@@ -31,6 +31,11 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
 
     recent_exercises = req.data.get("recent_exercises", [])
 
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
+
     # First try exact match against vocabulary
     vocabulary_names = vocabulary_get_exercises()
     if query.lower() in map(str.lower, vocabulary_names):
@@ -43,7 +48,7 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
 
     # If we have recent exercises, use LLM to interpret voice input
     if recent_exercises:
-        resolved_name = llm_resolve_exercise_name(query, recent_exercises)
+        resolved_name = llm_resolve_exercise_name(query, recent_exercises, preferred_language)
         if resolved_name:
             return {
                 "name": resolved_name,
@@ -71,12 +76,19 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
     }
 
 
-def llm_resolve_exercise_name(query: str, recent_exercises: list[str]) -> str | None:
+def llm_resolve_exercise_name(query: str, recent_exercises: list[str], preferred_language: str = "") -> str | None:
     """
     Use Claude to interpret voice input and match to recent exercises.
     Returns the matched exercise name or None if no confident match.
     """
     recent_list = ", ".join(recent_exercises)
+
+    # Add language instruction if preferred language is specified
+    language_instruction = ""
+    if preferred_language and preferred_language.lower() != 'en':
+        language_instruction = f"""
+NOTE: The user's preferred language is {preferred_language}, but you must ALWAYS respond with the exact exercise name from the recent exercises list in whatever language it appears in the list. Do not translate the exercise names.
+"""
 
     prompt = f"""You are helping match voice input to exercise names in a weightlifting app.
 
@@ -91,7 +103,7 @@ Voice recognition often mishears exercise names. Common mistakes:
 - "by set curl" → "bicep curl"
 - "try set extension" → "tricep extension"
 - "leg press" stays "leg press"
-
+{language_instruction}
 If the voice input clearly matches one of the recent exercises (accounting for mishearing), respond with ONLY the exact exercise name from the list.
 If there's no confident match, respond with "NO_MATCH".
 

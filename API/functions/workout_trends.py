@@ -79,6 +79,11 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
                 message="Invalid 'movementTypeRecommendation' parameter type"
             )
 
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
+
     # Defensive unwrap for protobuf wrapper types and numeric strings
     _INT_RE = re.compile(r"^-?\d+$")
     _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
@@ -169,11 +174,18 @@ User Context (consider this when making recommendations):
 ---
 """
 
+    # Add language instruction if preferred language is specified
+    language_instruction = ""
+    if preferred_language and preferred_language.lower() != 'en':
+        language_instruction = f"""
+IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {preferred_language}, not English.
+"""
+
     prompt = f"""
 
     You are a strength coach and data analyst
     This is a weightlifting app focused on progressive overload.
-    
+    {language_instruction}
     You will receive a JSON array of recent lifts (last ~2 weeks):
     Example:
     [

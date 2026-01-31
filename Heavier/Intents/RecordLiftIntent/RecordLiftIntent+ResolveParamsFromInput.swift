@@ -29,6 +29,9 @@ extension RecordLiftIntent {
                     payload["recent_exercises"] = recentExercises
                 }
             }
+            
+            let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+            payload["preferredLanguage"] = preferredLanguage
 
             let response = try await functions.httpsCallable("lift_resolve_params").call(payload)
             guard let exerciseDict = response.data as? [String: Any] else {
@@ -43,3 +46,4 @@ extension RecordLiftIntent {
         return nil
     }
 }
+

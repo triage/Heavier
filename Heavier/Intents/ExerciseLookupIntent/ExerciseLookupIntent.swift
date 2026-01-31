@@ -87,7 +87,8 @@ struct ExerciseLookupIntent: AppIntent {
             if let functions = HeavierApp.functions {
                 let response = try await functions.httpsCallable("exercise_resolve_name_v2").call([
                     "query": name,
-                    "recent_exercises": recentExercises
+                    "recent_exercises": recentExercises,
+                    "preferredLanguage": Locale.preferredLanguages.first ?? "en"
                 ])
                 if let data = response.data as? [String: Any],
                    let matched = data["matched"] as? Bool,
