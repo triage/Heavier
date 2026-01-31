@@ -174,9 +174,7 @@ struct LiftEntity {
             return nil
         }
         let liftsToday = exercise.liftsToday() ?? []
-        let previousDayData = exercise.liftsOnPreviousDay()
-        let liftsOnPreviousDay = previousDayData?.1 ?? []
-        let previousDayDate = previousDayData?.0
+        let (previousDayDate, liftsOnPreviousDay) = exercise.liftsOnPreviousDay() ?? (nil, [])
 
         self.id = id
         context = _context
@@ -187,8 +185,8 @@ struct LiftEntity {
         query = nil
         dailyVolume = liftsToday.volume
 
-        if let previousDayData = previousDayData {
-            self.previousDate = LiftsOnDateSummary(date: previousDayData.0, volume: previousDayData.1.volume)
+        if let previousDayDate = previousDayDate {
+            self.previousDate = LiftsOnDateSummary(date: previousDayDate, volume: liftsOnPreviousDay.volume)
         } else {
             self.previousDate = nil
         }

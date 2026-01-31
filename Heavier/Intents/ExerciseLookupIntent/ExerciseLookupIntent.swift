@@ -42,9 +42,7 @@ struct ExerciseLookupIntent: AppIntent {
 
         // Get lifts from today and the previous day
         let liftsToday = exercise.liftsToday() ?? []
-        let previousDayData = exercise.liftsOnPreviousDay()
-        let liftsOnPreviousDay = previousDayData?.1 ?? []
-        let previousDate = previousDayData?.0
+        let (previousDate, liftsOnPreviousDay) = exercise.liftsOnPreviousDay() ?? (nil, [])
 
         // If no lifts at all, return early
         guard !liftsToday.isEmpty || !liftsOnPreviousDay.isEmpty else {
