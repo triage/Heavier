@@ -19,8 +19,6 @@ struct RootCalendarView: View {
     
     private let managedObjectContext: NSManagedObjectContext
     
-    private static let title = "Calendar"
-    
     init(context: NSManagedObjectContext) {
         self.managedObjectContext = context
         _lifts = .init(wrappedValue: LiftsObservable(exercise: nil, context: context))
@@ -44,7 +42,7 @@ struct RootCalendarView: View {
             .frame(maxWidth: .infinity,
                     maxHeight: .infinity,
                     alignment: .topLeading)
-            .navigationTitle(RootCalendarView.title)
+            .navigationTitle("Calendar")
             .navigationDestination(for: $daySelected) { daySelected in
                 LiftsOnDateView(daySelected: daySelected, context: managedObjectContext)
             }

@@ -231,6 +231,8 @@ struct ExerciseView: View {
                     Text("No lifts recorded yet")
                         .offset(x: Theme.Spacing.large, y: Theme.Spacing.medium)
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
+                        .lineLimit(nil)
+                        .multilineTextAlignment(.leading)
                         .frame(
                             minWidth: 0,
                             maxWidth: .infinity,
@@ -238,8 +240,10 @@ struct ExerciseView: View {
                             maxHeight: .infinity,
                             alignment: .topLeading
                         )
+                        .padding(.trailing, Theme.Spacing.edgesDefault)
                 }
             }
+            
         }
         .analyticsScreen(name: "Exercise")
         .introspectScrollView { scrollView in
@@ -395,7 +399,7 @@ struct ExerciseView_Previews: PreviewProvider {
                     exercise: exerciseNoLifts,
                     managedObjectContext: PersistenceController.preview.container.viewContext
                 )
-            }
+            }.previewDisplayName("No Lifts")
             NavigationView {
                 ExerciseView(
                     exercise: exerciseBodyweight,
@@ -405,3 +409,4 @@ struct ExerciseView_Previews: PreviewProvider {
         }.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
 }
+

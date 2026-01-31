@@ -156,9 +156,10 @@ struct PersistenceController {
                         return
                     }
                     exercises.forEach { json in
+                        let localizedName = String(localized: LocalizedStringResource(String.LocalizationValue(json.name), table: "Exercises"))
                         guard let exercise
                                 = Exercise(
-                                    name: json.name.capitalized,
+                                    name: localizedName.capitalized,
                                     relevance: json.relevance,
                                     movementType: json.movementType,
                                     context: context
@@ -255,3 +256,4 @@ struct PersistenceController {
         UserDefaults.migrationFileProtectionNone = true
     }
 }
+
