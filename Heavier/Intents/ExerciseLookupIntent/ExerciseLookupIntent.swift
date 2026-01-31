@@ -40,8 +40,14 @@ struct ExerciseLookupIntent: AppIntent {
             return .result(dialog: IntentDialog("I couldn't find an exercise called \(searchTerm)."))
         }
 
-        // Get the last lift for this exercise
-        guard let lastLift = exercise.lastLift else {
+        // Get lifts from today and the previous day
+        let liftsToday = exercise.liftsToday() ?? []
+        let previousDayData = exercise.liftsOnPreviousDay()
+        let liftsOnPreviousDay = previousDayData?.1 ?? []
+        let previousDate = previousDayData?.0
+
+        // If no lifts at all, return early
+        guard !liftsToday.isEmpty || !liftsOnPreviousDay.isEmpty else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "no_lifts"])
             return .result(dialog: IntentDialog("You haven't recorded any lifts for \(exercise.name ?? searchTerm) yet."))
         }
@@ -54,10 +60,12 @@ struct ExerciseLookupIntent: AppIntent {
             // Continue without recommendation if it fails
         }
 
-        // Build the response message
+        // Build the response message with grouped lifts
         let message = LiftEntity.buildLookupMessage(
             exerciseName: exercise.name ?? searchTerm,
-            lastLift: lastLift,
+            liftsToday: liftsToday,
+            liftsOnPreviousDay: liftsOnPreviousDay,
+            previousDate: previousDate,
             recommended: recommended,
             units: units
         )

@@ -173,7 +173,11 @@ struct LiftEntity {
         guard _context == .lookup, let id = lastLift.id, let name = exercise.name else {
             return nil
         }
-        let liftsToday = exercise.liftsToday()
+        let liftsToday = exercise.liftsToday() ?? []
+        let previousDayData = exercise.liftsOnPreviousDay()
+        let liftsOnPreviousDay = previousDayData?.1 ?? []
+        let previousDayDate = previousDayData?.0
+
         self.id = id
         context = _context
         reps = lastLift.reps
@@ -181,10 +185,10 @@ struct LiftEntity {
         weight = lastLift.weight
         units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
         query = nil
-        dailyVolume = liftsToday?.volume
+        dailyVolume = liftsToday.volume
 
-        if let previousDate = exercise.liftsOnPreviousDay() {
-            self.previousDate = LiftsOnDateSummary(date: previousDate.0, volume: previousDate.1.volume)
+        if let previousDayData = previousDayData {
+            self.previousDate = LiftsOnDateSummary(date: previousDayData.0, volume: previousDayData.1.volume)
         } else {
             self.previousDate = nil
         }
@@ -195,7 +199,9 @@ struct LiftEntity {
         // Build the lookup message
         self.message = AttributedString(LiftEntity.buildLookupMessage(
             exerciseName: name,
-            lastLift: lastLift,
+            liftsToday: liftsToday,
+            liftsOnPreviousDay: liftsOnPreviousDay,
+            previousDate: previousDayDate,
             recommended: recommended,
             units: self.units!
         ))
@@ -203,26 +209,57 @@ struct LiftEntity {
 
     static func buildLookupMessage(
         exerciseName: String,
-        lastLift: Lift,
+        liftsToday: [Lift],
+        liftsOnPreviousDay: [Lift],
+        previousDate: Date?,
         recommended: RecommendedLiftResponse?,
         units: String
     ) -> String {
         var message = ""
 
-        // Last lift info
-        if let timestamp = lastLift.timestamp,
-           let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: lastLift.weight) as NSNumber) {
-            let dateFormatted = DateFormatter.Heaver.monthDayFormatter.string(from: timestamp)
-            message = String(localized: "Your last \(exerciseName) was on \(dateFormatted). You did \(Lift.setsDescription(Int(lastLift.sets))) of \(lastLift.reps) at \(weightFormatted) \(units).")
+        // Format previous day lifts
+        if !liftsOnPreviousDay.isEmpty, let previousDate = previousDate {
+            let dateFormatted = DateFormatter.Heaver.monthDayFormatter.string(from: previousDate)
+            let groupedPrevious = liftsOnPreviousDay.groupedByWeightAndReps
+            let groupSummaries = formatGroupedLifts(groupedPrevious, units: units)
+            message = String(localized: "On \(dateFormatted), you did \(exerciseName): \(groupSummaries).")
+        }
+
+        // Format today's lifts if any
+        if !liftsToday.isEmpty {
+            let groupedToday = liftsToday.groupedByWeightAndReps
+            let groupSummaries = formatGroupedLifts(groupedToday, units: units)
+            if message.isEmpty {
+                message = String(localized: "Today you did \(exerciseName): \(groupSummaries).")
+            } else {
+                message.append(String(localized: " Today you did: \(groupSummaries)."))
+            }
         }
 
         // Today's goal
         if let recommended = recommended {
-            let goalMessage = String(localized: "\nToday's goal is to lift \(recommended.sets) sets of \(recommended.reps) at \(Int(recommended.weight)) \(units).")
+            let goalMessage = String(localized: " Today's goal is \(recommended.sets) sets of \(recommended.reps) at \(Int(recommended.weight)) \(units).")
             message.append(goalMessage)
         }
 
         return message
+    }
+
+    private static func formatGroupedLifts(_ grouped: [String: [Lift]], units: String) -> String {
+        // Sort groups by the most recent lift in each group
+        let sortedGroups = grouped.sorted { group1, group2 in
+            let mostRecent1 = group1.value.compactMap { $0.timestamp }.max() ?? .distantPast
+            let mostRecent2 = group2.value.compactMap { $0.timestamp }.max() ?? .distantPast
+            return mostRecent1 > mostRecent2
+        }
+
+        return sortedGroups.map { _, lifts in
+            guard let firstLift = lifts.first else { return "" }
+            let sets = lifts.count
+            let reps = Int(firstLift.reps)
+            let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: firstLift.weight) as NSNumber) ?? "\(firstLift.weight)"
+            return "\(Lift.setsDescription(sets)) of \(reps) at \(weightFormatted) \(units)"
+        }.joined(separator: ", ")
     }
 }
 
