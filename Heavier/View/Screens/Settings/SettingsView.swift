@@ -52,7 +52,7 @@ struct SettingsView<Manager: NotificationManaging>: View {
                         let _ = await notificationManager.requestPermission()
                         let generator = UINotificationFeedbackGenerator()
                         generator.notificationOccurred(.success)
-                        toastMessage = "Notifications enabled"
+                        toastMessage = String(localized: "Notifications enabled", comment: "Toast message when notifications are enabled")
                         showToast = true
                     }
                 }) {
@@ -151,7 +151,8 @@ struct SettingsView<Manager: NotificationManaging>: View {
                         let generator = UINotificationFeedbackGenerator()
                         generator.notificationOccurred(.success)
                         
-                        toastMessage = "Goal updated to \(Settings.Goal(rawValue: newValue.rawValue)?.description ?? "")"
+                        let goalDescription = Settings.Goal(rawValue: newValue.rawValue)?.description ?? ""
+                        toastMessage = String(localized: "Goal updated to \(goalDescription)", comment: "Toast message when goal is changed")
                         showToast = true
                     }
 
