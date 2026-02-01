@@ -80,6 +80,13 @@ struct RootView: View {
 
     private static let trendsLastShownKey = "workoutTrends:lastShownDate"
 
+    private enum Constants {
+        /// Number of times user must open trends view before showing notification permission prompt
+        static let notificationPromptOpenCountThreshold = 3
+        /// Delay before showing notification permission prompt (allows trends view to render first)
+        static let notificationPromptDelaySeconds: TimeInterval = 0.5
+    }
+
     private static func ymdString(_ date: Date) -> String {
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd"
@@ -192,11 +199,11 @@ struct RootView: View {
                         // Increment open count
                         UserDefaults.workoutTrendsViewOpenCount += 1
 
-                        // Show notification permission prompt on 3rd open if not already shown
-                        if UserDefaults.workoutTrendsViewOpenCount == 3 &&
+                        // Show notification permission prompt after threshold opens if not already shown
+                        if UserDefaults.workoutTrendsViewOpenCount == Constants.notificationPromptOpenCountThreshold &&
                            !UserDefaults.notificationPermissionPromptShown {
                             // Delay slightly so the trends view appears first
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + Constants.notificationPromptDelaySeconds) {
                                 showNotificationPermissionPrompt = true
                             }
                         }

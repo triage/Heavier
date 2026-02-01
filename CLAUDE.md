@@ -140,3 +140,36 @@ Heavier/
 - Move business logic and data access to service classes
 - Write unit tests for services, especially those with complex logic
 - Use dependency injection for testability
+
+### Avoid Magic Numbers
+
+**Do not use literal numbers directly in code.** Extract them into named constants with documentation explaining their purpose.
+
+#### Bad Example (don't do this):
+```swift
+// What does 3 mean? What does 0.5 mean?
+if openCount == 3 {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        showPrompt = true
+    }
+}
+```
+
+#### Good Example (do this instead):
+```swift
+private enum Constants {
+    /// Number of times user must open the view before showing the prompt
+    static let promptOpenCountThreshold = 3
+    /// Delay before showing prompt (allows view to render first)
+    static let promptDelaySeconds: TimeInterval = 0.5
+}
+
+// Now the intent is clear
+if openCount == Constants.promptOpenCountThreshold {
+    DispatchQueue.main.asyncAfter(deadline: .now() + Constants.promptDelaySeconds) {
+        showPrompt = true
+    }
+}
+```
+
+Use a `Constants` enum (caseless) within the type that uses the values. Add doc comments explaining what each constant represents and why that value was chosen.
