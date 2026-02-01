@@ -173,3 +173,11 @@ if openCount == Constants.promptOpenCountThreshold {
 ```
 
 Use a `Constants` enum (caseless) within the type that uses the values. Add doc comments explaining what each constant represents and why that value was chosen.
+
+### Adding New Files
+
+**Always add newly-created `.swift` files to the Xcode project.**
+
+Creating a file on disk is not enough — it must be added to `Heavier.xcodeproj/project.pbxproj` to be compiled. Use the `xcodegen` tool or manually add the file reference to ensure it's included in the build target.
+
+For test files, ensure they are added to the `OverloadTests` target, not the main `Heavier` target.
