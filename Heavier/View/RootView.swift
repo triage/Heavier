@@ -86,27 +86,8 @@ struct RootView: View {
         return fmt.string(from: date)
     }
 
-    /// Checks if the user has worked out today and their last lift was more than 1 hour ago.
-    /// Returns true if both conditions are met, indicating we should show WorkoutSummaryView instead of WorkoutTrendsView.
-    private func shouldShowWorkoutSummaryInsteadOfTrends() -> Bool {
-        let dateComponents = Calendar.current.dateComponents([.year, .month, .day], from: Date())
-        guard let fetchRequest = Lift.CoreData.fetchRequest(day: dateComponents) else {
-            return false
-        }
-        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-
-        guard let liftsToday = try? context.fetch(fetchRequest), !liftsToday.isEmpty else {
-            return false
-        }
-
-        // Get the most recent lift (first in descending order)
-        guard let mostRecentLift = liftsToday.first, let lastTimestamp = mostRecentLift.timestamp else {
-            return false
-        }
-
-        // Check if more than 1 hour has passed since the last lift
-        let oneHourAgo = Date().addingTimeInterval(-60 * 60)
-        return lastTimestamp < oneHourAgo
+    private var todayWorkoutStatusService: TodayWorkoutStatusService {
+        TodayWorkoutStatusService(context: context)
     }
 
     func didAcknowledge(feature: UserFeatureMessaging.Feature) {
@@ -203,7 +184,7 @@ struct RootView: View {
             // Clear the published trends so we don't automatically re-present
             trendsService.state = .dismissed
         }) {
-            if shouldShowWorkoutSummaryInsteadOfTrends() {
+            if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
             } else {
                 WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
