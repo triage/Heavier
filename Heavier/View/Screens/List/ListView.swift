@@ -158,10 +158,6 @@ struct ExerciseCell: View {
                     }
                 }
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: Theme.Font.Size.large))
-                    .opacity(0.25)
-                    .scaleEffect(0.5)
             })
             .padding(.vertical, Theme.Spacing.medium)
         }
