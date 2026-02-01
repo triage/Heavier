@@ -133,7 +133,8 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Suggestion: When you increase weight, you probably decrease reps
         Suggestion: Respect rep ranges based on the user's goal
         Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
-        Suggestion: Retain total # of sets
+        Suggestion: NEVER recommend more than 4 sets. 4 sets is the maximum.
+        Suggestion: If the lifter already completed 4 sets, do NOT increase sets. Instead, increase weight, decrease reps, or decrease sets.
         Suggestion: Identify warmup sets and ignore them
         Input: recent lifts, bucketed by date
         Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change, reason }}
