@@ -43,7 +43,7 @@ struct RootView: View {
     enum ViewType {
         case list
         case calendar
-        
+
         var icon: Image {
             if self == .calendar {
                 return Image(systemName: "calendar")
@@ -51,11 +51,11 @@ struct RootView: View {
                 return Image(systemName: "list.dash")
             }
         }
-        
+
         func toggled() -> ViewType {
             return self == .calendar ? .list : .calendar
         }
-        
+
         mutating func toggle() {
             if self == .calendar {
                 self = .list
@@ -64,7 +64,9 @@ struct RootView: View {
             }
         }
     }
-    
+
+    @Environment(\.managedObjectContext) var context
+
     @State var viewType: ViewType = .list
     @State var settingsVisible: Bool = false
     @State var announcementsToDisplay: [UserFeatureMessaging.Feature] = []
@@ -75,7 +77,7 @@ struct RootView: View {
     @State private var trendsModalDate: Date = Date()
     @State private var showNotificationPermissionPrompt: Bool = false
     @State private var showWorkoutSummary: Bool = false
-    
+
     private static let trendsLastShownKey = "workoutTrends:lastShownDate"
 
     private static func ymdString(_ date: Date) -> String {
@@ -83,7 +85,30 @@ struct RootView: View {
         fmt.dateFormat = "yyyy-MM-dd"
         return fmt.string(from: date)
     }
-    
+
+    /// Checks if the user has worked out today and their last lift was more than 1 hour ago.
+    /// Returns true if both conditions are met, indicating we should show WorkoutSummaryView instead of WorkoutTrendsView.
+    private func shouldShowWorkoutSummaryInsteadOfTrends() -> Bool {
+        let dateComponents = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        guard let fetchRequest = Lift.CoreData.fetchRequest(day: dateComponents) else {
+            return false
+        }
+        fetchRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
+
+        guard let liftsToday = try? context.fetch(fetchRequest), !liftsToday.isEmpty else {
+            return false
+        }
+
+        // Get the most recent lift (first in descending order)
+        guard let mostRecentLift = liftsToday.first, let lastTimestamp = mostRecentLift.timestamp else {
+            return false
+        }
+
+        // Check if more than 1 hour has passed since the last lift
+        let oneHourAgo = Date().addingTimeInterval(-60 * 60)
+        return lastTimestamp < oneHourAgo
+    }
+
     func didAcknowledge(feature: UserFeatureMessaging.Feature) {
         announcementsToDisplay.removeAll { found in
             found == feature
@@ -178,25 +203,29 @@ struct RootView: View {
             // Clear the published trends so we don't automatically re-present
             trendsService.state = .dismissed
         }) {
-            WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
-                .onAppear {
-                    // Increment open count
-                    UserDefaults.workoutTrendsViewOpenCount += 1
+            if shouldShowWorkoutSummaryInsteadOfTrends() {
+                WorkoutSummaryView()
+            } else {
+                WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
+                    .onAppear {
+                        // Increment open count
+                        UserDefaults.workoutTrendsViewOpenCount += 1
 
-                    // Show notification permission prompt on 3rd open if not already shown
-                    if UserDefaults.workoutTrendsViewOpenCount == 3 &&
-                       !UserDefaults.notificationPermissionPromptShown {
-                        // Delay slightly so the trends view appears first
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            showNotificationPermissionPrompt = true
+                        // Show notification permission prompt on 3rd open if not already shown
+                        if UserDefaults.workoutTrendsViewOpenCount == 3 &&
+                           !UserDefaults.notificationPermissionPromptShown {
+                            // Delay slightly so the trends view appears first
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                showNotificationPermissionPrompt = true
+                            }
                         }
                     }
-                }
-                .sheet(isPresented: $showNotificationPermissionPrompt) {
-                    NotificationPermissionView {
-                        showNotificationPermissionPrompt = false
+                    .sheet(isPresented: $showNotificationPermissionPrompt) {
+                        NotificationPermissionView {
+                            showNotificationPermissionPrompt = false
+                        }
                     }
-                }
+            }
         }
         .sheet(isPresented: $showWorkoutSummary) {
             WorkoutSummaryView()
