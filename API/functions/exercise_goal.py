@@ -96,23 +96,32 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         if goal == "hypertrophy":
             goal_guidance = """
         USER'S GOAL: Hypertrophy (Muscle Growth)
-        - Prioritize moderate weight with moderate to high reps (8-12 reps per set)
+        - Rep range: 6-12 reps per set
+        - Set range: 3-5 sets per exercise (do not exceed 5 sets)
+        - Prioritize moderate weight with moderate to high reps
         - Focus on progressive overload while maintaining this rep range
-        - When increasing weight, ensure reps stay in the 8-12 range
+        - When increasing weight, ensure reps stay in the 6-12 range
+        - If already at 5 sets, increase weight or decrease reps/sets instead
         """
         elif goal == "strength":
             goal_guidance = """
         USER'S GOAL: Strength (Maximum Weight)
-        - Prioritize heavy weight with lower reps (3-5 reps per set)
+        - Rep range: 1-6 reps per set
+        - Set range: 3-6 sets per exercise (do not exceed 6 sets)
+        - Prioritize heavy weight with lower reps
         - Focus on progressive overload by increasing weight
         - Lower rep ranges are preferred for strength development
+        - If already at 6 sets, increase weight or decrease reps/sets instead
         """
         elif goal == "endurance":
             goal_guidance = """
         USER'S GOAL: Endurance (High Reps)
-        - Prioritize higher reps with lighter to moderate weight (12-15+ reps per set)
+        - Rep range: 12+ reps per set
+        - Set range: 2-4 sets per exercise (do not exceed 4 sets)
+        - Prioritize higher reps with lighter to moderate weight
         - Focus on maintaining or increasing reps while keeping weight moderate
         - Volume (total reps) is more important than heavy weight
+        - If already at 4 sets, increase weight or decrease reps/sets instead
         """
 
         # Add language instruction if preferred language is specified
@@ -133,7 +142,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Suggestion: When you increase weight, you probably decrease reps
         Suggestion: Respect rep ranges based on the user's goal
         Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
-        Suggestion: Retain total # of sets
+        Suggestion: Respect the set ranges specified in the user's goal above
         Suggestion: Identify warmup sets and ignore them
         Input: recent lifts, bucketed by date
         Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change, reason }}
