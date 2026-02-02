@@ -194,7 +194,13 @@ struct RootView: View {
             if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
             } else {
-                WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
+                WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!, onSettingsChanged: {
+                        // Clear cache and refetch trends
+                        trendsService.clearCache()
+                        Task {
+                            try? await trendsService.fetchTrends()
+                        }
+                    })
                     .onAppear {
                         // Increment open count
                         UserDefaults.workoutTrendsViewOpenCount += 1

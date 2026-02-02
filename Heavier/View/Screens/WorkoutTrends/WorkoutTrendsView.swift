@@ -5,9 +5,17 @@ public struct WorkoutTrendsView: View {
     public let date: Date
     public let trendsText: String
 
-    public init(date: Date, trendsText: String) {
+    /// Callback invoked when settings change and cache should be invalidated
+    public var onSettingsChanged: (() -> Void)?
+
+    @State private var showSettings = false
+    @State private var initialGoal: Settings.Goal?
+    @State private var initialUserNotes: String?
+
+    public init(date: Date, trendsText: String, onSettingsChanged: (() -> Void)? = nil) {
         self.date = date
         self.trendsText = trendsText
+        self.onSettingsChanged = onSettingsChanged
     }
 
     public var body: some View {
@@ -18,7 +26,7 @@ public struct WorkoutTrendsView: View {
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal)
                 .padding(.top)
-            
+
             ScrollView {
                 Markdown(trendsText)
                     .padding(.horizontal)
@@ -35,9 +43,39 @@ public struct WorkoutTrendsView: View {
                         ForegroundColor(Color(.textInverse))
                     }
             }
+
+            // Improve Analysis button
+            Button(action: {
+                initialGoal = Settings.shared.goal
+                initialUserNotes = Settings.shared.userNotes
+                showSettings = true
+            }) {
+                HStack {
+                    Image(systemName: "slider.horizontal.3")
+                    Text("Improve Analysis", comment: "Button to open settings to improve analysis")
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Theme.Spacing.medium)
+                .background(Color(.systemGray6))
+                .foregroundColor(.primary)
+                .cornerRadius(Theme.Spacing.medium)
+            }
+            .padding(.horizontal)
+            .padding(.bottom)
         }
         .background(Color(.systemBackground))
         .accessibilityElement(children: .contain)
+        .sheet(isPresented: $showSettings, onDismiss: {
+            // Check if goal or userNotes changed
+            let goalChanged = initialGoal != Settings.shared.goal
+            let notesChanged = initialUserNotes != Settings.shared.userNotes
+
+            if goalChanged || notesChanged {
+                onSettingsChanged?()
+            }
+        }) {
+            SettingsView()
+        }
     }
 }
 

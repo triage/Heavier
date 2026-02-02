@@ -67,6 +67,23 @@ public class WorkoutTrendsService: ObservableObject {
         UserDefaults.standard.set(payload, forKey: key)
     }
 
+    /// Clear cached trends for today (useful when user changes settings that affect analysis)
+    public func clearCache() {
+        let key = cacheKey()
+        UserDefaults.standard.removeObject(forKey: key)
+        trends = nil
+        state = .idle
+    }
+
+    /// Clear cached trends for a specific date
+    public static func clearCache(for date: Date) {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let key = "workoutTrends_v3:\(formatter.string(from: date))"
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
 #if canImport(FirebaseFunctions)
     // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
     public func fetchTrends() async throws -> Void {
