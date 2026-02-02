@@ -89,6 +89,26 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
     logger.info(f"transformed_training_split: {transformed_training_split}")
     training_split_for_prompt = json.dumps(transformed_training_split, ensure_ascii=False, indent=2)
 
+    # Optional `userNotes` parameter for additional context
+    user_notes = req.data.get("userNotes", "")
+    # Sanitize and limit user notes to prevent prompt injection
+    if user_notes:
+        # Enforce 200 character limit
+        user_notes = str(user_notes)[:200]
+        # Remove any XML-like tags or special characters that could be used for prompt injection
+        user_notes = user_notes.replace("<", "").replace(">", "").replace("{", "").replace("}", "")
+        user_notes = user_notes.strip()
+
+    # Add user notes section if provided
+    user_notes_section = ""
+    if user_notes:
+        user_notes_section = f"""
+User Context (consider this when making recommendations):
+---
+{user_notes}
+---
+"""
+
     prompt = f"""
 
     You are a strength coach and workout planner.
@@ -124,7 +144,7 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
     Example output: ["legs", "core"]
 
     Do not include any explanation or additional text. Return only the JSON array.
-
+{user_notes_section}
 Historical Training Split:
 {training_split_for_prompt}
 """
