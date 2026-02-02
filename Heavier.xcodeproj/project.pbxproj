@@ -109,6 +109,9 @@
 		07BE0170254D16B7007E2BB7 /* MostRecentLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07BE016F254D16B7007E2BB7 /* MostRecentLift.swift */; };
 		07BE0175254D16F2007E2BB7 /* Lift+WeightsFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07BE0174254D16F2007E2BB7 /* Lift+WeightsFormatter.swift */; };
 		07BE017D254D170C007E2BB7 /* Lift+ShortDescription.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07BE017C254D170C007E2BB7 /* Lift+ShortDescription.swift */; };
+		07CACCA92F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */; };
+		07CACCAA2F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */; };
+		07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */; };
 		07CC43352CFEA8A20011691F /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 07CC43342CFEA8A20011691F /* Algorithms */; };
 		07CD00AD251C5027002FF127 /* Overload.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */; };
 		07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */; };
@@ -368,6 +371,8 @@
 		07BE016F254D16B7007E2BB7 /* MostRecentLift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MostRecentLift.swift; sourceTree = "<group>"; };
 		07BE0174254D16F2007E2BB7 /* Lift+WeightsFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+WeightsFormatter.swift"; sourceTree = "<group>"; };
 		07BE017C254D170C007E2BB7 /* Lift+ShortDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+ShortDescription.swift"; sourceTree = "<group>"; };
+		07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusService.swift; sourceTree = "<group>"; };
+		07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusServiceTests.swift; sourceTree = "<group>"; };
 		07CD00AC251C5027002FF127 /* Overload.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Overload.xcdatamodel; sourceTree = "<group>"; };
 		07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListViewObservable.swift; sourceTree = "<group>"; };
 		07D435142547CD5900F16668 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
@@ -572,6 +577,7 @@
 			children = (
 				071E391B251AF3F900A35799 /* Info.plist */,
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
+				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 			);
 			path = OverloadTests;
 			sourceTree = "<group>";
@@ -836,6 +842,7 @@
 			isa = PBXGroup;
 			children = (
 				0784FF632F2C5CC80037EECF /* NotificationManager.swift */,
+				07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */,
 				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
 			);
 			path = Services;
@@ -1263,6 +1270,7 @@
 				79968A8825AD368900E318BE /* UIScrollViewDelegateObservable.swift in Sources */,
 				070221892571D2DF00456C4C /* Lift+Range.swift in Sources */,
 				07E822C62D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */,
+				07CACCA92F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */,
 				073662762D0FB787006FF9A7 /* Analytics.swift in Sources */,
 				07F4828B26923FD500BEECAD /* Lift+Identifiable.swift in Sources */,
 				0753DCAF2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */,
@@ -1351,6 +1359,7 @@
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
+				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1363,6 +1372,7 @@
 				078B4C782EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
 				074C529C2CFF41A90078D4FE /* DateFormatter+Heavier.swift in Sources */,
 				07A000F32D09375900437E6A /* SiriGuideView.swift in Sources */,
+				07CACCAA2F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */,
 				79B688B7259A89FA00845127 /* DifferenceView.swift in Sources */,
 				79B688B8259A89FA00845127 /* LiftPicker.swift in Sources */,
 				79B688B9259A89FB00845127 /* LiftView.swift in Sources */,
