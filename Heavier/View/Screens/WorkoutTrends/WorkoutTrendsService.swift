@@ -124,10 +124,15 @@ public class WorkoutTrendsService: ObservableObject {
                     Task {
                         do {
                             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-                            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call([
+                            let userNotes = Settings.shared.userNotes
+                            var movementTypeParams: [String: Any] = [
                                 "trainingSplit": trainingSplitData,
                                 "preferredLanguage": preferredLanguage
-                            ])
+                            ]
+                            if !userNotes.isEmpty {
+                                movementTypeParams["userNotes"] = userNotes
+                            }
+                            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
                             guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String] else {
                                 continuation.resume(returning: nil)
                                 return
@@ -136,7 +141,6 @@ public class WorkoutTrendsService: ObservableObject {
                                 continuation.resume(returning: nil)
                                 return
                             }
-                            let userNotes = Settings.shared.userNotes
                             var params: [String: Any] = [
                                 "lifts": liftData,
                                 "movementTypeRecommendation": movementTypeRecommendation
