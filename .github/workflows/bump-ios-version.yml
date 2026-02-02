@@ -2,17 +2,14 @@ name: Bump iOS Version
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - 'Heavier/**'
+    tags:
+      - 'release-*'
 
 jobs:
   bump-version:
     runs-on: ubuntu-latest
 
-    # Skip if the commit message indicates this is already a version bump
-    if: "!contains(github.event.head_commit.message, '[skip ci]') && !contains(github.event.head_commit.message, 'Bump iOS version')"
+    # This job runs when a release-* tag is pushed
 
     steps:
       - name: Checkout repository
@@ -20,6 +17,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+          ref: main
 
       - name: Get current version
         id: get_version
