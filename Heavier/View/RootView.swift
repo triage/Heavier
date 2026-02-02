@@ -43,7 +43,7 @@ struct RootView: View {
     enum ViewType {
         case list
         case calendar
-        
+
         var icon: Image {
             if self == .calendar {
                 return Image(systemName: "calendar")
@@ -51,11 +51,11 @@ struct RootView: View {
                 return Image(systemName: "list.dash")
             }
         }
-        
+
         func toggled() -> ViewType {
             return self == .calendar ? .list : .calendar
         }
-        
+
         mutating func toggle() {
             if self == .calendar {
                 self = .list
@@ -64,7 +64,9 @@ struct RootView: View {
             }
         }
     }
-    
+
+    @Environment(\.managedObjectContext) var context
+
     @State var viewType: ViewType = .list
     @State var settingsVisible: Bool = false
     @State var announcementsToDisplay: [UserFeatureMessaging.Feature] = []
@@ -75,15 +77,26 @@ struct RootView: View {
     @State private var trendsModalDate: Date = Date()
     @State private var showNotificationPermissionPrompt: Bool = false
     @State private var showWorkoutSummary: Bool = false
-    
+
     private static let trendsLastShownKey = "workoutTrends:lastShownDate"
+
+    private enum Constants {
+        /// Number of times user must open trends view before showing notification permission prompt
+        static let notificationPromptOpenCountThreshold = 3
+        /// Delay before showing notification permission prompt (allows trends view to render first)
+        static let notificationPromptDelaySeconds: TimeInterval = 0.5
+    }
 
     private static func ymdString(_ date: Date) -> String {
         let fmt = DateFormatter()
         fmt.dateFormat = "yyyy-MM-dd"
         return fmt.string(from: date)
     }
-    
+
+    private var todayWorkoutStatusService: TodayWorkoutStatusService {
+        TodayWorkoutStatusService(context: context)
+    }
+
     func didAcknowledge(feature: UserFeatureMessaging.Feature) {
         announcementsToDisplay.removeAll { found in
             found == feature
@@ -178,25 +191,29 @@ struct RootView: View {
             // Clear the published trends so we don't automatically re-present
             trendsService.state = .dismissed
         }) {
-            WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
-                .onAppear {
-                    // Increment open count
-                    UserDefaults.workoutTrendsViewOpenCount += 1
+            if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
+                WorkoutSummaryView()
+            } else {
+                WorkoutTrendsView(date: trendsModalDate, trendsText: trendsService.trends!)
+                    .onAppear {
+                        // Increment open count
+                        UserDefaults.workoutTrendsViewOpenCount += 1
 
-                    // Show notification permission prompt on 3rd open if not already shown
-                    if UserDefaults.workoutTrendsViewOpenCount == 3 &&
-                       !UserDefaults.notificationPermissionPromptShown {
-                        // Delay slightly so the trends view appears first
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            showNotificationPermissionPrompt = true
+                        // Show notification permission prompt after threshold opens if not already shown
+                        if UserDefaults.workoutTrendsViewOpenCount == Constants.notificationPromptOpenCountThreshold &&
+                           !UserDefaults.notificationPermissionPromptShown {
+                            // Delay slightly so the trends view appears first
+                            DispatchQueue.main.asyncAfter(deadline: .now() + Constants.notificationPromptDelaySeconds) {
+                                showNotificationPermissionPrompt = true
+                            }
                         }
                     }
-                }
-                .sheet(isPresented: $showNotificationPermissionPrompt) {
-                    NotificationPermissionView {
-                        showNotificationPermissionPrompt = false
+                    .sheet(isPresented: $showNotificationPermissionPrompt) {
+                        NotificationPermissionView {
+                            showNotificationPermissionPrompt = false
+                        }
                     }
-                }
+            }
         }
         .sheet(isPresented: $showWorkoutSummary) {
             WorkoutSummaryView()
