@@ -13,7 +13,6 @@ import FirebaseAnalytics
 struct ListView: View {
 
     @State var exerciseSelected: Exercise?
-    @State var isPresenting = false
     
     @StateObject var observer = ListViewObservable()
     
@@ -52,7 +51,6 @@ struct ListView: View {
                 movementType: nil,
                 context: PersistenceController.scrapContext
             )
-            isPresenting = true
         } label: {
             HStack {
                 Text(name)
@@ -89,7 +87,6 @@ struct ListView: View {
                     if let exercise = row as? Exercise {
                         ExerciseCell(
                             exerciseSelected: $exerciseSelected,
-                            isPresenting: $isPresenting,
                             exercise: exercise
                         ).id(exercise.listViewIdentifier)
                     } else if let name = row as? String {
@@ -110,10 +107,19 @@ struct ListView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: nil
         ).analyticsScreen(name: "List")
-        .sheet(isPresented: $isPresenting) {
-            if let exercise = exerciseSelected {
-                LiftView(exercise: exercise, lift: nil, presented: $isPresenting)
-            }
+        .sheet(item: $exerciseSelected) { exercise in
+            LiftView(
+                exercise: exercise,
+                lift: nil,
+                presented: Binding(
+                    get: { self.exerciseSelected != nil },
+                    set: { newValue in
+                        if !newValue {
+                            self.exerciseSelected = nil
+                        }
+                    }
+                )
+            )
         }
     }
 }
@@ -129,8 +135,7 @@ private extension Exercise {
 
 struct ExerciseCell: View {
     @Binding var exerciseSelected: Exercise?
-    @Binding var isPresenting: Bool
-    
+
     var exercise: Exercise
     var settings = Settings.shared
     
