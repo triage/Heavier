@@ -52,6 +52,7 @@ struct ListView: View {
                 movementType: nil,
                 context: PersistenceController.scrapContext
             )
+            isPresenting = true
         } label: {
             HStack {
                 Text(name)
@@ -109,6 +110,11 @@ struct ListView: View {
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: nil
         ).analyticsScreen(name: "List")
+        .sheet(isPresented: $isPresenting) {
+            if let exercise = exerciseSelected {
+                LiftView(exercise: exercise, lift: nil, presented: $isPresenting)
+            }
+        }
     }
 }
 
