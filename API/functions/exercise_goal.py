@@ -138,9 +138,17 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Recommend my daily goal based on previous lifts
         {goal_guidance}
         {language_instruction}
+        EXERCISE-SPECIFIC REP RANGE GUIDANCE:
+        Some exercises benefit from higher rep ranges that exceed the typical bounds above. Consider recommending higher reps for:
+        - Isolation exercises with lighter loads (e.g., lateral raises, flyes, curls)
+        - Constant tension movements, especially cable exercises (e.g., cable crossovers, tricep pushdowns)
+        - Exercises targeting smaller muscle groups (e.g., rear delts, forearms)
+        - Muscles with higher slow-twitch fiber composition that respond better to higher reps (e.g., calves, postural muscles like lower back and abs)
+        For these exercise types, it is acceptable to recommend reps well above the goal's typical range (e.g., 15-25+ reps for hypertrophy on calf raises or lateral raises).
+
         Suggestion: Either increase weight or reps
         Suggestion: When you increase weight, you probably decrease reps
-        Suggestion: Respect rep ranges based on the user's goal
+        Suggestion: Respect rep ranges based on the user's goal, but adjust for exercise type as noted above
         Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
         Suggestion: Respect the set ranges specified in the user's goal above
         Suggestion: Identify warmup sets and ignore them
