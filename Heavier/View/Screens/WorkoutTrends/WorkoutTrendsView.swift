@@ -51,7 +51,7 @@ public struct WorkoutTrendsView: View {
                 showSettings = true
             }) {
                 HStack {
-                    Image(systemName: "slider.horizontal.3")
+                    Image(systemName: "wand.and.sparkles")
                     Text("Improve Analysis", comment: "Button to open settings to improve analysis")
                 }
                 .frame(maxWidth: .infinity)
