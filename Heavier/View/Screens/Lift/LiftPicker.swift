@@ -62,7 +62,6 @@ struct LiftPicker: View {
     
     private func isInitialValueValid(value: Float) -> Bool {
         let ret = value >= range.lowerBound && value <= range.upperBound && (value - range.lowerBound).truncatingRemainder(dividingBy: interval) == 0
-        print("ret:\(ret) value: \(value)")
         return ret
     }
     
