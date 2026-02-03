@@ -13,7 +13,11 @@ public struct WorkoutSummaryView: View {
     @StateObject private var summaryService: WorkoutSummaryService
     @Environment(\.dismiss) private var dismiss
 
+    private let targetDate: Date
+
     public init(date: Date? = nil) {
+        let resolvedDate = date ?? Date()
+        self.targetDate = resolvedDate
         _summaryService = StateObject(wrappedValue: WorkoutSummaryService(date: date))
     }
 
@@ -34,7 +38,13 @@ public struct WorkoutSummaryView: View {
             loadingView
         case .ready:
             if let summary = summaryService.summary {
-                WorkoutSummaryViewContent(date: Date(), summary: summary)
+                WorkoutSummaryViewContent(date: targetDate, summary: summary, onSettingsChanged: {
+                    // Clear cache and refetch summary
+                    WorkoutSummaryService.clearCache(for: targetDate)
+                    Task {
+                        await summaryService.fetchSummary()
+                    }
+                })
             } else {
                 errorView("No summary available")
             }
@@ -92,12 +102,19 @@ public struct WorkoutSummaryView: View {
 public struct WorkoutSummaryViewContent: View {
     public let date: Date
     public let summary: String
-    
-    @State private var confettiCounter: Int = 0
 
-    public init(date: Date, summary: String) {
+    /// Callback invoked when settings change and cache should be invalidated
+    public var onSettingsChanged: (() -> Void)?
+
+    @State private var confettiCounter: Int = 0
+    @State private var showSettings = false
+    @State private var initialGoal: Settings.Goal?
+    @State private var initialUserNotes: String?
+
+    public init(date: Date, summary: String, onSettingsChanged: (() -> Void)? = nil) {
         self.date = date
         self.summary = summary
+        self.onSettingsChanged = onSettingsChanged
     }
     
     enum Confetti {
@@ -141,6 +158,25 @@ public struct WorkoutSummaryViewContent: View {
                         ForegroundColor(Color(.textInverse))
                     }
             }
+
+            // Improve Analysis button
+            Button(action: {
+                initialGoal = Settings.shared.goal
+                initialUserNotes = Settings.shared.userNotes
+                showSettings = true
+            }) {
+                HStack {
+                    Image(systemName: "wand.and.sparkles")
+                    Text("Improve Analysis", comment: "Button to open settings to improve analysis")
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Theme.Spacing.medium)
+                .background(Color(.systemGray6))
+                .foregroundColor(.primary)
+                .cornerRadius(Theme.Spacing.medium)
+            }
+            .padding(.horizontal)
+            .padding(.bottom)
         }
         .background(Color(.systemBackground))
         .accessibilityElement(children: .contain)
@@ -154,6 +190,17 @@ public struct WorkoutSummaryViewContent: View {
         )
         .onAppear {
             startConfetti()
+        }
+        .sheet(isPresented: $showSettings, onDismiss: {
+            // Check if goal or userNotes changed
+            let goalChanged = initialGoal != Settings.shared.goal
+            let notesChanged = initialUserNotes != Settings.shared.userNotes
+
+            if goalChanged || notesChanged {
+                onSettingsChanged?()
+            }
+        }) {
+            SettingsView()
         }
     }
 }
