@@ -78,7 +78,7 @@ struct LiftView: View {
     @Binding var presented: Bool
     
     @Environment(\.managedObjectContext) var context
-    @State private var dateObserved: Date
+    @Bindable var dateObserved = ObservableValue(value: Date())
     
     enum Mode {
         case creating
@@ -95,9 +95,9 @@ struct LiftView: View {
         _sets = .init(initialValue: Float(lift?.sets ?? 3))
         _reps = .init(initialValue: Float(lift?.reps ?? 10))
         _weight = .init(initialValue: Float(lift?.weightLocalized.weight ?? Settings.shared.units.defaultWeight))
-
-        let initialDate = (mode == .editing) ? (lift?.timestamp ?? Date()) : Date()
-        _dateObserved = State(initialValue: initialDate)
+        if mode == .editing, let timestamp = lift?.timestamp {
+            dateObserved.value = timestamp
+        }
     }
     
     var volume: Float {
@@ -114,7 +114,7 @@ struct LiftView: View {
             lift.sets = Int16(sets)
             lift.weight = Float(Lift.normalize(weight: weight))
             lift.notes = notes
-            lift.timestamp = dateObserved
+            lift.timestamp = dateObserved.value
             lift.exercise?.timestamp = Date()
         }
         
@@ -181,7 +181,7 @@ struct LiftView: View {
                     Button(action: {
                         sheetType = .calendar
                     }, label: {
-                        DateButton(date: $dateObserved)
+                        DateButton(date: $dateObserved.value)
                     })
                     
                     Button(action: {
@@ -249,7 +249,7 @@ struct LiftView: View {
                 case .calendar:
                     NavigationView {
                         VStack {
-                            DatePicker("", selection: $dateObserved, displayedComponents: [.date])
+                            DatePicker("", selection: $dateObserved.value, displayedComponents: [.date])
                                 .labelsHidden()
                                 .datePickerStyle(GraphicalDatePickerStyle())
                                 .padding(Theme.Spacing.medium)
@@ -263,7 +263,7 @@ struct LiftView: View {
                 }
             }
         }
-        .onChange(of: dateObserved) { _, _ in
+        .onChange(of: dateObserved.value) { _, _ in
             if sheetType == .calendar {
                 sheetType = nil
             }
