@@ -43,13 +43,8 @@ enum LiftsObservableSubject {
                 await backfillMovementTypes()
             }
             if let sections = fetchedResultsController.sections {
-                Task {
-                    let liftsSections = sections.map {
-                        LiftsSection(section: $0)
-                    }
-                    await MainActor.run {
-                        self.sections = liftsSections
-                    }
+                self.sections = sections.map {
+                    LiftsSection(section: $0)
                 }
             }
         } catch { /* noop */}
@@ -110,13 +105,8 @@ extension LiftsObservable: NSFetchedResultsControllerDelegate {
             return
         }
         self.lifts = lifts
-        Task {
-            let liftsSections = sections.map {
-                LiftsSection(section: $0)
-            }
-            await MainActor.run {
-                self.sections = liftsSections
-            }
+        self.sections = sections.map {
+            LiftsSection(section: $0)
         }
     }
     
