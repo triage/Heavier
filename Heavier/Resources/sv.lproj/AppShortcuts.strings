@@ -1,0 +1,16 @@
+/* App Shortcuts Localization - Swedish */
+
+/* RecordLiftIntent phrases */
+"Record a lift in ${applicationName}" = "Registrera lyft i ${applicationName}";
+"${applicationName} lift" = "${applicationName} lyft";
+
+/* ExerciseLookupIntent phrases */
+"Lookup in ${applicationName}" = "Sök i ${applicationName}";
+"Look up in ${applicationName}" = "Sök i ${applicationName}";
+"Check ${applicationName}" = "Kolla ${applicationName}";
+"${applicationName} lookup" = "${applicationName} sökning";
+"What should I lift in ${applicationName}" = "Vad ska jag lyfta i ${applicationName}";
+
+/* Short titles */
+"Record a lift" = "Registrera lyft";
+"Lookup exercise" = "Sök övning";

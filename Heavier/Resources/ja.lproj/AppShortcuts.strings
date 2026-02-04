@@ -1,0 +1,16 @@
+/* App Shortcuts Localization - Japanese */
+
+/* RecordLiftIntent phrases */
+"Record a lift in ${applicationName}" = "${applicationName}でリフトを記録";
+"${applicationName} lift" = "${applicationName}リフト";
+
+/* ExerciseLookupIntent phrases */
+"Lookup in ${applicationName}" = "${applicationName}で検索";
+"Look up in ${applicationName}" = "${applicationName}で調べる";
+"Check ${applicationName}" = "${applicationName}を確認";
+"${applicationName} lookup" = "${applicationName}検索";
+"What should I lift in ${applicationName}" = "${applicationName}で何を持ち上げるべき";
+
+/* Short titles */
+"Record a lift" = "リフトを記録";
+"Lookup exercise" = "エクササイズを検索";

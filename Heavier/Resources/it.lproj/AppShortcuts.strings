@@ -1,0 +1,16 @@
+/* App Shortcuts Localization - Italian */
+
+/* RecordLiftIntent phrases */
+"Record a lift in ${applicationName}" = "Registra sollevamento in ${applicationName}";
+"${applicationName} lift" = "Sollevamento ${applicationName}";
+
+/* ExerciseLookupIntent phrases */
+"Lookup in ${applicationName}" = "Cerca in ${applicationName}";
+"Look up in ${applicationName}" = "Cerca in ${applicationName}";
+"Check ${applicationName}" = "Controlla ${applicationName}";
+"${applicationName} lookup" = "Ricerca ${applicationName}";
+"What should I lift in ${applicationName}" = "Cosa dovrei sollevare in ${applicationName}";
+
+/* Short titles */
+"Record a lift" = "Registra sollevamento";
+"Lookup exercise" = "Cerca esercizio";

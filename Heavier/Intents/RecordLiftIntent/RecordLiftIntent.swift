@@ -190,23 +190,23 @@ struct LiftShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: RecordLiftIntent(),
             phrases: [
-                "Record a lift in \(.applicationName)",
-                "\(.applicationName) lift",
+                AppShortcutPhrase<RecordLiftIntent>("Record a lift in \(.applicationName)"),
+                AppShortcutPhrase<RecordLiftIntent>("\(.applicationName) lift"),
             ],
-            shortTitle: "Record a lift",
+            shortTitle: LocalizedStringResource("Record a lift"),
             systemImageName: "scalemass.fill"
         )
-        
+
         AppShortcut(
             intent: ExerciseLookupIntent(),
             phrases: [
-                "Lookup in \(.applicationName)",
-                "Look up in \(.applicationName)",
-                "Check \(.applicationName)",
-                "\(.applicationName) lookup",
-                "What should I lift in \(.applicationName)",
+                AppShortcutPhrase<ExerciseLookupIntent>("Lookup in \(.applicationName)"),
+                AppShortcutPhrase<ExerciseLookupIntent>("Look up in \(.applicationName)"),
+                AppShortcutPhrase<ExerciseLookupIntent>("Check \(.applicationName)"),
+                AppShortcutPhrase<ExerciseLookupIntent>("\(.applicationName) lookup"),
+                AppShortcutPhrase<ExerciseLookupIntent>("What should I lift in \(.applicationName)"),
             ],
-            shortTitle: "Lookup exercise",
+            shortTitle: LocalizedStringResource("Lookup exercise"),
             systemImageName: "magnifyingglass"
         )
     }

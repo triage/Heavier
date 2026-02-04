@@ -1,0 +1,16 @@
+/* App Shortcuts Localization - Portuguese */
+
+/* RecordLiftIntent phrases */
+"Record a lift in ${applicationName}" = "Registrar levantamento no ${applicationName}";
+"${applicationName} lift" = "Levantamento ${applicationName}";
+
+/* ExerciseLookupIntent phrases */
+"Lookup in ${applicationName}" = "Pesquisar no ${applicationName}";
+"Look up in ${applicationName}" = "Pesquisar no ${applicationName}";
+"Check ${applicationName}" = "Verificar ${applicationName}";
+"${applicationName} lookup" = "Pesquisa ${applicationName}";
+"What should I lift in ${applicationName}" = "O que devo levantar no ${applicationName}";
+
+/* Short titles */
+"Record a lift" = "Registrar levantamento";
+"Lookup exercise" = "Pesquisar exercício";
