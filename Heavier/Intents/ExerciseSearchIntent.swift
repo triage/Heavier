@@ -34,7 +34,7 @@ struct ExerciseSearchIntent: ShowInAppSearchResultsIntent {
             // Multiple matches. Disambiguate.
             let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
                 StringSearchCriteria(term: $0.name!)
-            }, dialog: IntentDialog("We found a few results for \(name). Which one do you want?"))
+            }, dialog: IntentDialog(stringLiteral: String(localized: "We found a few results for \(name). Which one do you want?")))
             if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.term), caseSensitive: true, context: context) {
                 return found
             }
