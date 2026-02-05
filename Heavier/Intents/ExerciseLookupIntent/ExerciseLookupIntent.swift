@@ -12,9 +12,9 @@ import CoreData
 struct ExerciseLookupIntent: AppIntent {
 
     static var title: LocalizedStringResource = "Lookup an exercise"
-    static var description: IntentDescription = IntentDescription(LocalizedStringResource("Look up your last lift and today's goal for an exercise", table: "IntentDialogs"))
+    static var description: IntentDescription = IntentDescription(LocalizedStringResource("Look up your last lift and today's goal for an exercise", table: "IntentDialogs", bundle: .forClass(HeavierApp.self)))
 
-    @Parameter(title: "Exercise", requestValueDialog: IntentDialog(LocalizedStringResource("What exercise do you want to look up?", table: "IntentDialogs")))
+    @Parameter(title: "Exercise", requestValueDialog: IntentDialog(LocalizedStringResource("What exercise do you want to look up?", table: "IntentDialogs", bundle: .forClass(HeavierApp.self))))
     var exerciseName: String
 
     static var parameterSummary: some ParameterSummary {
