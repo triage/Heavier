@@ -187,27 +187,28 @@ struct RecordLiftIntent: AppIntent {
 
 struct LiftShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: RecordLiftIntent(),
-            phrases: [
-                AppShortcutPhrase<RecordLiftIntent>("Record a lift in \(.applicationName)"),
-                AppShortcutPhrase<RecordLiftIntent>("\(.applicationName) lift"),
-            ],
-            shortTitle: LocalizedStringResource("Record a lift"),
-            systemImageName: "scalemass.fill"
-        )
-
-        AppShortcut(
-            intent: ExerciseLookupIntent(),
-            phrases: [
-                AppShortcutPhrase<ExerciseLookupIntent>("Lookup in \(.applicationName)"),
-                AppShortcutPhrase<ExerciseLookupIntent>("Look up in \(.applicationName)"),
-                AppShortcutPhrase<ExerciseLookupIntent>("Check \(.applicationName)"),
-                AppShortcutPhrase<ExerciseLookupIntent>("\(.applicationName) lookup"),
-                AppShortcutPhrase<ExerciseLookupIntent>("What should I lift in \(.applicationName)"),
-            ],
-            shortTitle: LocalizedStringResource("Lookup exercise"),
-            systemImageName: "magnifyingglass"
-        )
+        return [
+            AppShortcut(
+                intent: RecordLiftIntent(),
+                phrases: [
+                    AppShortcutPhrase<RecordLiftIntent>("Record a lift in \(.applicationName)"),
+                    AppShortcutPhrase<RecordLiftIntent>("\(.applicationName) lift"),
+                ],
+                shortTitle: LocalizedStringResource("Record a lift"),
+                systemImageName: "scalemass.fill"
+            ),
+            AppShortcut(
+                intent: ExerciseLookupIntent(),
+                phrases: [
+                    AppShortcutPhrase<ExerciseLookupIntent>("Lookup in \(.applicationName)"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("Look up in \(.applicationName)"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("Check \(.applicationName)"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("\(.applicationName) lookup"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("What should I lift in \(.applicationName)"),
+                ],
+                shortTitle: LocalizedStringResource("Lookup exercise"),
+                systemImageName: "magnifyingglass"
+            )
+        ]
     }
 }
