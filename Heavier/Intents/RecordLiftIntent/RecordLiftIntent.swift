@@ -12,7 +12,7 @@ import CoreData
 struct RecordLiftIntent: AppIntent {
     static var title: LocalizedStringResource = "Record a lift"
     
-    @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog(LocalizedStringResource("What did you lift?", table: "AppShortcuts")))
+    @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog(LocalizedStringResource("What did you lift?")))
     var message: AttributedString
     
     @Parameter(default: [])
