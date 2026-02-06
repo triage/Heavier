@@ -12,7 +12,7 @@ import CoreData
 struct RecordLiftIntent: AppIntent {
     static var title: LocalizedStringResource = "Record a lift"
     
-    @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog(LocalizedStringResource("What did you lift?")))
+    @Parameter(title: LocalizedStringResource("Exercise"), description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog(LocalizedStringResource("What did you lift?")))
     var message: AttributedString
     
     @Parameter(default: [])
@@ -24,16 +24,16 @@ struct RecordLiftIntent: AppIntent {
     @Parameter
     var location: CLPlacemark?
 
-    @Parameter(title: "Name", description: LocalizedStringResource("Exercise name"))
+    @Parameter(title: LocalizedStringResource("Name"), description: LocalizedStringResource("Exercise name"))
     var name: String?
     
-    @Parameter(title: "Sets", description: LocalizedStringResource("The number of sets"))
+    @Parameter(title: LocalizedStringResource("Sets"), description: LocalizedStringResource("The number of sets"))
     var sets: Int?
     
-    @Parameter(title: "Reps", description: LocalizedStringResource("The number of reps"))
+    @Parameter(title: LocalizedStringResource("Reps"), description: LocalizedStringResource("The number of reps"))
     var reps: Int?
     
-    @Parameter(title: "Weight", description: LocalizedStringResource("The amount of weight lifted"))
+    @Parameter(title: LocalizedStringResource("Weight"), description: LocalizedStringResource("The amount of weight lifted"))
     var weight: Double?
     
     static var parameterSummary: some ParameterSummary {
