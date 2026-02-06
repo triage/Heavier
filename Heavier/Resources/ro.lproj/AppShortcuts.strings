@@ -14,3 +14,8 @@
 /* Short titles */
 "Record a lift" = "Înregistrează ridicare";
 "Lookup exercise" = "Caută exercițiu";
+
+/* Intent dialogs */
+"What did you lift?" = "Ce ai ridicat?";
+"What exercise do you want to look up?" = "Ce exercițiu doriți să căutați?";
+"Look up your last lift and today's goal for an exercise" = "Căutați ultima ridicare și obiectivul de astăzi pentru un exercițiu";

@@ -14,3 +14,8 @@
 /* Short titles */
 "Record a lift" = "리프트 기록";
 "Lookup exercise" = "운동 조회";
+
+/* Intent dialogs */
+"What did you lift?" = "무엇을 들어 올리셨나요?";
+"What exercise do you want to look up?" = "어떤 운동을 찾아보고 싶으신가요?";
+"Look up your last lift and today's goal for an exercise" = "마지막 리프트와 오늘의 운동 목표를 조회합니다.";

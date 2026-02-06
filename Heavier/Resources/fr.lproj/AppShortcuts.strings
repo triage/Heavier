@@ -14,3 +14,8 @@
 /* Short titles */
 "Record a lift" = "Enregistrer un soulevé";
 "Lookup exercise" = "Rechercher exercice";
+
+/* Intent dialogs */
+"What did you lift?" = "Qu'avez-vous soulevé ?";
+"What exercise do you want to look up?" = "Quel exercice voulez-vous consulter ?";
+"Look up your last lift and today's goal for an exercise" = "Recherchez votre dernier lever et l'objectif du jour pour un exercice.";

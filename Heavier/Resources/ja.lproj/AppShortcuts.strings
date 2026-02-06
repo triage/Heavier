@@ -14,3 +14,8 @@
 /* Short titles */
 "Record a lift" = "リフトを記録";
 "Lookup exercise" = "エクササイズを検索";
+
+/* Intent dialogs */
+"What did you lift?" = "何を持ち上げた？";
+"What exercise do you want to look up?" = "調べたい運動は？";
+"Look up your last lift and today's goal for an exercise" = "エクササイズの最終リフトと今日の目標を調べる";
