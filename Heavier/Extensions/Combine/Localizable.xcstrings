@@ -540,7 +540,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@ %2$@의 일일 총 거래량입니다."
+            "value" : "%1$@ %2$@의 일일 총 거래량입니다."
           }
         },
         "pt" : {
@@ -778,13 +778,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2$@の%1$@。"
+            "value" : "%2$@の%1$@。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@의 %2$@"
+            "value" : "%1$@의 %2$@"
           }
         },
         "pt" : {
@@ -842,13 +842,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$dx%2$d %3$@"
+            "value" : "%1$dx%2$d %3$@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$dx%2$d %3$@"
+            "value" : "%1$dx%2$d %3$@"
           }
         },
         "pt" : {
@@ -1042,13 +1042,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$lld/%2$lld"
+            "value" : "%1$lld/%2$lld"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$LD/%2$LD"
+            "value" : "%1$lld/%2$lld"
           }
         },
         "pt" : {
@@ -1634,13 +1634,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3$lld の %1$@ %2$@ を %4$@ %5$@ で確認してください。"
+            "value" : "%3$lld の %1$@ %2$@ を %4$@ %5$@ で確認してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4$@ %5$@에서 %3$lld의 %1$@ %2$@을 확인합니다."
+            "value" : "%4$@ %5$@에서 %3$lld의 %1$@ %2$@을 확인합니다."
           }
         },
         "pt" : {
@@ -5056,13 +5056,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@で、あなたは%2$@：%3$@を行いました。"
+            "value" : "%1$@で、あなたは%2$@：%3$@を行いました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@에서 %2$@: %3$@을 수행했습니다."
+            "value" : "%1$@에서 %2$@: %3$@을 수행했습니다."
           }
         },
         "pt" : {
@@ -5120,13 +5120,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@で、あなたは%2$@ %3$@%4$@を持ち上げた。"
+            "value" : "%1$@で、あなたは%2$@ %3$@%4$@を持ち上げた。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@에서 %2$@ %3$@%4$@을 들어 올렸습니다."
+            "value" : "%1$@에서 %2$@ %3$@%4$@을 들어 올렸습니다."
           }
         },
         "pt" : {
@@ -5474,13 +5474,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@%2$@を記録。"
+            "value" : "%1$@%2$@を記録。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@%2$@를 기록했습니다."
+            "value" : "%1$@%2$@를 기록했습니다."
           }
         },
         "pt" : {
