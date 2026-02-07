@@ -66,6 +66,7 @@ struct RecordLiftIntent: AppIntent {
     
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<LiftEntity?> & ProvidesDialog {
+        await RecordLiftSiriTip.liftRecorded.donate()
         self.reps = nil
         self.sets = nil
         self.weight = nil

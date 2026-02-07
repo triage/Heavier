@@ -26,9 +26,11 @@ struct RecordLiftSiriTip: Tip {
     }
  
     var rules: [Rule] {
-        #Rule(Self.liftRecorded) { event in
-            event.donations.count >= 1
-        }
+        [
+            #Rule(Self.liftRecorded) { event in
+                event.donations.count < 2
+            }
+        ]
     }
 }
 

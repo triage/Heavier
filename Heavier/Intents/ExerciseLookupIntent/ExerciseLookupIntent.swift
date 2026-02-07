@@ -29,6 +29,9 @@ struct ExerciseLookupIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        
+        await ExerciseLookupSiriTip.appForegrounded.donate()
+        
         let context = PersistenceController.shared.container.viewContext
         let searchTerm = exerciseName
 

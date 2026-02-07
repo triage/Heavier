@@ -155,14 +155,6 @@ struct RootView: View {
         .sheet(isPresented: $settingsVisible, content: {
             SettingsView()
         })
-        .safeAreaInset(edge: .bottom) {
-#if !APPCLIP
-            VStack(spacing: Theme.Spacing.medium) {
-                SiriTipView(intent: ExerciseLookupIntent())
-            }
-            .padding(.horizontal, Theme.Spacing.edgesDefault)
-#endif
-        }
         .onAppear {
             let _ = UserFeatureMessaging.shared
             Task {

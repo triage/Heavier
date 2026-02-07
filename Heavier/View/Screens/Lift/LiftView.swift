@@ -185,7 +185,7 @@ struct LiftView: View {
         NavigationView {
             VStack(alignment: .leading, spacing: Theme.Spacing.large) {
 #if !APPCLIP
-//                SiriTipView(intent: RecordLiftIntent())
+                TipView(RecordLiftSiriTip())
 #endif
                 MostRecentLift(lift: lift)
                 HStack {

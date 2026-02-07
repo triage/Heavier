@@ -24,8 +24,16 @@ struct ExerciseLookupSiriTip: Tip {
     let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]
     
     var rules: [Rule] {
-        #Rule(Self.appForegrounded) { event in
-            event.donations.count > 2
+        var rules: [Rule] {
+            [
+                #Rule(Self.appForegrounded) { event in
+                    event.donations.count >= 2
+                }
+            ,
+                #Rule(Self.appForegrounded) { event in
+                    event.donations.count < 3
+                }
+            ]
         }
     }
 }
