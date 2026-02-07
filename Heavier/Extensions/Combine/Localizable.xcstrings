@@ -900,13 +900,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lld"
+            "value" : "%lld"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lld"
+            "value" : "%lld"
           }
         },
         "pt" : {
@@ -976,13 +976,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lldセット"
+            "value" : "%lldセット"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lld 세트"
+            "value" : "%lld 세트"
           }
         },
         "pt" : {
@@ -5532,7 +5532,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リペア"
+            "value" : "レップ"
           }
         },
         "ko" : {
