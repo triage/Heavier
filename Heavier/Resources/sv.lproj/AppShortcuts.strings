@@ -14,8 +14,3 @@
 /* Short titles */
 "Record a lift" = "Registrera lyft";
 "Lookup exercise" = "Sök övning";
-
-/* Intent dialogs */
-"What did you lift?" = "Vad lyfte du?";
-"What exercise do you want to look up?" = "Vilken övning vill du kolla upp?";
-"Look up your last lift and today's goal for an exercise" = "Leta upp ditt senaste lyft och dagens mål för en övning";
