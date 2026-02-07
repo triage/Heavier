@@ -25,7 +25,7 @@ struct ExerciseLookupSiriTip: Tip {
     
     var rules: [Rule] {
         #Rule(Self.appForegrounded) { event in
-            event.donations.count == 3
+            event.donations.count > 2
         }
     }
 }
