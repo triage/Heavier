@@ -126,21 +126,3 @@ struct ExerciseLookupIntent: AppIntent {
         return nil
     }
 }
-
-//@available(iOS 18.0, *)
-//struct ExerciseLookupShortcuts: AppShortcutsProvider {
-//    static var appShortcuts: [AppShortcut] {
-//        AppShortcut(
-//            intent: ExerciseLookupIntent(),
-//            phrases: [
-//                "Lookup in \(.applicationName)",
-//                "Look up in \(.applicationName)",
-//                "Check \(.applicationName)",
-//                "\(.applicationName) lookup",
-//                "What should I lift in \(.applicationName)",
-//            ],
-//            shortTitle: "Lookup exercise",
-//            systemImageName: "magnifyingglass"
-//        )
-//    }
-//}

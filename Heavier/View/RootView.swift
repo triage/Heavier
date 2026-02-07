@@ -10,6 +10,7 @@ import CoreData
 import Combine
 import AppIntents
 import StoreKit
+import TipKit
 
 struct ContentView: View {
     
@@ -69,7 +70,6 @@ struct RootView: View {
 
     @State var viewType: ViewType = .list
     @State var settingsVisible: Bool = false
-    @State var announcementsToDisplay: [UserFeatureMessaging.Feature] = []
 
     @StateObject private var trendsService = WorkoutTrendsService()
     @StateObject private var notificationCoordinator = NotificationCoordinator.shared
@@ -77,6 +77,11 @@ struct RootView: View {
     @State private var trendsModalDate: Date = Date()
     @State private var showNotificationPermissionPrompt: Bool = false
     @State private var showWorkoutSummary: Bool = false
+    
+#if !APPCLIP
+    private let exerciseLookupSiriTip = ExerciseLookupSiriTip()
+    private let recordLiftSiriTip = RecordLiftSiriTip()
+#endif
 
     private static let trendsLastShownKey = "workoutTrends:lastShownDate"
 
@@ -95,12 +100,6 @@ struct RootView: View {
 
     private var todayWorkoutStatusService: TodayWorkoutStatusService {
         TodayWorkoutStatusService(context: context)
-    }
-
-    func didAcknowledge(feature: UserFeatureMessaging.Feature) {
-        announcementsToDisplay.removeAll { found in
-            found == feature
-        }
     }
 
     var trendsToolbarItem: AnyView? {
@@ -156,21 +155,33 @@ struct RootView: View {
         .sheet(isPresented: $settingsVisible, content: {
             SettingsView()
         })
-        .if(announcementsToDisplay.contains(.siri)) { view in
-            view.overlay {
-                SiriGuideView(didAcknowledge: didAcknowledge)
+        .safeAreaInset(edge: .bottom) {
+#if !APPCLIP
+            VStack(spacing: Theme.Spacing.medium) {
+                SiriTipView(intent: ExerciseLookupIntent())
             }
+            .padding(.horizontal, Theme.Spacing.edgesDefault)
+#endif
         }
         .onAppear {
             let _ = UserFeatureMessaging.shared
             Task {
+#if !APPCLIP
+                await ExerciseLookupSiriTip.appForegrounded.donate()
+#endif
                 await loadTrendsIfNeeded()
             }
         }
         .onReceive(UserFeatureMessaging.shared) { feature in
-            announcementsToDisplay.append(feature)
             if feature == .appReview {
                 requestReview()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task {
+#if !APPCLIP
+                await ExerciseLookupSiriTip.appForegrounded.donate()
+#endif
             }
         }
         .onReceive(trendsService.$trends) { markdown in

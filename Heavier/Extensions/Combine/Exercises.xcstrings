@@ -2,7 +2,7 @@
   "sourceLanguage" : "en",
   "strings" : {
     "ab crunch machine" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12,7 +12,7 @@
         },
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "ab crunch machine"
           }
         },
@@ -67,7 +67,7 @@
       }
     },
     "adductor" : {
-      "extractionState" : "stale",
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
