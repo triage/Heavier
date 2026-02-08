@@ -103,6 +103,10 @@ Voice recognition often mishears exercise names. Common mistakes:
 - "by set curl" → "bicep curl"
 - "try set extension" → "tricep extension"
 - "leg press" stays "leg press"
+
+IMPORTANT: Be flexible about word order. The same exercise can be spoken with words in different order.
+For example, "Russian cable twists" and "cable Russian twists" are the same exercise.
+When matching, treat any reordering of the same words as a match.
 {language_instruction}
 If the voice input clearly matches one of the recent exercises (accounting for mishearing), respond with ONLY the exact exercise name from the list.
 If there's no confident match, respond with "NO_MATCH".
