@@ -22,6 +22,12 @@ def exercise_resolve_name(query: str) -> str | None:
         if name.lower() == query_lower:
             return name  # Return the original casing from vocabulary
 
+    # Try word-order-invariant match: same words, different order
+    query_words = sorted(query_lower.split())
+    for name in names:
+        if sorted(name.lower().split()) == query_words:
+            return name
+
     return fuzzy_match(query, names)
 
 def fuzzy_match(query: str, names: [str]) -> str | None:
@@ -32,7 +38,7 @@ def fuzzy_match(query: str, names: [str]) -> str | None:
     # Create a mapping from lowercase to original names
     lowercase_to_original = {name.lower(): name for name in names}
 
-    found = process.extractOne(query_lower, names_lower, scorer=fuzz.QRatio)
+    found = process.extractOne(query_lower, names_lower, scorer=fuzz.token_sort_ratio)
 
     if not found:
         return None  # Handle the case where no match is found

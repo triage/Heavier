@@ -44,6 +44,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Any value could be null
         Remove plurals from the exercise name
         Do not omit words from the exercise name
+        Be flexible about word order in exercise names — "Russian cable twists" and "cable Russian twists" refer to the same exercise. When matching to known or recent exercises, treat any reordering of the same words as a match.
         Include exercise movement type "push" "pull" "legs" or "core"
         {recent_context}
 
