@@ -145,7 +145,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
             message=f"Invalid JSON from model: {cleaned}"
         )
 
-    exercise_name: str | None = response_json["exercise"]
+    exercise_name: str | None = response_json.get("exercise")
     weight = response_json.get("weight")
     sets = response_json.get("sets")
     reps = response_json.get("reps")
