@@ -20,20 +20,22 @@ struct ExerciseLookupSiriTip: Tip {
     }
     
     var message: Text {
-        Text(exercises.map {
-            String(localized: LocalizedStringResource(String.LocalizationValue($0), table: "Exercises"))
-        }.joined(separator: ",\n"))
+//        Text(exercises.map {
+//            String(localized: LocalizedStringResource(String.LocalizationValue($0), table: "Exercises"))
+//        }.joined(separator: ",\n"))
+        Text("Foobar")
     }
     
     let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]
     
-    var rules: [Rule] {
-        var rules: [Rule] {
-            [
-                #Rule(Self.appForegrounded) { event in
-                    event.donations.count < 10
-                }
-            ]
-        }
-    }
+    var rules: [Rule] { [] }
+//    var rules: [Rule] {
+//        var rules: [Rule] {
+//            [
+//                #Rule(Self.appForegrounded) { event in
+//                    event.donations.count < 10
+//                }
+//            ]
+//        }
+//    }
 }
