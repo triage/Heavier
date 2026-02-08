@@ -42,16 +42,19 @@ def get_movement_type_recommendation(
     if today is None:
         today = date.today()
 
-    # Transform dates to daysAgo for better LLM understanding
-    transformed_training_split = _transform_to_days_ago(training_split, today)
+    # Transform dates to dayIndex for better LLM understanding
+    transformed_training_split = _transform_to_day_index(training_split)
     training_split_for_prompt = json.dumps(
         transformed_training_split, ensure_ascii=False, indent=2
     )
 
+    # Compute summary: most recent dayIndex for each movement type
+    recency_summary = _compute_recency_summary(transformed_training_split)
+
     # Build and sanitize user notes section
     user_notes_section = _build_user_notes_section(user_notes)
 
-    prompt = _build_prompt(training_split_for_prompt, user_notes_section)
+    prompt = _build_prompt(training_split_for_prompt, recency_summary, user_notes_section)
 
     message = client.messages.create(
         model=model,
@@ -63,20 +66,55 @@ def get_movement_type_recommendation(
     return _parse_response(response)
 
 
-def _transform_to_days_ago(training_split: list[dict], today: date) -> list[dict]:
-    """Transform date-based entries to daysAgo format."""
-    transformed = []
+def _compute_recency_summary(transformed: list[dict]) -> str:
+    """Compute most recent dayIndex for each movement type and format as summary."""
+    most_recent: dict[str, int] = {}
+    for entry in transformed:
+        for mt in entry["movementTypes"]:
+            if mt not in most_recent or entry["dayIndex"] > most_recent[mt]:
+                most_recent[mt] = entry["dayIndex"]
+
+    if not most_recent:
+        return "No training history available."
+
+    # Sort by dayIndex ascending (lowest = trained longest ago = should be recommended)
+    sorted_items = sorted(most_recent.items(), key=lambda x: x[1])
+
+    lines = ["Most recent training per movement type (lower dayIndex = trained longer ago):"]
+    for mt, idx in sorted_items:
+        lines.append(f"  - {mt}: dayIndex {idx}")
+
+    recommended = sorted_items[0][0]  # lowest dayIndex
+    lines.append(f"\nRecommendation: {recommended} (trained longest ago)")
+
+    return "\n".join(lines)
+
+
+def _transform_to_day_index(training_split: list[dict]) -> list[dict]:
+    """Transform date-based entries to dayIndex format, sorted ascending by date."""
+    # Parse and sort by date ascending (oldest first)
+    parsed = []
     for entry in training_split:
         if "date" in entry:
             try:
                 workout_date = datetime.strptime(entry["date"], "%Y-%m-%d").date()
-                days_ago = (today - workout_date).days
-                transformed.append({
-                    "daysAgo": days_ago,
+                parsed.append({
+                    "date": workout_date,
                     "movementTypes": entry.get("movementTypes", []),
                 })
             except ValueError:
                 continue
+
+    # Sort by date ascending (oldest first)
+    parsed.sort(key=lambda x: x["date"])
+
+    # Assign dayIndex starting from 0
+    transformed = []
+    for idx, entry in enumerate(parsed):
+        transformed.append({
+            "dayIndex": idx,
+            "movementTypes": entry["movementTypes"],
+        })
     return transformed
 
 
@@ -103,40 +141,37 @@ User Context (consider this when making recommendations):
 """
 
 
-def _build_prompt(training_split_json: str, user_notes_section: str) -> str:
+def _build_prompt(training_split_json: str, recency_summary: str, user_notes_section: str) -> str:
     """Build the complete prompt for the model."""
     return f"""
 
     You are a strength coach and workout planner.
     This is a weightlifting app focused on progressive overload.
 
-    You will receive a Historical Training Split showing how many days ago each workout occurred and their associated movementTypes:
+    You will receive a Historical Training Split showing workouts in chronological order (dayIndex 0 = oldest, higher = more recent):
     Example Input:
     [
-            {{ daysAgo: 1, movementTypes: ["push", "core"] }},  // trained yesterday
-            {{ daysAgo: 2, movementTypes: ["pull"] }},          // trained 2 days ago
-            {{ daysAgo: 3, movementTypes: ["legs"] }}           // trained 3 days ago
+            {{ dayIndex: 0, movementTypes: ["legs"] }},         // oldest workout
+            {{ dayIndex: 1, movementTypes: ["pull"] }},         // middle workout
+            {{ dayIndex: 2, movementTypes: ["push", "core"] }}  // most recent workout
     ]
     Example Output:
     ["legs"]
     Reasoning:
-    - legs was trained longest ago, so it's prioritized
-    - user's training split is push, pull, legs
+    - legs was trained longest ago (lowest dayIndex where it appears), so it's prioritized
 
     IMPORTANT: "core" is seldom trained by itself and often paired with push or pull days.
-    Analyze daysAgo and movementTypes and determine which the user should focus on for today's workout.
+    Analyze the training history and determine which movement type the user should focus on for today's workout.
     Possible values: "push", "pull", "legs", "core"
-    You may recommend multiple movement types for today
-    Respect the lifter's existing training split
+
+    KEY RULE: Recommend the movement type that was trained longest ago.
+    For each movement type, find its HIGHEST dayIndex (most recent occurrence).
+    The movement type with the LOWEST "most recent dayIndex" should be recommended.
 
     Consider:
-    - How recently each movement type was trained (lower daysAgo = more recent)
-    - Rest days and recovery patterns (typically 48-72 hours between similar movements)
-    - Training split patterns
-        Example: push, pull, legs
-        Example: push, legs, pull, legs => upper (push), lower (push), upper (pull), lower (pull)
-        Example: ["push, pull"], legs, ["push, pull"], legs => (upper, lower, upper, lower)
+    - Higher dayIndex = more recent workout
     - Movement types that haven't been trained recently should be prioritized
+    - Rest days and recovery patterns (typically 48-72 hours between similar movements)
     - Some users could do two "leg day" workouts in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull)
 
     Return ONLY a JSON array of recommended movement types for today.
@@ -148,6 +183,8 @@ def _build_prompt(training_split_json: str, user_notes_section: str) -> str:
 {user_notes_section}
 Historical Training Split:
 {training_split_json}
+
+{recency_summary}
 """
 
 
