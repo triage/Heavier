@@ -27,7 +27,11 @@ struct ExerciseLookupSiriTip: Tip {
     }
     
     let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]
-    
+
+    var actions: [Action] {
+        [Action(id: "learn-more", title: "Try These")]
+    }
+
     var rules: [Rule] { [] }
 //    var rules: [Rule] {
 //        var rules: [Rule] {

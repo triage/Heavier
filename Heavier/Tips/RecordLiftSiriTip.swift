@@ -29,6 +29,10 @@ struct RecordLiftSiriTip: Tip {
         Text(reasons.joined(separator: ".\n"))
     }
  
+    var actions: [Action] {
+        [Action(id: "learn-more", title: "Try These")]
+    }
+
     var rules: [Rule] {
         [
             #Rule(Self.liftRecorded) { event in
