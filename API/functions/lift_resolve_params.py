@@ -47,13 +47,21 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Include exercise movement type "push" "pull" "legs" or "core"
         {recent_context}
 
+        IMPORTANT - Multilingual Input:
+        The input can be in ANY language (English, Spanish, German, Japanese, etc.).
+        - Parse the input in whatever language it's provided
+        - ALWAYS return the exercise name in English (translate if needed)
+        - Preserve the numeric values as-is
+
         IMPORTANT - Handling Voice Input Errors:
         This input comes from voice recognition (Siri) which can be inaccurate. Apply these rules:
 
-        1. Common misrecognitions to watch for:
-           - "wraps" often means "reps"
-           - "sets" might be heard as "sex", "sits", "set"
-           - Numbers might be missing or unclear
+        1. Common misrecognitions to watch for (language-specific):
+           English: "wraps" → "reps", "sets" → "sex/sits/set"
+           Spanish: "repeticiones" might be garbled, "series" might be unclear
+           German: "Wiederholungen" might be garbled, "Sätze" might be unclear
+           Japanese: カタカナ pronunciation errors are common
+           Numbers might be missing or unclear in any language
 
         2. When to return null:
            - If a number value (weight/reps/sets) is NOT clearly stated or is ambiguous, return null for that value
@@ -63,33 +71,39 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
 
         3. Only extract values that are clearly and explicitly stated in the input
         ---
-        Example: "I did deadlift, 1 set of 10 at 225 pounds"
+        Example (English): "I did deadlift, 1 set of 10 at 225 pounds"
         Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs" }}
         ---
-        Example: "2 sets of 10 at 300 pounds"
+        Example (English): "2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: null }}
         ---
-        Example: "Standing table pulled over one set of wraps at 60 pounds"
+        Example (English - garbled): "Standing table pulled over one set of wraps at 60 pounds"
         Result: {{ weight: 60, sets: 1, reps: null, exercise: "cable pull over", movementType: "pull" }}
         Reasoning: "wraps" is likely "reps" but no number is stated, so reps is null. "table pulled over" is likely "cable pull over".
         ---
-        Example: "Let's pull down, 2 sets of 10 at 300 pounds"
+        Example (Spanish): "Press de banca, 2 series de 8 a 100 kilos"
+        Result: {{ weight: 100, sets: 2, reps: 8, exercise: "bench press", movementType: "push" }}
+        Reasoning: Translate "press de banca" to "bench press", "series" to sets, "kilos" understood as weight unit.
+        ---
+        Example (German): "Kreuzheben, 3 Sätze von 5 bei 150 Kilo"
+        Result: {{ weight: 150, sets: 3, reps: 5, exercise: "deadlift", movementType: "legs" }}
+        Reasoning: Translate "Kreuzheben" to "deadlift", "Sätze" to sets, "Kilo" as weight unit.
+        ---
+        Example (Japanese): "ベンチプレス、2セット、10回、80キロ"
+        Result: {{ weight: 80, sets: 2, reps: 10, exercise: "bench press", movementType: "push" }}
+        Reasoning: Translate "ベンチプレス" to "bench press", "セット" to sets, "回" to reps, "キロ" as weight unit.
+        ---
+        Example (English): "Let's pull down, 2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull" }}
         ---
-        Example: "Leg press, 2 sets of 7 at 500 pounds"
-        Result: {{ weight: 500, sets: 2, reps: 7, exercise: "Leg press", movementType: "legs" }}
+        Example (English): "5 reps of barbell bench press"
+        Result: {{ weight: null, sets: null, reps: 5, exercise: "barbell bench press", movementType: "push" }}
         ---
-        Example: "5 reps of barbell bench press"
-        Result: {{ weight: null, sets: null, reps: 5, exercise: "Barbell bench press", movementType: "push" }}
-        ---
-        Example: "10 pull-ups"
+        Example (English): "10 pull-ups"
         Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up", movementType: "pull" }}
         ---
-        Example: "2 sets of 20 push-ups"
-        Result: {{ weight: null, sets: 2, reps: 20, exercise: "push-up", movementType: "push" }}
-        ---
-        Example: "Bench press at wraps"
-        Result: {{ weight: null, sets: null, reps: null, exercise: "Bench press", movementType: "push" }}
+        Example (English - garbled): "Bench press at wraps"
+        Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push" }}
         Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null.
         =====
         {query}
