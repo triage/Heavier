@@ -50,7 +50,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         IMPORTANT - Multilingual Input:
         The input can be in ANY language (English, Spanish, German, Japanese, etc.).
         - Parse the input in whatever language it's provided
-        - ALWAYS return the exercise name in English (translate if needed)
+        - Return the exercise name in the SAME language as the input (DO NOT translate)
         - Preserve the numeric values as-is
 
         IMPORTANT - Handling Voice Input Errors:
@@ -82,16 +82,16 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Reasoning: "wraps" is likely "reps" but no number is stated, so reps is null. "table pulled over" is likely "cable pull over".
         ---
         Example (Spanish): "Press de banca, 2 series de 8 a 100 kilos"
-        Result: {{ weight: 100, sets: 2, reps: 8, exercise: "bench press", movementType: "push" }}
-        Reasoning: Translate "press de banca" to "bench press", "series" to sets, "kilos" understood as weight unit.
+        Result: {{ weight: 100, sets: 2, reps: 8, exercise: "press de banca", movementType: "push" }}
+        Reasoning: Keep exercise name in Spanish. "series" means sets, "kilos" is the weight unit.
         ---
         Example (German): "Kreuzheben, 3 Sätze von 5 bei 150 Kilo"
-        Result: {{ weight: 150, sets: 3, reps: 5, exercise: "deadlift", movementType: "legs" }}
-        Reasoning: Translate "Kreuzheben" to "deadlift", "Sätze" to sets, "Kilo" as weight unit.
+        Result: {{ weight: 150, sets: 3, reps: 5, exercise: "kreuzheben", movementType: "legs" }}
+        Reasoning: Keep exercise name in German. "Sätze" means sets, "Kilo" is the weight unit.
         ---
         Example (Japanese): "ベンチプレス、2セット、10回、80キロ"
-        Result: {{ weight: 80, sets: 2, reps: 10, exercise: "bench press", movementType: "push" }}
-        Reasoning: Translate "ベンチプレス" to "bench press", "セット" to sets, "回" to reps, "キロ" as weight unit.
+        Result: {{ weight: 80, sets: 2, reps: 10, exercise: "ベンチプレス", movementType: "push" }}
+        Reasoning: Keep exercise name in Japanese. "セット" means sets, "回" means reps, "キロ" is the weight unit.
         ---
         Example (English): "Let's pull down, 2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull" }}
