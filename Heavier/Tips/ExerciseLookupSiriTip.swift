@@ -20,10 +20,10 @@ struct ExerciseLookupSiriTip: Tip {
     }
     
     var message: Text {
-//        Text(exercises.map {
-//            String(localized: LocalizedStringResource(String.LocalizationValue($0), table: "Exercises"))
-//        }.joined(separator: ",\n"))
-        Text("Foobar")
+        Text(exercises.map {
+            String(localized: LocalizedStringResource(String.LocalizationValue($0), table: "Exercises"))
+        }.joined(separator: ",\n"))
+//        Text("Foobar")
     }
     
     let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]

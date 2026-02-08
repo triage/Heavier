@@ -6,6 +6,7 @@
 import SwiftUI
 import TipKit
 
+
 /// A wrapper around `TipView` that presents a sheet with the tip's
 /// message when the user taps the tip's action button.
 struct TappableTipView<T: Tip>: View {
@@ -14,9 +15,7 @@ struct TappableTipView<T: Tip>: View {
 
     var body: some View {
         TipView(tip) { action in
-            if action.id == Constants.learnMoreActionID {
-                showSheet = true
-            }
+            showSheet = true
         }
         .sheet(isPresented: $showSheet) {
             VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
@@ -31,9 +30,5 @@ struct TappableTipView<T: Tip>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .presentationDetents([.medium])
         }
-    }
-
-    private enum Constants {
-        static let learnMoreActionID = "learn-more"
     }
 }
