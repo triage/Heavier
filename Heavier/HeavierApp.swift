@@ -9,6 +9,7 @@ import SwiftUI
 import Firebase
 import FirebaseCore
 import FirebaseFunctions
+import TipKit
 
 @main
 struct HeavierApp: App {
@@ -23,6 +24,9 @@ struct HeavierApp: App {
         // Runs when the process starts (foreground or background)
         FirebaseApp.configure()
         HeavierApp.functions = Functions.functions()
+        do {
+            try Tips.configure()
+        } catch {}
 
         // Register background refresh task handler (BackgroundTasks framework)
         BackgroundFetchManager.shared.register()

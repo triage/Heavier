@@ -12,7 +12,7 @@ import CoreData
 struct RecordLiftIntent: AppIntent {
     static var title: LocalizedStringResource = "Record a lift"
     
-    @Parameter(title: "Exercise", description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog("What did you lift?"))
+    @Parameter(title: LocalizedStringResource("Exercise"), description: LocalizedStringResource("Exercise name, reps, sets and weight"), requestValueDialog: IntentDialog(LocalizedStringResource("What did you lift?")))
     var message: AttributedString
     
     @Parameter(default: [])
@@ -24,16 +24,16 @@ struct RecordLiftIntent: AppIntent {
     @Parameter
     var location: CLPlacemark?
 
-    @Parameter(title: "Name", description: LocalizedStringResource("Exercise name"))
+    @Parameter(title: LocalizedStringResource("Name"), description: LocalizedStringResource("Exercise name"))
     var name: String?
     
-    @Parameter(title: "Sets", description: LocalizedStringResource("The number of sets"))
+    @Parameter(title: LocalizedStringResource("Sets"), description: LocalizedStringResource("The number of sets"))
     var sets: Int?
     
-    @Parameter(title: "Reps", description: LocalizedStringResource("The number of reps"))
+    @Parameter(title: LocalizedStringResource("Reps"), description: LocalizedStringResource("The number of reps"))
     var reps: Int?
     
-    @Parameter(title: "Weight", description: LocalizedStringResource("The amount of weight lifted"))
+    @Parameter(title: LocalizedStringResource("Weight"), description: LocalizedStringResource("The amount of weight lifted"))
     var weight: Double?
     
     static var parameterSummary: some ParameterSummary {
@@ -187,27 +187,28 @@ struct RecordLiftIntent: AppIntent {
 
 struct LiftShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: RecordLiftIntent(),
-            phrases: [
-                "Record a lift in \(.applicationName)",
-                "\(.applicationName) lift",
-            ],
-            shortTitle: "Record a lift",
-            systemImageName: "scalemass.fill"
-        )
-        
-        AppShortcut(
-            intent: ExerciseLookupIntent(),
-            phrases: [
-                "Lookup in \(.applicationName)",
-                "Look up in \(.applicationName)",
-                "Check \(.applicationName)",
-                "\(.applicationName) lookup",
-                "What should I lift in \(.applicationName)",
-            ],
-            shortTitle: "Lookup exercise",
-            systemImageName: "magnifyingglass"
-        )
+        return [
+            AppShortcut(
+                intent: RecordLiftIntent(),
+                phrases: [
+                    AppShortcutPhrase<RecordLiftIntent>("Record a lift in \(.applicationName)"),
+                    AppShortcutPhrase<RecordLiftIntent>("\(.applicationName) lift"),
+                ],
+                shortTitle: LocalizedStringResource("Record a lift"),
+                systemImageName: "scalemass.fill"
+            ),
+            AppShortcut(
+                intent: ExerciseLookupIntent(),
+                phrases: [
+                    AppShortcutPhrase<ExerciseLookupIntent>("Lookup in \(.applicationName)"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("Look up in \(.applicationName)"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("Check \(.applicationName)"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("\(.applicationName) lookup"),
+                    AppShortcutPhrase<ExerciseLookupIntent>("What should I lift in \(.applicationName)"),
+                ],
+                shortTitle: LocalizedStringResource("Lookup exercise"),
+                systemImageName: "magnifyingglass"
+            )
+        ]
     }
 }

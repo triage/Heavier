@@ -54,7 +54,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : ""
+            "value" : " "
           }
         }
       }
@@ -540,7 +540,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@ %2$@의 일일 총 거래량입니다."
+            "value" : "%1$@ %2$@의 일일 총 거래량입니다."
           }
         },
         "pt" : {
@@ -559,64 +559,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : ", för en total daglig volym på %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "\"Record a lift in Heavier\"" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Heben Sie in Heavier auf\""
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Graba un ascensor en Heavier\""
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Enregistrer une levée de fonds dans Heavier\""
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Registrare un passaggio in Heavier\""
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Heavierでリフトを記録\""
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"하비어에서 리프트 기록\""
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Registar uma subida em Heavier\""
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Înregistrați o ridicare în Heavier\""
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "\"Spela in en hiss i tyngre\""
           }
         }
       }
@@ -778,13 +720,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "2$@の%1$@。"
+            "value" : "%2$@の%1$@。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@의 %2$@"
+            "value" : "%1$@의 %2$@"
           }
         },
         "pt" : {
@@ -842,13 +784,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$dx%2$d %3$@"
+            "value" : "%1$dx%2$d %3$@"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$dx%2$d %3$@"
+            "value" : "%1$dx%2$d %3$@"
           }
         },
         "pt" : {
@@ -900,13 +842,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lld"
+            "value" : "%lld"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lld"
+            "value" : "%lld"
           }
         },
         "pt" : {
@@ -976,13 +918,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lldセット"
+            "value" : "%lldセット"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lld 세트"
+            "value" : "%lld 세트"
           }
         },
         "pt" : {
@@ -1042,13 +984,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$lld/%2$lld"
+            "value" : "%1$lld/%2$lld"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$LD/%2$LD"
+            "value" : "%1$lld/%2$lld"
           }
         },
         "pt" : {
@@ -1634,13 +1576,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "3$lld の %1$@ %2$@ を %4$@ %5$@ で確認してください。"
+            "value" : "%3$lld の %1$@ %2$@ を %4$@ %5$@ で確認してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "4$@ %5$@에서 %3$lld의 %1$@ %2$@을 확인합니다."
+            "value" : "%4$@ %5$@에서 %3$lld의 %1$@ %2$@을 확인합니다."
           }
         },
         "pt" : {
@@ -2782,6 +2724,7 @@
       }
     },
     "Heavier works hands-free with Siri" : {
+      "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3429,64 +3372,6 @@
         }
       }
     },
-    "Just say ..." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sag einfach ..."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sólo decir ..."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Il suffit de dire ..."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Basta dire..."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "言ってくれ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "그냥 말하세요..."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Basta dizer ..."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Doar spuneți ..."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Säg bara..."
-          }
-        }
-      }
-    },
     "kg" : {
       "comment" : "Kilgrams (abbreviation)\nKilograms (abbreviation",
       "localizations" : {
@@ -3841,7 +3726,63 @@
     },
     "Loading trends..." : {
       "comment" : "A message displayed while the app is waiting to fetch trends data.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lade Trends..."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando tendencias..."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement des tendances..."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento tendenze..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "トレンドを読み込み中..."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "트렌드 로딩 중..."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando tendências..."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se încarcă tendințele..."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laddar trender..."
+          }
+        }
+      }
     },
     "Look up ${exerciseName}" : {
       "localizations" : {
@@ -4017,6 +3958,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Slå upp en övning"
+          }
+        }
+      }
+    },
+    "Lookup an exercise with Siri" : {
+      "comment" : "A tip title.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche eine Übung mit Siri"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Busca un ejercicio con Siri"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche un exercice avec Siri"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca un esercizio con Siri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siriでエクササイズを検索"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri로 운동을 검색하세요"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procure um exercício com a Siri"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caută un exercițiu cu Siri"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sök efter en övning med Siri"
           }
         }
       }
@@ -5000,13 +5001,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@で、あなたは%2$@：%3$@を行いました。"
+            "value" : "%1$@で、あなたは%2$@：%3$@を行いました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@에서 %2$@: %3$@을 수행했습니다."
+            "value" : "%1$@에서 %2$@: %3$@을 수행했습니다."
           }
         },
         "pt" : {
@@ -5064,13 +5065,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@で、あなたは%2$@ %3$@%4$@を持ち上げた。"
+            "value" : "%1$@で、あなたは%2$@ %3$@%4$@を持ち上げた。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@에서 %2$@ %3$@%4$@을 들어 올렸습니다."
+            "value" : "%1$@에서 %2$@ %3$@%4$@을 들어 올렸습니다."
           }
         },
         "pt" : {
@@ -5325,6 +5326,64 @@
         }
       }
     },
+    "Record a lift with Siri" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfasse einen Lift mit Siri"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra un levantamiento con Siri"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistre un levé avec Siri"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra un sollevamento con Siri"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siriでリフトを記録"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri로 리프트를 기록하세요"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registre um levantamento com a Siri"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Înregistrează o ridicare cu Siri"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registrera ett lyft med Siri"
+          }
+        }
+      }
+    },
     "Recorded" : {
       "localizations" : {
         "de" : {
@@ -5418,13 +5477,13 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@%2$@を記録。"
+            "value" : "%1$@%2$@を記録。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1$@%2$@를 기록했습니다."
+            "value" : "%1$@%2$@를 기록했습니다."
           }
         },
         "pt" : {
@@ -5476,7 +5535,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リペア"
+            "value" : "レップ"
           }
         },
         "ko" : {
@@ -5910,64 +5969,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Något gick fel"
-          }
-        }
-      }
-    },
-    "Sounds good!" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klingt gut!"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¡Suena bien!"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ça a l'air bien !"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sembra buono!"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "いい感じだ！"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "좋네요!"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parece-me bem!"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sună bine!"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Låter bra!"
           }
         }
       }

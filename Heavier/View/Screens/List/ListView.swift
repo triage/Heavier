@@ -9,6 +9,9 @@ import Foundation
 import SwiftUI
 import FirebaseCore
 import FirebaseAnalytics
+#if !APPCLIP
+import TipKit
+#endif
 
 struct ListView: View {
 
@@ -102,7 +105,16 @@ struct ListView: View {
             .navigationDestination(for: Exercise.self) { exercise in
                 ExerciseView(exercise: exercise, managedObjectContext: PersistenceController.shared.container.viewContext)
             }
-        }.searchable(
+        }
+        .safeAreaInset(edge: .bottom) {
+#if !APPCLIP
+            VStack(spacing: Theme.Spacing.medium) {
+                TipView(ExerciseLookupSiriTip())
+            }
+            .padding(.horizontal, Theme.Spacing.edgesDefault)
+#endif
+        }
+        .searchable(
             text: $observer.query,
             placement: .navigationBarDrawer(displayMode: .always),
             prompt: nil

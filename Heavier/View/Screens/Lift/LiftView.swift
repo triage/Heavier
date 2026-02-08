@@ -11,6 +11,9 @@ import CoreData
 import FirebaseAnalytics
 import FirebaseCore
 import FirebaseFunctions
+#if !APPCLIP
+import TipKit
+#endif
 
 struct LiftViewCloseButton: View {
     let action: () -> Void
@@ -160,6 +163,7 @@ struct LiftView: View {
             hapticFeedback.impactOccurred()
 
             presented.toggle()
+            
 
             // Schedule workout summary notification for 1 hour from now
             // This cancels any existing notification and reschedules
@@ -167,6 +171,11 @@ struct LiftView: View {
 
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
+            Task {
+#if !APPCLIP
+                await RecordLiftSiriTip.liftRecorded.donate()
+                #endif
+            }
         } catch (_) {
             print("error saving")
         }
@@ -175,8 +184,10 @@ struct LiftView: View {
     var body: some View {
         NavigationView {
             VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+#if !APPCLIP
+                TipView(RecordLiftSiriTip())
+#endif
                 MostRecentLift(lift: lift)
-                
                 HStack {
                     Button(action: {
                         sheetType = .calendar

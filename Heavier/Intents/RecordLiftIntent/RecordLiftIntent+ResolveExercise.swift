@@ -51,7 +51,7 @@ extension RecordLiftIntent {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "disambiguate", "name": name])
             let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
                 AttributedString($0.name!)
-            }, dialog: IntentDialog("We found a few results for \(name). Which one do you want to use?"))
+            }, dialog: IntentDialog(stringLiteral: String(localized: "We found a few results for \(name). Which one do you want to use?")))
             if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.characters), caseSensitive: true, context: context) {
                 return found
             }

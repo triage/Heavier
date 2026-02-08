@@ -12,9 +12,9 @@ import CoreData
 struct ExerciseLookupIntent: AppIntent {
 
     static var title: LocalizedStringResource = "Lookup an exercise"
-    static var description: IntentDescription = "Look up your last lift and today's goal for an exercise"
+    static var description: IntentDescription = IntentDescription(LocalizedStringResource("Look up your last lift and today's goal for an exercise"))
 
-    @Parameter(title: "Exercise", requestValueDialog: IntentDialog("What exercise do you want to look up?"))
+    @Parameter(title: LocalizedStringResource("Exercise"), requestValueDialog: IntentDialog(LocalizedStringResource("What exercise do you want to look up?")))
     var exerciseName: String
 
     static var parameterSummary: some ParameterSummary {
@@ -37,7 +37,7 @@ struct ExerciseLookupIntent: AppIntent {
         // Resolve the exercise name
         guard let exercise = try await resolveExercise(name: searchTerm, context: context) else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "exercise_not_found"])
-            return .result(dialog: IntentDialog("I couldn't find an exercise called \(searchTerm)."))
+            return .result(dialog: IntentDialog(stringLiteral: String(localized: "I couldn't find an exercise called \(searchTerm).")))
         }
 
         // Get lifts from today and the previous day
@@ -47,7 +47,7 @@ struct ExerciseLookupIntent: AppIntent {
         // If no lifts at all, return early
         guard !liftsToday.isEmpty || !liftsOnPreviousDay.isEmpty else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "no_lifts"])
-            return .result(dialog: IntentDialog("You haven't recorded any lifts for \(exercise.name ?? searchTerm) yet."))
+            return .result(dialog: IntentDialog(stringLiteral: String(localized: "You haven't recorded any lifts for \(exercise.name ?? searchTerm) yet.")))
         }
 
         // Fetch the recommended goal
@@ -116,7 +116,7 @@ struct ExerciseLookupIntent: AppIntent {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_disambiguate", "name": name])
             let disambiguated = try await $exerciseName.requestDisambiguation(
                 among: matches.compactMap { $0.name },
-                dialog: IntentDialog("We found a few exercises matching \(name). Which one?")
+                dialog: IntentDialog(stringLiteral: String(localized: "We found a few exercises matching \(name). Which one?"))
             )
             if let found = try? Exercise.CoreData.findExactMatch(name: disambiguated, caseSensitive: true, context: context) {
                 return found
@@ -126,21 +126,3 @@ struct ExerciseLookupIntent: AppIntent {
         return nil
     }
 }
-
-//@available(iOS 18.0, *)
-//struct ExerciseLookupShortcuts: AppShortcutsProvider {
-//    static var appShortcuts: [AppShortcut] {
-//        AppShortcut(
-//            intent: ExerciseLookupIntent(),
-//            phrases: [
-//                "Lookup in \(.applicationName)",
-//                "Look up in \(.applicationName)",
-//                "Check \(.applicationName)",
-//                "\(.applicationName) lookup",
-//                "What should I lift in \(.applicationName)",
-//            ],
-//            shortTitle: "Lookup exercise",
-//            systemImageName: "magnifyingglass"
-//        )
-//    }
-//}
