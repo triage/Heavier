@@ -15,6 +15,10 @@ struct ExerciseLookupSiriTip: Tip {
         Text("Lookup an exercise with Siri")
     }
     
+    var image: Image? {
+        Image("tip")
+    }
+    
     var message: Text {
         Text(exercises.map {
             String(localized: LocalizedStringResource(String.LocalizationValue($0), table: "Exercises"))
@@ -27,11 +31,7 @@ struct ExerciseLookupSiriTip: Tip {
         var rules: [Rule] {
             [
                 #Rule(Self.appForegrounded) { event in
-                    event.donations.count >= 2
-                }
-            ,
-                #Rule(Self.appForegrounded) { event in
-                    event.donations.count < 3
+                    event.donations.count < 10
                 }
             ]
         }

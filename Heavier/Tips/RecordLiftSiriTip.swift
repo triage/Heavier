@@ -15,6 +15,10 @@ struct RecordLiftSiriTip: Tip {
         Text("Record a lift with Siri")
     }
     
+    var image: Image? {
+        Image("tip")
+    }
+    
     private let reasons = [
         String(localized: "Barbell deadlift, 3 sets of 10, 225 pounds"),
         String(localized: "6 reps of leg press at 400 pounds"),
@@ -28,7 +32,10 @@ struct RecordLiftSiriTip: Tip {
     var rules: [Rule] {
         [
             #Rule(Self.liftRecorded) { event in
-                event.donations.count < 2
+                event.donations.count > 2
+            },
+            #Rule(Self.liftRecorded) { event in
+                event.donations.count < 20
             }
         ]
     }
