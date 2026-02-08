@@ -7,7 +7,7 @@ import TipKit
  
 /// Tip that becomes eligible after the user saves their first lift,
 /// prompting them to try recording a lift with Siri.
-struct ExerciseLookupSiriTip: Tip {
+struct ExerciseLookupSiriTip: SiriTip {
  
     static let appForegrounded = Tips.Event(id: "appForegrounded")
  
@@ -27,6 +27,16 @@ struct ExerciseLookupSiriTip: Tip {
     }
     
     let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]
+
+    var invocationPhrases: [String] {
+        [
+            String(localized: "Lookup in Heavier"),
+            String(localized: "Look up in Heavier"),
+            String(localized: "Check Heavier"),
+            String(localized: "Heavier lookup"),
+            String(localized: "What should I lift in Heavier"),
+        ]
+    }
 
     var actions: [Action] {
         [Action(id: "learn-more", title: "Try These")]

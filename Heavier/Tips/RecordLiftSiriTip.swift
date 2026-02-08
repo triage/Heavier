@@ -7,7 +7,7 @@ import TipKit
  
 /// Tip that becomes eligible after the user saves their first lift,
 /// prompting them to try recording a lift with Siri.
-struct RecordLiftSiriTip: Tip {
+struct RecordLiftSiriTip: SiriTip {
  
     static let liftRecorded = Tips.Event(id: "liftRecorded")
  
@@ -29,6 +29,13 @@ struct RecordLiftSiriTip: Tip {
         Text(reasons.joined(separator: ".\n"))
     }
  
+    var invocationPhrases: [String] {
+        [
+            String(localized: "Record a lift in Heavier"),
+            String(localized: "Heavier lift"),
+        ]
+    }
+
     var actions: [Action] {
         [Action(id: "learn-more", title: "Try These")]
     }
