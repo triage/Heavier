@@ -68,6 +68,7 @@
 		0781F2AE254E59A500B9AE63 /* Lift+Volume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */; };
 		07834FDE2F3794710060FF31 /* RecordLiftSiriTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FDD2F3794710060FF31 /* RecordLiftSiriTip.swift */; };
 		07834FE12F37967D0060FF31 /* ExerciseLookupSiriTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FE02F37967D0060FF31 /* ExerciseLookupSiriTip.swift */; };
+		07834FE82F37A0000060FF31 /* TappableTipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FE72F37A0000060FF31 /* TappableTipView.swift */; };
 		07834FE42F37D5710060FF31 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */; };
 		07834FE52F37D5710060FF31 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */; };
 		0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
@@ -343,6 +344,7 @@
 		0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Volume.swift"; sourceTree = "<group>"; };
 		07834FDD2F3794710060FF31 /* RecordLiftSiriTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftSiriTip.swift; sourceTree = "<group>"; };
 		07834FE02F37967D0060FF31 /* ExerciseLookupSiriTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupSiriTip.swift; sourceTree = "<group>"; };
+		07834FE72F37A0000060FF31 /* TappableTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TappableTipView.swift; sourceTree = "<group>"; };
 		07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftPickerCustomInputView.swift; sourceTree = "<group>"; };
 		0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupIntent.swift; sourceTree = "<group>"; };
@@ -665,6 +667,7 @@
 			children = (
 				07834FDD2F3794710060FF31 /* RecordLiftSiriTip.swift */,
 				07834FE02F37967D0060FF31 /* ExerciseLookupSiriTip.swift */,
+				07834FE72F37A0000060FF31 /* TappableTipView.swift */,
 			);
 			path = Tips;
 			sourceTree = "<group>";
@@ -1344,6 +1347,7 @@
 				795A76C52599006E0094052B /* LiftButton.swift in Sources */,
 				07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */,
 				07834FDE2F3794710060FF31 /* RecordLiftSiriTip.swift in Sources */,
+				07834FE82F37A0000060FF31 /* TappableTipView.swift in Sources */,
 				0702218425715A4300456C4C /* Exercise+PreviewContent.swift in Sources */,
 				0781F2A6254E521F00B9AE63 /* DifferenceView.swift in Sources */,
 				07DA92DE25850A2100FB95BB /* MetricImperialConversion.swift in Sources */,

@@ -109,7 +109,7 @@ struct ListView: View {
         .safeAreaInset(edge: .bottom) {
 #if !APPCLIP
             VStack(spacing: Theme.Spacing.medium) {
-                TipView(ExerciseLookupSiriTip())
+                TappableTipView(tip: ExerciseLookupSiriTip())
             }
             .padding(.horizontal, Theme.Spacing.edgesDefault)
 #endif
