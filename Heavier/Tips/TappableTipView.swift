@@ -17,7 +17,8 @@ struct TappableTipView<T: Tip>: View {
         TipView(tip) { action in
             showSheet = true
         }
-        .tint(Color(.highlight))
+        .foregroundStyle(Color(.textInverseBackground))
+        .tint(Color(.textInverse))
         .sheet(isPresented: $showSheet) {
             VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
                 tip.title
