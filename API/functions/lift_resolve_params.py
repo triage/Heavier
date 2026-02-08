@@ -32,9 +32,12 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         {", ".join(recent_exercises)}
 
         When the voice input is ambiguous or unclear, try to match it to one of these recent exercises.
+        Be FLEXIBLE with word order - the same exercise can be said with words in different order.
         For example:
         - "we dealt fly" should match "rear delt fly" if that's in the recent exercises
         - "that hold down" should match "lat pull down" if that's what they recently did
+        - "Russian cable twists" should match "cable Russian twists" if that's in the recent exercises
+        - "cable twists Russian" should match "cable Russian twists" if that's in the recent exercises
         ---
         """
 
@@ -46,6 +49,13 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Do not omit words from the exercise name
         Include exercise movement type "push" "pull" "legs" or "core"
         {recent_context}
+
+        IMPORTANT - Exercise Name Word Order:
+        Be flexible with word order when interpreting exercise names. The same exercise can be
+        spoken with words in different sequences. All of these refer to the same exercise:
+        - "cable Russian twists" = "Russian cable twists" = "twists Russian cable"
+        - "dumbbell chest press" = "chest press dumbbell" = "press dumbbell chest"
+        Match to the most likely known exercise regardless of word order.
 
         IMPORTANT - Multilingual Input:
         The input can be in ANY language (English, Spanish, German, Japanese, etc.).
@@ -105,6 +115,10 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Example (English - garbled): "Bench press at wraps"
         Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push" }}
         Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null.
+        ---
+        Example (English - word order): "Russian cable twists, 3 sets of 12"
+        Result: {{ weight: null, sets: 3, reps: 12, exercise: "cable Russian twists", movementType: "core" }}
+        Reasoning: "Russian cable twists" and "cable Russian twists" are the same exercise. Match flexibly regardless of word order.
         =====
         {query}
         """
