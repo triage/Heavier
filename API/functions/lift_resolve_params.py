@@ -46,6 +46,22 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Do not omit words from the exercise name
         Include exercise movement type "push" "pull" "legs" or "core"
         {recent_context}
+
+        IMPORTANT - Handling Voice Input Errors:
+        This input comes from voice recognition (Siri) which can be inaccurate. Apply these rules:
+
+        1. Common misrecognitions to watch for:
+           - "wraps" often means "reps"
+           - "sets" might be heard as "sex", "sits", "set"
+           - Numbers might be missing or unclear
+
+        2. When to return null:
+           - If a number value (weight/reps/sets) is NOT clearly stated or is ambiguous, return null for that value
+           - NEVER guess or infer numbers that aren't explicitly mentioned
+           - If you see text like "wraps" but no clear number before it, return null for reps
+           - Better to return null and re-prompt than to guess incorrectly
+
+        3. Only extract values that are clearly and explicitly stated in the input
         ---
         Example: "I did deadlift, 1 set of 10 at 225 pounds"
         Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs" }}
@@ -53,8 +69,12 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Example: "2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: null }}
         ---
+        Example: "Standing table pulled over one set of wraps at 60 pounds"
+        Result: {{ weight: 60, sets: 1, reps: null, exercise: "cable pull over", movementType: "pull" }}
+        Reasoning: "wraps" is likely "reps" but no number is stated, so reps is null. "table pulled over" is likely "cable pull over".
+        ---
         Example: "Let's pull down, 2 sets of 10 at 300 pounds"
-        Result: {{ weight: 300, sets: 2, reps: 10, exercise: "Let's pull down", movementType: "pull" }}
+        Result: {{ weight: 300, sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull" }}
         ---
         Example: "Leg press, 2 sets of 7 at 500 pounds"
         Result: {{ weight: 500, sets: 2, reps: 7, exercise: "Leg press", movementType: "legs" }}
@@ -67,6 +87,10 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         ---
         Example: "2 sets of 20 push-ups"
         Result: {{ weight: null, sets: 2, reps: 20, exercise: "push-up", movementType: "push" }}
+        ---
+        Example: "Bench press at wraps"
+        Result: {{ weight: null, sets: null, reps: null, exercise: "Bench press", movementType: "push" }}
+        Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null.
         =====
         {query}
         """
