@@ -57,6 +57,8 @@
 		0753DCB82D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 0753DCB72D1F552000507CDC /* FirebaseAnalyticsWithoutAdIdSupport */; };
 		075905982CF3CF3900536BAF /* Exercise+ExactMatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */; };
 		0759BE7C2CFB3FBE002F1618 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 0759BE7B2CFB3FBE002F1618 /* FirebaseFunctions */; };
+		076053DF2F390AB20039B72A /* ExerciseLookupShortcutPhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 076053DE2F390AB10039B72A /* ExerciseLookupShortcutPhrases.swift */; };
+		076053E12F390BB90039B72A /* RecordLiftShortcutPhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 076053E02F390BB90039B72A /* RecordLiftShortcutPhrases.swift */; };
 		077C81602D1FB580006427A0 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 077C815F2D1FB580006427A0 /* FirebaseCore */; };
 		077C81622D1FB738006427A0 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 077C81612D1FB738006427A0 /* FirebaseFunctions */; };
 		077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */; };
@@ -68,9 +70,9 @@
 		0781F2AE254E59A500B9AE63 /* Lift+Volume.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */; };
 		07834FDE2F3794710060FF31 /* RecordLiftSiriTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FDD2F3794710060FF31 /* RecordLiftSiriTip.swift */; };
 		07834FE12F37967D0060FF31 /* ExerciseLookupSiriTip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FE02F37967D0060FF31 /* ExerciseLookupSiriTip.swift */; };
-		07834FE82F37A0000060FF31 /* TappableTipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FE72F37A0000060FF31 /* TappableTipView.swift */; };
 		07834FE42F37D5710060FF31 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */; };
 		07834FE52F37D5710060FF31 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */; };
+		07834FE82F37A0000060FF31 /* TappableTipView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07834FE72F37A0000060FF31 /* TappableTipView.swift */; };
 		0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		0784FF572F269E130037EECF /* ExerciseLookupIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */; };
@@ -335,6 +337,8 @@
 		075905842CF22F8B00536BAF /* Intents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Intents.framework; path = System/Library/Frameworks/Intents.framework; sourceTree = SDKROOT; };
 		075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+ExactMatch.swift"; sourceTree = "<group>"; };
 		075905992CF3D7D500536BAF /* ExerciseSearchIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSearchIntent.swift; sourceTree = "<group>"; };
+		076053DE2F390AB10039B72A /* ExerciseLookupShortcutPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupShortcutPhrases.swift; sourceTree = "<group>"; };
+		076053E02F390BB90039B72A /* RecordLiftShortcutPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftShortcutPhrases.swift; sourceTree = "<group>"; };
 		077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntent.swift; sourceTree = "<group>"; };
 		077F8F3B25697D3B0075B307 /* LiftsObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftsObservable.swift; sourceTree = "<group>"; };
 		077F8F4025697E060075B307 /* Lift+FetchRequest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+FetchRequest.swift"; sourceTree = "<group>"; };
@@ -344,8 +348,8 @@
 		0781F2AD254E59A500B9AE63 /* Lift+Volume.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Volume.swift"; sourceTree = "<group>"; };
 		07834FDD2F3794710060FF31 /* RecordLiftSiriTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftSiriTip.swift; sourceTree = "<group>"; };
 		07834FE02F37967D0060FF31 /* ExerciseLookupSiriTip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupSiriTip.swift; sourceTree = "<group>"; };
-		07834FE72F37A0000060FF31 /* TappableTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TappableTipView.swift; sourceTree = "<group>"; };
 		07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		07834FE72F37A0000060FF31 /* TappableTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TappableTipView.swift; sourceTree = "<group>"; };
 		0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftPickerCustomInputView.swift; sourceTree = "<group>"; };
 		0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupIntent.swift; sourceTree = "<group>"; };
 		0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryService.swift; sourceTree = "<group>"; };
@@ -668,6 +672,7 @@
 				07834FDD2F3794710060FF31 /* RecordLiftSiriTip.swift */,
 				07834FE02F37967D0060FF31 /* ExerciseLookupSiriTip.swift */,
 				07834FE72F37A0000060FF31 /* TappableTipView.swift */,
+				076053DE2F390AB10039B72A /* ExerciseLookupShortcutPhrases.swift */,
 			);
 			path = Tips;
 			sourceTree = "<group>";
@@ -853,6 +858,7 @@
 				07E3EA1B2CF96F8F00E02286 /* RecordLiftIntentError.swift */,
 				07E3EA1D2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift */,
 				073150D92CFDFD080090F729 /* Lift+MostRecent.swift */,
+				076053E02F390BB90039B72A /* RecordLiftShortcutPhrases.swift */,
 			);
 			path = RecordLiftIntent;
 			sourceTree = "<group>";
@@ -1367,6 +1373,7 @@
 				79B6B9DB25AD43F9008EC2DC /* CalendarButton.swift in Sources */,
 				07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */,
 				07D4353A2547D68B00F16668 /* ListView.swift in Sources */,
+				076053E12F390BB90039B72A /* RecordLiftShortcutPhrases.swift in Sources */,
 				07BE0170254D16B7007E2BB7 /* MostRecentLift.swift in Sources */,
 				07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */,
 				79F72E6525AB5AD800C38F2E /* ExerciseCalendar.swift in Sources */,
@@ -1379,6 +1386,7 @@
 				79B8B27125A26A410099D932 /* UIEdgeInsets+Edges.swift in Sources */,
 				0749FE802D13D04300BF57F2 /* LiftsOnDateSummary.swift in Sources */,
 				0784FF572F269E130037EECF /* ExerciseLookupIntent.swift in Sources */,
+				076053DF2F390AB20039B72A /* ExerciseLookupShortcutPhrases.swift in Sources */,
 				078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */,
 				79886C2825A00D3500FC6CDC /* Exercise+Relevance.swift in Sources */,
 			);
@@ -1656,7 +1664,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = Heavier/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Heavier;
+				INFOPLIST_KEY_CFBundleDisplayName = $PRODUCT_NAME;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1685,7 +1693,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				INFOPLIST_FILE = Heavier/Resources/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Heavier;
+				INFOPLIST_KEY_CFBundleDisplayName = $PRODUCT_NAME;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (

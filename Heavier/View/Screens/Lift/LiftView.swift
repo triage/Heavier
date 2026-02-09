@@ -184,59 +184,64 @@ struct LiftView: View {
     var body: some View {
         NavigationView {
             VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+                ScrollView {
 #if !APPCLIP
-                TappableTipView(tip: RecordLiftSiriTip())
+            TappableTipView(tip: RecordLiftSiriTip())
+                        .padding(.bottom, Theme.Spacing.medium)
 #endif
-                MostRecentLift(lift: lift)
-                HStack {
-                    Button(action: {
-                        sheetType = .calendar
-                    }, label: {
-                        DateButton(date: $dateObserved.value)
-                    })
-                    
-                    Button(action: {
-                        sheetType = .notes
-                    }, label: {
-                        LiftButton(
-                            text: String(localized: "Notes", comment: "Notes"),
-                            imageName: "note.text",
-                            selected: notes.count > 0,
-                            imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
-                        )
-                    })
-                }.zIndex(1)
-                
-                LiftPicker(
-                    label: "sets",
-                    range: 1...20,
-                    interval: 1,
-                    value: $sets,
-                    initialValue: Float(lift?.sets ?? 1)
-                ).zIndex(0)
-                
-                LiftPicker(
-                    label: "reps",
-                    range: 1...50,
-                    interval: 1,
-                    value: $reps,
-                    initialValue: Float(lift?.reps ?? 1)
-                ).zIndex(0)
-                
-                LiftPicker(
-                    label: Settings.shared.units.label,
-                    range: 0...Settings.shared.units.maxWeight,
-                    interval: Settings.shared.units.interval,
-                    value: $weight,
-                    initialValue: Float(lift?.weightLocalized.weight ?? 1),
-                    allowCustomInput: true
-                ).zIndex(0)
-                
-                HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
-                    Text(volumeText)
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.giga)
-                        .minimumScaleFactor(0.4)
-                        .lineLimit(1)
+                    MostRecentLift(lift: lift)
+                    VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+                        HStack {
+                            Button(action: {
+                                sheetType = .calendar
+                            }, label: {
+                                DateButton(date: $dateObserved.value)
+                            })
+                            
+                            Button(action: {
+                                sheetType = .notes
+                            }, label: {
+                                LiftButton(
+                                    text: String(localized: "Notes", comment: "Notes"),
+                                    imageName: "note.text",
+                                    selected: notes.count > 0,
+                                    imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
+                                )
+                            })
+                        }.zIndex(1)
+                        
+                        LiftPicker(
+                            label: "sets",
+                            range: 1...20,
+                            interval: 1,
+                            value: $sets,
+                            initialValue: Float(lift?.sets ?? 1)
+                        ).zIndex(0)
+                        
+                        LiftPicker(
+                            label: "reps",
+                            range: 1...50,
+                            interval: 1,
+                            value: $reps,
+                            initialValue: Float(lift?.reps ?? 1)
+                        ).zIndex(0)
+                        
+                        LiftPicker(
+                            label: Settings.shared.units.label,
+                            range: 0...Settings.shared.units.maxWeight,
+                            interval: Settings.shared.units.interval,
+                            value: $weight,
+                            initialValue: Float(lift?.weightLocalized.weight ?? 1),
+                            allowCustomInput: true
+                        ).zIndex(0)
+                        
+                        HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
+                            Text(volumeText)
+                                .sfCompactDisplay(.medium, size: Theme.Font.Size.giga)
+                                .minimumScaleFactor(0.4)
+                                .lineLimit(1)
+                        }
+                    }
                 }
 
                 Button(action: {

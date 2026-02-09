@@ -25,15 +25,12 @@ struct RecordLiftSiriTip: SiriTip {
         String(localized: "Back squat, 3 sets of 6 reps, 185 pounds"),
     ]
     
-    var message: Text {
-        Text(reasons.joined(separator: ".\n"))
+    var examples: [String] {
+        reasons
     }
  
     var invocationPhrases: [String] {
-        [
-            String(localized: "Record a lift in Heavier"),
-            String(localized: "Heavier lift"),
-        ]
+        RecordLiftShortcutPhrases.strings
     }
 
     var actions: [Action] {
@@ -46,7 +43,7 @@ struct RecordLiftSiriTip: SiriTip {
                 event.donations.count > 2
             },
             #Rule(Self.liftRecorded) { event in
-                event.donations.count < 20
+                event.donations.count < 10
             }
         ]
     }
