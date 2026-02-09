@@ -19,14 +19,12 @@ struct RecordLiftSiriTip: SiriTip {
         Image("tip")
     }
     
-    private let reasons = [
-        String(localized: "Barbell deadlift, 3 sets of 10, 225 pounds"),
-        String(localized: "6 reps of leg press at 400 pounds"),
-        String(localized: "Back squat, 3 sets of 6 reps, 185 pounds"),
-    ]
-    
     var examples: [String] {
-        reasons
+        [
+            String(localized: "Barbell deadlift, 3 sets of 10, 225 pounds"),
+            String(localized: "6 reps of leg press at 400 pounds"),
+            String(localized: "Back squat, 3 sets of 6 reps, 185 pounds")
+        ]
     }
  
     var invocationPhrases: [String] {
@@ -34,17 +32,17 @@ struct RecordLiftSiriTip: SiriTip {
     }
 
     var actions: [Action] {
-        [Action(id: "learn-more", title: "Try These")]
+        [Action(id: "learn-more", title: String(localized: "Try These"))]
     }
 
     var rules: [Rule] {
         [
-            #Rule(Self.liftRecorded) { event in
-                event.donations.count > 2
-            },
-            #Rule(Self.liftRecorded) { event in
-                event.donations.count < 10
-            }
+//            #Rule(Self.liftRecorded) { event in
+//                event.donations.count > 2
+//            },
+//            #Rule(Self.liftRecorded) { event in
+//                event.donations.count < 10
+//            }
         ]
     }
 }

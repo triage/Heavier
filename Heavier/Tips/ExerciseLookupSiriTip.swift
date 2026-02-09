@@ -19,28 +19,30 @@ struct ExerciseLookupSiriTip: SiriTip {
     }
     
     var examples: [String] {
-        exercises
+        [
+            String(localized: LocalizedStringResource("leg press", table: "Exercises")),
+            String(localized: LocalizedStringResource("glute kickback", table: "Exercises")),
+            String(localized: LocalizedStringResource("dumbbell shoulder press", table: "Exercises"))
+        ]
     }
-    
-    let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]
 
     var invocationPhrases: [String] {
         ExerciseLookupShortcutPhrases.strings
     }
 
     var actions: [Action] {
-        [Action(id: "learn-more", title: "Try These")]
+        [Action(id: "learn-more", title: String(localized: "Try These"))]
     }
 
     var rules: [Rule] {
         var rules: [Rule] {
             [
-                #Rule(Self.appForegrounded) { event in
-                    event.donations.count > 2
-                },
-                #Rule(Self.appForegrounded) { event in
-                    event.donations.count < 10
-                }
+//                #Rule(Self.appForegrounded) { event in
+//                    event.donations.count > 2
+//                },
+//                #Rule(Self.appForegrounded) { event in
+//                    event.donations.count < 10
+//                }
             ]
         }
     }
