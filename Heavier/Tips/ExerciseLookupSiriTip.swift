@@ -37,12 +37,12 @@ struct ExerciseLookupSiriTip: SiriTip {
     var rules: [Rule] {
         var rules: [Rule] {
             [
-//                #Rule(Self.appForegrounded) { event in
-//                    event.donations.count > 2
-//                },
-//                #Rule(Self.appForegrounded) { event in
-//                    event.donations.count < 10
-//                }
+                #Rule(Self.appForegrounded) { event in
+                    event.donations.count > 2
+                },
+                #Rule(Self.appForegrounded) { event in
+                    event.donations.count < 10
+                }
             ]
         }
     }
