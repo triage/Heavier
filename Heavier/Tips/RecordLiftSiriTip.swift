@@ -7,7 +7,7 @@ import TipKit
  
 /// Tip that becomes eligible after the user saves their first lift,
 /// prompting them to try recording a lift with Siri.
-struct RecordLiftSiriTip: Tip {
+struct RecordLiftSiriTip: SiriTip {
  
     static let liftRecorded = Tips.Event(id: "liftRecorded")
  
@@ -19,24 +19,30 @@ struct RecordLiftSiriTip: Tip {
         Image("tip")
     }
     
-    private let reasons = [
-        String(localized: "Barbell deadlift, 3 sets of 10, 225 pounds"),
-        String(localized: "6 reps of leg press at 400 pounds"),
-        String(localized: "Back squat, 3 sets of 6 reps, 185 pounds"),
-    ]
-    
-    var message: Text {
-        Text(reasons.joined(separator: ".\n"))
+    var examples: [String] {
+        [
+            String(localized: "Barbell deadlift, 3 sets of 10, 225 pounds"),
+            String(localized: "6 reps of leg press at 400 pounds"),
+            String(localized: "Back squat, 3 sets of 6 reps, 185 pounds")
+        ]
     }
  
+    var invocationPhrases: [String] {
+        RecordLiftShortcutPhrases.strings
+    }
+
+    var actions: [Action] {
+        [Action(id: "learn-more", title: String(localized: "Try These"))]
+    }
+
     var rules: [Rule] {
         [
-            #Rule(Self.liftRecorded) { event in
-                event.donations.count > 2
-            },
-            #Rule(Self.liftRecorded) { event in
-                event.donations.count < 20
-            }
+//            #Rule(Self.liftRecorded) { event in
+//                event.donations.count > 2
+//            },
+//            #Rule(Self.liftRecorded) { event in
+//                event.donations.count < 10
+//            }
         ]
     }
 }

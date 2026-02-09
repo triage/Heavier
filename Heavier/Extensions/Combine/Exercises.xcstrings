@@ -13522,7 +13522,6 @@
       }
     },
     "dumbbell shoulder press" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17097,7 +17096,6 @@
       }
     },
     "glute kickback" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23727,7 +23725,6 @@
       }
     },
     "leg press" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
