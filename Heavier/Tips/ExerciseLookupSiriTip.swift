@@ -4,11 +4,10 @@
 //
  
 import TipKit
- 
+
 /// Tip that becomes eligible after the user saves their first lift,
 /// prompting them to try recording a lift with Siri.
-struct ExerciseLookupSiriTip: Tip {
- 
+struct ExerciseLookupSiriTip: SiriTip {
     static let appForegrounded = Tips.Event(id: "appForegrounded")
  
     var title: Text {
@@ -19,20 +18,31 @@ struct ExerciseLookupSiriTip: Tip {
         Image("tip")
     }
     
-    var message: Text {
-        Text(exercises.map {
-            String(localized: LocalizedStringResource(String.LocalizationValue($0), table: "Exercises"))
-        }.joined(separator: ",\n"))
+    var examples: [String] {
+        [
+            String(localized: LocalizedStringResource("leg press", table: "Exercises")),
+            String(localized: LocalizedStringResource("glute kickback", table: "Exercises")),
+            String(localized: LocalizedStringResource("dumbbell shoulder press", table: "Exercises"))
+        ]
     }
-    
-    let exercises = ["leg press", "glute kickback", "dumbbell shoulder press"]
-    
+
+    var invocationPhrases: [String] {
+        ExerciseLookupShortcutPhrases.strings
+    }
+
+    var actions: [Action] {
+        [Action(id: "learn-more", title: String(localized: "Try These"))]
+    }
+
     var rules: [Rule] {
         var rules: [Rule] {
             [
-                #Rule(Self.appForegrounded) { event in
-                    event.donations.count < 10
-                }
+//                #Rule(Self.appForegrounded) { event in
+//                    event.donations.count > 2
+//                },
+//                #Rule(Self.appForegrounded) { event in
+//                    event.donations.count < 10
+//                }
             ]
         }
     }
