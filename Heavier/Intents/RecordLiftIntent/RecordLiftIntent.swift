@@ -186,17 +186,25 @@ struct RecordLiftIntent: AppIntent {
 }
 
 struct LiftShortcuts: AppShortcutsProvider {
+    // IMPORTANT: AppShortcutPhrase values must be inline string literals.
+    // The system extracts phrases at build time via static analysis and
+    // cannot resolve references to properties in other types.
     static var appShortcuts: [AppShortcut] {
         return [
             AppShortcut(
                 intent: RecordLiftIntent(),
-                phrases: RecordLiftShortcutPhrases.appShortcutPhrases,
+                phrases: [
+                    "Record in \(.applicationName)",
+                ],
                 shortTitle: LocalizedStringResource("Record a lift"),
                 systemImageName: "scalemass.fill"
             ),
             AppShortcut(
                 intent: ExerciseLookupIntent(),
-                phrases: ExerciseLookupShortcutPhrases.appShortcutPhrases,
+                phrases: [
+                    "Lookup in \(.applicationName)",
+                    "What should I lift in \(.applicationName)",
+                ],
                 shortTitle: LocalizedStringResource("Lookup exercise"),
                 systemImageName: "magnifyingglass"
             )
