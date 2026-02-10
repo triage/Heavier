@@ -27,6 +27,7 @@
 	<key>INIntentsSupported</key>
 	<array>
 		<string>RecordLiftIntent</string>
+		<string>ExerciseLookupIntent</string>
 		<string>ExerciseSearchIntent</string>
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
