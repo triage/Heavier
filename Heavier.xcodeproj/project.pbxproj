@@ -336,7 +336,6 @@
 		0753DCB22D1F4DF900507CDC /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		075905842CF22F8B00536BAF /* Intents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Intents.framework; path = System/Library/Frameworks/Intents.framework; sourceTree = SDKROOT; };
 		075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+ExactMatch.swift"; sourceTree = "<group>"; };
-		075905992CF3D7D500536BAF /* ExerciseSearchIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseSearchIntent.swift; sourceTree = "<group>"; };
 		076053DE2F390AB10039B72A /* ExerciseLookupShortcutPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupShortcutPhrases.swift; sourceTree = "<group>"; };
 		076053E02F390BB90039B72A /* RecordLiftShortcutPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftShortcutPhrases.swift; sourceTree = "<group>"; };
 		077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntent.swift; sourceTree = "<group>"; };
@@ -628,7 +627,6 @@
 			children = (
 				0784FF552F269E020037EECF /* ExerciseLookupIntent */,
 				07E3EA272CF9710500E02286 /* RecordLiftIntent */,
-				075905992CF3D7D500536BAF /* ExerciseSearchIntent.swift */,
 				075905972CF3CF3800536BAF /* Exercise+ExactMatch.swift */,
 				070096B92EEE640300E90826 /* FuzzyMatchTests.swift */,
 			);
