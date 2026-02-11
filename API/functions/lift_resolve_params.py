@@ -45,6 +45,9 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Remove plurals from the exercise name
         Do not omit words from the exercise name
         Be flexible about word order in exercise names — "Russian cable twists" and "cable Russian twists" refer to the same exercise. When matching to known or recent exercises, treat any reordering of the same words as a match.
+        IMPORTANT - Written Numbers:
+        Convert any written-out numbers to their numeric values (e.g., "one" → 1, "nine" → 9, "twenty" → 20, "forty five" → 45).
+        Always return weight, reps, and sets as JSON numbers, NEVER as strings.
         Include exercise movement type "push" "pull" "legs" or "core"
         {recent_context}
 
@@ -102,6 +105,10 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         ---
         Example (English): "10 pull-ups"
         Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up", movementType: "pull" }}
+        ---
+        Example (English - written numbers): "Close grip cable row one set of nine reps at 158 pounds"
+        Result: {{ weight: 158, sets: 1, reps: 9, exercise: "close grip cable row", movementType: "pull" }}
+        Reasoning: "one" → 1, "nine" → 9. "cable roll" is likely "cable row". Always return numeric values, not strings.
         ---
         Example (English - garbled): "Bench press at wraps"
         Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push" }}
