@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Tutti i tuoi sollevamenti. In un unico posto."
+content: |
+  Quanto ho sollevato l'ultima volta alla panca?<br />Quante trazioni ho fatto?<br />Tutto a portata di mano.<br /><br />
+  Heavier fornisce un semplice elenco di tutti i tuoi esercizi, con il sollevamento più recente e la data ben evidenziati.
+image:
+  src: "images/exercises.png"
+  alt: "App di Sovraccarico Progressivo - Esercizi"

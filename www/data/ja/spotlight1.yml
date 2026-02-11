@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "すべてのリフト。一か所に。"
+content: |
+  前回のベンチプレスはどれくらいだった?<br />プルアップは何回やった?<br />すべてが指先に。<br /><br />
+  Heavierは、すべてのエクササイズのシンプルなリストを提供し、最新のリフトと日付を目立つように表示します。
+image:
+  src: "images/exercises.png"
+  alt: "Progressive Overload app - Exercises"

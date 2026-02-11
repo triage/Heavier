@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Entrada rápida para você manter o foco."
+content: |
+  Heavier torna muito mais fácil registrar suas repetições, séries e peso.
+  Volte aos seus pesos mais rápido e com menos dor de cabeça. Com entradas grandes e deslizáveis para suas mãos trêmulas e suadas. Teclados são desajeitados e propensos a erros. Heavier é rápido.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Progressive Overload app - Lift input"

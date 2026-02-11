@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Rezumat zilnic al antrenamentelor tale"
+content: |
+  Heavier oferă o listă completă a tuturor exercițiilor tale dintr-o zi dată.<br /><br />
+  Vezi ce ai făcut data trecută și ce trebuie să faci astăzi.
+image:
+  src: "images/liftsOnDay.png"
+  alt: "Aplicație Progressive Overload - Exerciții pe zi"

@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "KI-gestütztes Krafttraining"
+content: |
+  <p>
+    <h3>Heavier nutzt künstliche Intelligenz, um dein Training zu analysieren und personalisierte Anleitung zu bieten—wie ein Krafttrainer in deiner Tasche. Kein Raten mehr, welches Gewicht du verwenden sollst oder ob dein Programm Lücken hat.</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="KI-Coaching-Empfehlung" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="KI-Trainingsanalyse" />
+      </div>
+    </div>
+
+    <h2>Intelligente Empfehlungen für jeden Satz</h2>
+
+    Vor jeder Übung schaut Heavier sich deine Historie für diese Übung an und empfiehlt ein Ziel für den Tag:
+
+    <h3>Gewicht erhöhen</h3> Wenn du deine Wiederholungen konstant geschafft hast, ist es Zeit, Gewicht hinzuzufügen. Heavier erkennt, wann du bereit bist, fortzuschreiten, und schlägt eine angemessene Erhöhung vor.
+
+    <h3>Wiederholungen erhöhen</h3> Noch nicht bereit für mehr Gewicht? Die KI könnte empfehlen, ein oder zwei Wiederholungen hinzuzufügen, um Volumen aufzubauen und dich auf deinen nächsten Gewichtssprung vorzubereiten.
+
+    <h3>Halten</h3> Manchmal ist konstant bleiben die richtige Entscheidung. Wenn du kürzlich Gewicht erhöht hast oder Anzeichen von Ermüdung zeigst, wird Heavier vorschlagen, deine Gewinne zu konsolidieren.
+
+    <h3>Gewicht verringern</h3> Erholung ist wichtig. Wenn deine Leistung sinkt, erkennt die KI dies und empfiehlt, zurückzutreten, um Übertraining zu vermeiden.
+
+    <h2>Trainingsaufteilungs-Analyse</h2>
+
+    Heavier schaut nicht nur auf einzelne Übungen—es analysiert dein gesamtes Trainingsprogramm, um dir zu helfen, eine ausgewogene Physis aufzubauen und Ungleichgewichte zu vermeiden, die zu Verletzungen führen können.
+
+    <h3>Muskelgruppenabdeckung</h3> Trainierst du genug Beine? Ist dein Push-zu-Pull-Verhältnis ausgewogen? Heavier verfolgt, welche Muskelgruppen du trainierst, und kennzeichnet alle, die vernachlässigt werden.
+
+    <h3>Bewegungsmuster-Einblicke</h3> Ein ausgewogenes Programm umfasst eine Vielzahl von Bewegungsmustern: Beugen, Kniebeugen, Drücken, Ziehen und Tragen. Die KI identifiziert Lücken in deinem Training und schlägt Bewegungen vor, um sie zu füllen.
+
+    <h3>Personalisierte Vorschläge</h3> Basierend auf deiner Trainingshistorie und deinen Zielen bietet Heavier spezifische Übungsvorschläge, um dein Programm abzurunden—sei es das Hinzufügen von mehr horizontalem Ziehen, die Integration einseitiger Arbeit oder den Aufbau einer zurückbleibenden Muskelgruppe.
+
+    <h2>Trainiere intelligenter</h2>
+
+    Progressive Überlastung ist der Schlüssel, um stärker zu werden, aber genau zu wissen, wie man in jeder Sitzung fortschreitet, ist der Punkt, an dem die meisten Kraftsportler kämpfen. Die KI von Heavier nimmt das Raten aus der Programmierung heraus, damit du dich auf das Wesentliche konzentrieren kannst: aufzutauchen und die Arbeit zu erledigen.
+  </p>

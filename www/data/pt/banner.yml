@@ -1,0 +1,9 @@
+####################### Banner #########################
+style: "style1 orient-left content-align-left image-position-right onload-image-fade-in onload-content-fade-right"
+title : "Treino de força com IA para iOS"
+content : |
+  Registro sem usar as mãos. Programação personalizada. Progresso mais inteligente.
+button:
+  label : "Baixar"
+  link : https://apps.apple.com/us/app/heavier/id1543576981"
+video: "/Web - 50p.mov"

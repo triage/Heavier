@@ -1,0 +1,26 @@
+title : "Heavierの記事"
+style: "style4 large"
+items:
+  # feature item loop
+  - name : "Heavier — iOS向けプログレッシブオーバーロード・ウェイトリフティングトラッカーアプリ — パート1:Siri + Apple Intelligenceでハンズフリーによる問題解決"
+    content : "プログレッシブオーバーロードを追跡する目的で、ストアに存在するすべてのアプリを試しましたが、ほとんどは、IMO、実際にペンと紙でリフトを記録するよりも不格好で過度に複雑なステップダウンです。ここでは、私たちの動機とミッションを掘り下げます。"
+    link: https://medium.com/@jacksonadams/heavier-a-progressive-overload-weightlifting-tracker-app-for-ios-part-1-solving-problems-by-f025d29712c1
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Qs_DxLQq3akrkWPbIhCj4g.gif"
+    # style : "style2 major"
+
+  # feature item loop
+  - name : "Heavier — iOS向けプログレッシブオーバーロード・ウェイトリフティングトラッカーアプリ — パート2:要件 + デザイン"
+    content : "アプリの要件とデザイン、競合環境、およびSiri Journal App Intentの実装計画について説明します。"
+    link: https://medium.com/p/2596873c9da4
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Q2ubVbsoJxOJFmVDlbdoOw.gif"
+    # style : "solid style2 major"
+
+  # feature item loop
+  - name : "Heavier — iOS向けプログレッシブオーバーロード・ウェイトリフティングトラッカーアプリ — パート3:Siri Journal App Intent / Apple Intelligence"
+    content : "携帯電話をロッカーに入れたままにしておきましょう!パート3では、自然言語を取得し、それを構造化された形式に変換し、その構造化された形式を使用してアプリを更新する方法についてのエンジニアリングアプローチについて説明します。"
+    link: https://medium.com/p/1f8f64d834aa/edit
+    image: "https://cdn-images-1.medium.com/max/1600/1*JlIgclvvNAC4j4byDnypNw.gif"
+    # style : "solid style2 major"
+
+
+

@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "AI 기반 근력 트레이닝"
+content: |
+  <p>
+    <h3>Heavier는 인공 지능을 사용하여 훈련을 분석하고 개인화된 지침을 제공합니다—주머니 속의 근력 코치를 갖는 것과 같습니다. 더 이상 어떤 무게를 사용할지 추측하거나 프로그램에 공백이 있는지 궁금해할 필요가 없습니다.</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="AI coaching recommendation" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="AI training analysis" />
+      </div>
+    </div>
+
+    <h2>모든 세트를 위한 스마트한 추천</h2>
+
+    각 리프트 전에 Heavier는 해당 운동의 이력을 확인하고 그날의 목표를 권장합니다:
+
+    <h3>무게 증가</h3> 일관되게 반복 횟수를 달성하고 있다면 무게를 추가할 때입니다. Heavier는 진행할 준비가 되었을 때를 인식하고 적절한 증가를 제안합니다.
+
+    <h3>반복 횟수 증가</h3> 더 많은 무게를 감당할 준비가 되지 않았습니까? AI는 볼륨을 구축하고 다음 무게 점프를 준비하기 위해 1~2회를 추가할 것을 권장할 수 있습니다.
+
+    <h3>유지</h3> 때로는 안정적으로 유지하는 것이 올바른 선택입니다. 최근에 무게를 늘렸거나 피로의 징후를 보이는 경우 Heavier는 이득을 굳히는 것을 제안합니다.
+
+    <h3>무게 감소</h3> 회복이 중요합니다. 성능이 하락하는 경우 AI는 이를 인식하고 과훈련을 피하기 위해 후퇴할 것을 권장합니다.
+
+    <h2>훈련 분할 분석</h2>
+
+    Heavier는 개별 운동만 보는 것이 아니라 전체 훈련 프로그램을 분석하여 균형 잡힌 체격을 구축하고 부상으로 이어질 수 있는 불균형을 피하는 데 도움을 줍니다.
+
+    <h3>근육 그룹 커버리지</h3> 다리를 충분히 운동하고 있습니까? 푸시 대 풀 비율이 균형을 이루고 있습니까? Heavier는 훈련하고 있는 근육 그룹을 추적하고 무시되고 있는 것에 플래그를 지정합니다.
+
+    <h3>동작 패턴 인사이트</h3> 균형 잡힌 프로그램에는 다양한 동작 패턴이 포함됩니다: 힌지, 스쿼트, 프레스, 풀 및 캐리. AI는 훈련의 공백을 식별하고 이를 채울 동작을 제안합니다.
+
+    <h3>개인화된 제안</h3> 훈련 이력 및 목표를 기반으로 Heavier는 프로그램을 완성하기 위한 특정 운동 제안을 제공합니다—더 많은 수평 풀, 일측 작업 통합 또는 뒤처진 근육 그룹 구축 등.
+
+    <h2>더 똑똑하게 훈련하세요</h2>
+
+    점진적 과부하는 더 강해지는 열쇠이지만 각 세션에서 정확히 어떻게 진행할지 아는 것은 대부분의 리프터가 어려워하는 부분입니다. Heavier의 AI는 프로그래밍에서 추측을 제거하여 중요한 것에 집중할 수 있도록 합니다: 나타나서 일을 하는 것.
+  </p>

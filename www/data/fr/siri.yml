@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Opération mains libres avec Siri et Apple Intelligence. Dites simplement :"
+content: |
+  <p class="header">« Enregistrer une série dans Heavier »<br /></p>
+  « Presse à cuisses, 500 livres, 10 répétitions »<br />
+  « 5 répétitions, 225 livres, développé couché »<br />
+  « Soulevé de terre, 315 livres, 3 répétitions »
+background_video: "background-video.mov"

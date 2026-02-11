@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Saisie rapide pour rester concentré."
+content: |
+  Heavier facilite grandement l'enregistrement de vos répétitions, séries et poids.
+  Retournez à vos poids plus rapidement et sans tracas. Avec de grandes interfaces glissables pour vos mains tremblantes et en sueur. Les claviers sont maladroits et sujets aux erreurs. Heavier est rapide.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Application Progressive Overload - Saisie de série"

@@ -5,6 +5,8 @@
 theme = "hugo-story"
 
 sectionPagesMenu = 'main'
+defaultContentLanguage = "en"
+defaultContentLanguageInSubdir = false
 
 ## -----------------------------------------------
 ## Publish
@@ -28,6 +30,71 @@ publishDir = "public"
 
 disableKinds = ["taxonomy", "section"]
 googleAnalytics = "G-ZH6TQPPPE7"
+
+## -----------------------------------------------
+## Languages
+## -----------------------------------------------
+
+[languages]
+  [languages.en]
+    languageName = "English"
+    weight = 1
+    contentDir = "content"
+    languageCode = "en-US"
+
+  [languages.ro]
+    languageName = "Română"
+    weight = 2
+    contentDir = "content"
+    languageCode = "ro-RO"
+
+  [languages.de]
+    languageName = "Deutsch"
+    weight = 3
+    contentDir = "content"
+    languageCode = "de-DE"
+
+  [languages.fr]
+    languageName = "Français"
+    weight = 4
+    contentDir = "content"
+    languageCode = "fr-FR"
+
+  [languages.es]
+    languageName = "Español"
+    weight = 5
+    contentDir = "content"
+    languageCode = "es-ES"
+
+  [languages.it]
+    languageName = "Italiano"
+    weight = 6
+    contentDir = "content"
+    languageCode = "it-IT"
+
+  [languages.sv]
+    languageName = "Svenska"
+    weight = 7
+    contentDir = "content"
+    languageCode = "sv-SE"
+
+  [languages.ja]
+    languageName = "日本語"
+    weight = 8
+    contentDir = "content"
+    languageCode = "ja-JP"
+
+  [languages.ko]
+    languageName = "한국어"
+    weight = 9
+    contentDir = "content"
+    languageCode = "ko-KR"
+
+  [languages.pt]
+    languageName = "Português"
+    weight = 10
+    contentDir = "content"
+    languageCode = "pt-PT"
 
 ## -----------------------------------------------
 ## Site Parameters

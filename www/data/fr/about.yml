@@ -1,0 +1,43 @@
+####################### Privacy Policy #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "À propos de Heavier - Application Progressive Overload"
+content: |
+  <p>
+  Heavier est une plateforme d'entraînement de force dopée à l'IA pour iOS avec un design épuré et sans distraction. Suivez vos séries mains libres avec l'intégration Siri, recevez des recommandations de programmation quotidienne personnalisées, et laissez l'établissement intelligent d'objectifs guider votre progression. Nous vous aidons à vous entraîner plus intelligemment, à pousser plus fort et à devenir plus fort—un entraînement à la fois.
+  <br /><br />
+  <img src="https://muscleandhealth.com/wp-content/uploads/2022/11/4_Ways_Your_Phone_Is_Sabotaging_Your_Gym_Session.png" alt="Utilisation du téléphone entre les séries à la salle" width="100%">
+  <br /><br />
+  <h3>Moins de clics. Moins de temps d'écran. Sans fioritures, sans encombrement.</h3>
+  Heavier se concentre strictement sur l'essentiel.
+  Pas besoin de démarrer et terminer un entraînement, définir votre temps de repos, créer un compte, etc.
+  <br /><br />
+  <table>
+    <tr>
+      <td></td>
+      <td>Heavier</td>
+      <td>Autres applications</td>
+    </tr>
+    <tr>
+      <td>Saisie rapide</td>
+      <td>✅</td>
+      <td>❌</td>
+    </tr>
+    <tr>
+      <td>"Hey Siri"</td>
+      <td>✅</td>
+      <td>❌</td>
+    </tr>
+    <tr>
+      <td>Besoin de démarrer/terminer un "entraînement" à chaque session</td>
+      <td>🙅‍♂️</td>
+      <td>😤</td>
+    </tr>
+    <tr>
+      <td>Fonctionnalités superflues (classement, fonctionnalités sociales, séries, badges, réalisations)</td>
+      <td>❌</td>
+      <td>✔</td>
+    </tr>
+  </table>
+  </p>
+

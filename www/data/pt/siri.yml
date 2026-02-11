@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Operação mãos livres com Siri e Apple Intelligence. Basta dizer:"
+content: |
+  <p class="header">"Registrar um levantamento no Heavier"<br /></p>
+  "Leg press, 225 quilos, 10 repetições"<br />
+  "5 repetições, 100 quilos, supino"<br />
+  "Levantamento terra, 140 quilos, 3 repetições"
+background_video: "background-video.mov"

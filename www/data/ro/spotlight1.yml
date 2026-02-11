@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Toate exercițiile tale. Într-un singur loc."
+content: |
+  Cât am tras la piept data trecută?<br />Câte tracțiuni am făcut?<br />Toate la îndemâna ta.<br /><br />
+  Heavier oferă o listă simplă a tuturor exercițiilor tale, cu cel mai recent exercițiu și data evidențiate vizibil.
+image:
+  src: "images/exercises.png"
+  alt: "Aplicație Progressive Overload - Exerciții"

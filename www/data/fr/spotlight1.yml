@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Tous vos exercices. En un seul endroit."
+content: |
+  Combien ai-je soulevé au développé couché la dernière fois ?<br />Combien de tractions ai-je faites ?<br />Tout à portée de main.<br /><br />
+  Heavier fournit une liste simple de tous vos exercices, avec la série la plus récente et la date mises en évidence.
+image:
+  src: "images/exercises.png"
+  alt: "Application Progressive Overload - Exercices"

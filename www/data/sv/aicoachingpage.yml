@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "AI-driven styrketräning"
+content: |
+  <p>
+    <h3>Heavier använder artificiell intelligens för att analysera din träning och ge personlig vägledning—som att ha en styrketränare i fickan. Slut på att gissa vilken vikt du ska använda eller undra om ditt program har luckor.</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="AI coaching recommendation" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="AI training analysis" />
+      </div>
+    </div>
+
+    <h2>Smarta rekommendationer för varje set</h2>
+
+    Före varje lyft tittar Heavier på din historik för den övningen och rekommenderar ett mål för dagen:
+
+    <h3>Öka vikt</h3> Om du har träffat dina reps konsekvent är det dags att lägga till vikt. Heavier känner igen när du är redo att progressera och föreslår en lämplig ökning.
+
+    <h3>Öka reps</h3> Inte redo för mer vikt? AI kan rekommendera att lägga till ett par reps för att bygga volym och förbereda för ditt nästa vikthopp.
+
+    <h3>Bibehåll</h3> Ibland är det rätta valet att hålla stadigt. Om du nyligen ökade vikten eller visar tecken på trötthet, kommer Heavier att föreslå att du konsoliderar dina vinster.
+
+    <h3>Minska vikt</h3> Återhämtning är viktigt. Om din prestation trendar nedåt känner AI igen detta och rekommenderar att backa för att undvika överträning.
+
+    <h2>Träningssplitanalys</h2>
+
+    Heavier tittar inte bara på enskilda övningar—den analyserar hela ditt träningsprogram för att hjälpa dig bygga en balanserad fysik och undvika obalanser som kan leda till skador.
+
+    <h3>Muskelgrupptäckning</h3> Tränar du ben tillräckligt? Är din tryck-till-drag-ratio balanserad? Heavier spårar vilka muskelgrupper du tränar och flaggar de som blir försummade.
+
+    <h3>Rörelsemönsterinsikter</h3> Ett välavrundad program inkluderar en mängd olika rörelsemönster: hängningar, squats, pressar, drag och carries. AI identifierar luckor i din träning och föreslår rörelser för att fylla dem.
+
+    <h3>Personliga förslag</h3> Baserat på din träningshistorik och mål erbjuder Heavier specifika övningsförslag för att avrunda ditt program—oavsett om det är att lägga till mer horisontellt drag, inkorporera unilateralt arbete eller bygga upp en eftersläpande muskelgrupp.
+
+    <h2>Träna smartare</h2>
+
+    Progressiv överbelastning är nyckeln till att bli starkare, men att veta exakt hur man ska progressera varje session är där de flesta lyftare kämpar. Heaviers AI tar bort gissningsleken från programmering så att du kan fokusera på det som betyder något: att dyka upp och lägga ner arbetet.
+  </p>

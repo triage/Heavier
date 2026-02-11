@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Alla dina lyft. På ett ställe."
+content: |
+  Hur mycket bänkpressade jag senast?<br />Hur många pull-ups gjorde jag?<br />Allt vid dina fingertoppar.<br /><br />
+  Heavier tillhandahåller en enkel lista över alla dina övningar, med det senaste lyftet och datumet tydligt markerat.
+image:
+  src: "images/exercises.png"
+  alt: "Progressive Overload app - Exercises"

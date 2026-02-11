@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "아름다운 캘린더"
+content: |
+  Heavier는 과거 운동을 검토할 수 있는 멋진 캘린더와 동작 유형(푸시, 풀, 다리 및 코어)별로 운동을 필터링할 수 있는 기능을 제공합니다.<br /><br />
+  운동의 장기적인 추세를 파악하여 모든 근육 그룹을 대상으로 하고 있는지 확인하세요. 일주일에 몇 번 다리를 운동하고 있습니까? 추가 풀 데이 또는 추가 코어 운동을 추가할 때일 수 있습니다. Heavier는 시각적 인사이트를 제공합니다.
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload app - calendar"
+
+

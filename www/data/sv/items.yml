@@ -1,0 +1,26 @@
+title : "Heavier-artiklar"
+style: "style4 large"
+items:
+  # feature item loop
+  - name : "Heavier — En progressiv överbelastnings-tyngdlyftnings-tracker-app för iOS — Del 1: Lösa problem genom att gå handsfree med Siri + Apple Intelligence"
+    content : "Jag har provat alla appar som finns i butiken för att spåra progressiv överbelastning, och de flesta är, enligt min mening, faktiskt ett klumpigt överkomplext steg ner från att logga dina lyft med penna och papper. Här dyker vi in i våra motiveringar och uppdrag."
+    link: https://medium.com/@jacksonadams/heavier-a-progressive-overload-weightlifting-tracker-app-for-ios-part-1-solving-problems-by-f025d29712c1
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Qs_DxLQq3akrkWPbIhCj4g.gif"
+    # style : "style2 major"
+
+  # feature item loop
+  - name : "Heavier — En progressiv överbelastnings-tyngdlyftnings-tracker-app för iOS — Del 2: Krav + Design"
+    content : "Vi diskuterar kraven och designen för appen, det konkurrerande universum, och hur vi planerar att implementera Siri Journal App Intent."
+    link: https://medium.com/p/2596873c9da4
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Q2ubVbsoJxOJFmVDlbdoOw.gif"
+    # style : "solid style2 major"
+
+  # feature item loop
+  - name : "Heavier — En progressiv överbelastnings-tyngdlyftnings-tracker-app för iOS — Del 3: Siri Journal App Intent / Apple Intelligence"
+    content : "Håll din telefon i skåpet! I Del 3 diskuterar vi ingenjörsmetoden för hur man tar naturligt språk, konverterar det till ett strukturerat format och sedan använder det strukturerade formatet för att uppdatera appen."
+    link: https://medium.com/p/1f8f64d834aa/edit
+    image: "https://cdn-images-1.medium.com/max/1600/1*JlIgclvvNAC4j4byDnypNw.gif"
+    # style : "solid style2 major"
+
+
+

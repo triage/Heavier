@@ -1,0 +1,13 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "ai-coaching"
+title : "AI搭載のストレングスコーチ"
+content: |
+  Heavierは、AIを使用してよりスマートなトレーニングをサポートします。<br /><br />
+  <strong>パーソナライズされた推奨事項</strong> — トレーニング履歴に基づいた重量と回数の提案を受け取ります。<br />
+  <strong>進捗インサイト</strong> — AIがトレンドを分析し、何が効果的かを特定します。<br />
+  <strong>ワークアウトプランニング</strong> — AIにトレーニングプログラムの構築または調整を手伝ってもらいましょう。<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">詳細を見る</a>
+image:
+  src: "images/recommendation.png"
+  alt: "Heavier AI Coaching"

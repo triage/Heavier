@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "ワークアウトの日次サマリー"
+content: |
+  Heavierは、特定の日のすべてのリフトの完全なリストを提供します。<br /><br />
+  前回何をしたか、今日何をする必要があるかを確認できます。
+image:
+  src: "images/liftsOnDay.png"
+  alt: "Progressive Overload app - Lifts on day"

@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Allenamento di Forza con IA"
+content: |
+  <p>
+    <h3>Heavier utilizza l'intelligenza artificiale per analizzare il tuo allenamento e fornire una guida personalizzata—come avere un coach di forza in tasca. Non più indovinare quale peso usare o chiedersi se il tuo programma ha lacune.</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="Raccomandazione coaching IA" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="Analisi allenamento IA" />
+      </div>
+    </div>
+
+    <h2>Raccomandazioni Intelligenti per Ogni Serie</h2>
+
+    Prima di ogni sollevamento, Heavier esamina la tua cronologia per quell'esercizio e raccomanda un obiettivo per la giornata:
+
+    <h3>Aumentare il Peso</h3> Se hai raggiunto le tue ripetizioni in modo costante, è ora di aggiungere peso. Heavier riconosce quando sei pronto a progredire e suggerisce un aumento appropriato.
+
+    <h3>Aumentare le Ripetizioni</h3> Non pronto per più peso? L'IA potrebbe raccomandare di aggiungere una o due ripetizioni per aumentare il volume e prepararti per il tuo prossimo salto di peso.
+
+    <h3>Mantenere</h3> A volte mantenere è la scelta giusta. Se hai recentemente aumentato il peso o mostri segni di affaticamento, Heavier suggerirà di consolidare i tuoi guadagni.
+
+    <h3>Diminuire il Peso</h3> Il recupero conta. Se la tua performance sta calando, l'IA lo riconosce e raccomanda di ridurre per evitare il sovrallenamento.
+
+    <h2>Analisi della Suddivisione dell'Allenamento</h2>
+
+    Heavier non esamina solo gli esercizi individuali—analizza il tuo intero programma di allenamento per aiutarti a costruire un fisico equilibrato ed evitare squilibri che possono portare a lesioni.
+
+    <h3>Copertura dei Gruppi Muscolari</h3> Stai allenando abbastanza le gambe? Il tuo rapporto spinta-trazione è equilibrato? Heavier monitora quali gruppi muscolari stai allenando e segnala quelli trascurati.
+
+    <h3>Insight sui Modelli di Movimento</h3> Un programma ben equilibrato include una varietà di modelli di movimento: cerniere, squat, spinte, trazioni e trasporti. L'IA identifica le lacune nel tuo allenamento e suggerisce movimenti per colmarle.
+
+    <h3>Suggerimenti Personalizzati</h3> Basandosi sulla tua cronologia di allenamento e sugli obiettivi, Heavier offre suggerimenti specifici di esercizi per completare il tuo programma—che si tratti di aggiungere più trazione orizzontale, incorporare lavoro unilaterale o sviluppare un gruppo muscolare in ritardo.
+
+    <h2>Allenati in Modo Più Intelligente</h2>
+
+    Il sovraccarico progressivo è la chiave per diventare più forte, ma sapere esattamente come progredire in ogni sessione è dove la maggior parte dei sollevatori ha difficoltà. L'IA di Heavier elimina le congetture dalla programmazione così puoi concentrarti su ciò che conta: presentarti e fare il lavoro.
+  </p>

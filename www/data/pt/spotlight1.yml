@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Todos os seus levantamentos. Em um só lugar."
+content: |
+  Quanto eu levantei no supino da última vez?<br />Quantas barras fixas eu fiz?<br />Tudo na ponta dos dedos.<br /><br />
+  Heavier fornece uma lista simples de todos os seus exercícios, com o levantamento mais recente e a data destacados.
+image:
+  src: "images/exercises.png"
+  alt: "Progressive Overload app - Exercises"

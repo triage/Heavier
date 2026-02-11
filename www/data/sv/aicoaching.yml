@@ -1,0 +1,13 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "ai-coaching"
+title : "Din AI-drivna styrketränare"
+content: |
+  Heavier använder AI för att hjälpa dig träna smartare, inte bara hårdare.<br /><br />
+  <strong>Personliga rekommendationer</strong> — Få förslag på vikt och reps baserat på din träningshistorik.<br />
+  <strong>Framstegsinsikter</strong> — AI analyserar dina trender och identifierar vad som fungerar.<br />
+  <strong>Träningsplanering</strong> — Låt AI hjälpa dig bygga eller justera ditt träningsprogram.<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">Läs mer</a>
+image:
+  src: "images/recommendation.png"
+  alt: "Heavier AI Coaching"

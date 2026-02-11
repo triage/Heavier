@@ -1,0 +1,26 @@
+title : "Articole Heavier"
+style: "style4 large"
+items:
+  # feature item loop
+  - name : "Heavier — O Aplicație de Urmărire a Supraîncărcării Progresive pentru iOS — Partea 1: Rezolvarea Problemelor Prin Hands-Free cu Siri + Apple Intelligence"
+    content : "Am încercat toate aplicațiile existente în magazin în scopul urmăririi supraîncărcării progresive și majoritatea sunt, în opinia mea, de fapt un pas înapoi greoi și complicat față de înregistrarea ridicărilor cu creion și hârtie. Aici, săpăm în motivațiile și misiunea noastră."
+    link: https://medium.com/@jacksonadams/heavier-a-progressive-overload-weightlifting-tracker-app-for-ios-part-1-solving-problems-by-f025d29712c1
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Qs_DxLQq3akrkWPbIhCj4g.gif"
+    # style : "style2 major"
+
+  # feature item loop
+  - name : "Heavier — O Aplicație de Urmărire a Supraîncărcării Progresive pentru iOS — Partea 2: Cerințe + Design"
+    content : "Discutăm cerințele și designul aplicației, universul competitiv și modul în care plănuim să implementăm Siri Journal App Intent."
+    link: https://medium.com/p/2596873c9da4
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Q2ubVbsoJxOJFmVDlbdoOw.gif"
+    # style : "solid style2 major"
+
+  # feature item loop
+  - name : "Heavier — O Aplicație de Urmărire a Supraîncărcării Progresive pentru iOS — Partea 3: Siri Journal App Intent / Apple Intelligence"
+    content : "Păstrează-ți telefonul în dulap! În Partea 3, discutăm abordarea inginerească despre cum să iei limbajul natural, să îl convertești într-un format structurat și apoi să folosești acel format structurat pentru a actualiza aplicația."
+    link: https://medium.com/p/1f8f64d834aa/edit
+    image: "https://cdn-images-1.medium.com/max/1600/1*JlIgclvvNAC4j4byDnypNw.gif"
+    # style : "solid style2 major"
+
+
+

@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "集中力を保つための高速入力。"
+content: |
+  Heavierは、回数、セット、重量の記録をはるかに簡単にします。
+  より速く、より少ない手間でウェイトに戻れます。震えて汗ばんだ手のための大きくスワイプ可能な入力。キーボードは不格好でエラーが発生しやすいです。Heavierは高速です。
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Progressive Overload app - Lift input"

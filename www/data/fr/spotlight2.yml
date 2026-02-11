@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Un magnifique calendrier"
+content: |
+  Heavier fournit un merveilleux calendrier pour revoir vos entraînements passés, et la possibilité de filtrer vos exercices par type de mouvement (poussée, traction, jambes et gainage).<br /><br />
+  Repérez les tendances à long terme dans vos entraînements pour vous assurer que vous travaillez tous les groupes musculaires. Combien de fois par semaine travaillez-vous les jambes ? Il est peut-être temps d'ajouter une autre journée de traction ou du travail de gainage supplémentaire ? Heavier fournit des informations visuelles.
+image:
+  src: "images/calendar-all.png"
+  alt: "Application Progressive Overload - calendrier"
+
+

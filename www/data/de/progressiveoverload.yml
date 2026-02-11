@@ -1,0 +1,35 @@
+####################### Privacy Policy #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Progressive Überlastung"
+content: |
+  <p>
+    <h2>Ein bisschen besser, jeden einzelnen Tag.</h2>
+    <h3><b>Progressive Überlastung</b> ist ein grundlegendes Prinzip im Krafttraining und Gewichtheben, das für den Muskelaufbau, die Kraftsteigerung und die Verbesserung der Gesamtleistung unerlässlich ist. Es bezieht sich auf <b>die allmähliche Erhöhung der Belastung</b>, die während des Trainings auf den Körper ausgeübt wird. Diese Belastung verursacht physiologische Anpassungen wie Muskelhypertrophie, verbesserte neuromuskuläre Effizienz und stärkeres Bindegewebe. Ohne progressive Überlastung haben deine Muskeln und dein Nervensystem keinen Grund, sich anzupassen oder zu verbessern, was zu Stagnation in der Leistung führt.</h3>
+
+    <img src="/images/legpress.jpg" style="width: 100%" alt="Athlet führt Beinpresse aus" />
+
+    <h2>Schlüsselkomponenten der progressiven Überlastung</h2>
+
+    Es gibt mehrere Möglichkeiten, progressive Überlastung zu implementieren:
+
+    <h3>1. Gewicht erhöhen</h3> Die gebräuchlichste Methode ist die Erhöhung des Gewichts, das du im Laufe der Zeit hebst. Wenn du beispielsweise bequem 100 Pfund für 8 Wiederholungen kniebeugen kannst, könntest du das Gewicht in nachfolgenden Sitzungen auf 105 oder 110 Pfund erhöhen.
+
+    <h3>2. Wiederholungen oder Sätze erhöhen</h3> Ein anderer Ansatz ist die Erhöhung der Anzahl von Wiederholungen oder Sätzen, was die muskuläre Ausdauer und Arbeitskapazität verbessert. Du kannst auch das Tempo deiner Übungen manipulieren—das Verlangsamen der exzentrischen (Senk-)Phase oder das Hinzufügen von Pausen kann die Zeit unter Spannung erhöhen und deine Muskeln weiter herausfordern.
+
+    <h3>3. Ruhezeit verringern</h3>Ruhezeiten und Trainingshäufigkeit können ebenfalls eine Rolle spielen. Die Verringerung der Ruhezeit zwischen den Sätzen oder die Erhöhung der Trainingshäufigkeit zwingt deinen Körper, sich an eine größere Arbeitsbelastung anzupassen. Diese Anpassungen sollten jedoch durchdacht vorgenommen werden, da sie auch die Erholungsanforderungen erhöhen.
+
+    <h2>Die Bedeutung der Fortschrittsverfolgung</h2>
+
+    Um progressive Überlastung effektiv anzuwenden, ist die Verfolgung deiner Trainingseinheiten entscheidend. Das Führen eines Protokolls deiner Übungen, Gewichte, Sätze und Wiederholungen ermöglicht es dir, Trends zu erkennen, Plateaus zu erkennen und deine nächsten Schritte zu planen. Es hilft auch, Unter- oder Übertraining zu verhindern und sicherzustellen, dass du das richtige Gleichgewicht zwischen Anstrengung und Erholung findest. Viele Kraftsportler verwenden Apps, Tabellen oder traditionelle Notizbücher, um ihren Fortschritt zu überwachen.
+
+    <h2>Ausgleich von Überlastung und Erholung</h2>
+
+    Obwohl progressive Überlastung für die Verbesserung von entscheidender Bedeutung ist, muss sie mit angemessener Erholung ausgeglichen werden. Das Überlasten deiner Muskeln ohne ausreichende Ruhe kann zu Übertraining, Verletzungen und Burnout führen. Faktoren wie Schlaf, Ernährung, Hydratation und Stressmanagement spielen eine wichtige Rolle bei der Erholung. Das Einbeziehen von Entlastungswochen—Zeiträume, in denen du die Trainingsintensität oder das -volumen reduzierst—kann helfen, Überlastungsverletzungen zu verhindern und langfristigen Fortschritt sicherzustellen.
+
+    <h2>Der psychologische Aspekt der progressiven Überlastung</h2>
+
+    Über die physischen Vorteile hinaus fördert progressive Überlastung eine Wachstumsmentalität. Das Prinzip betont stetige, inkrementelle Verbesserung und lehrt Kraftsportler, sich auf langfristige Ziele statt auf unmittelbare Ergebnisse zu konzentrieren. Diese Mentalität kann sich auf andere Lebensbereiche übertragen und die Idee verstärken, dass kleine, konsequente Anstrengungen im Laufe der Zeit zu bedeutenden Erfolgen führen.
+
+    Durch das Verständnis und die Anwendung progressiver Überlastung können Kraftsportler ihre Körper kontinuierlich herausfordern, neue Meilensteine erreichen und die Belohnungen eines gut strukturierten Trainingsprogramms genießen.
+  </p>

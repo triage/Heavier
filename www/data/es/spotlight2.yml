@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Un hermoso calendario"
+content: |
+  Heavier proporciona un maravilloso calendario para revisar tus entrenamientos pasados, y la capacidad de filtrar tus ejercicios por tipo de movimiento (empuje, tirón, piernas y core).<br /><br />
+  Detecta tendencias a largo plazo en tus entrenamientos para asegurarte de que estás trabajando cada grupo muscular. ¿Cuántas veces por semana estás entrenando piernas? ¿Quizás es hora de añadir otro día de tirón o trabajo adicional de core? Heavier proporciona información visual.
+image:
+  src: "images/calendar-all.png"
+  alt: "Aplicación de Sobrecarga Progresiva - calendario"
+
+

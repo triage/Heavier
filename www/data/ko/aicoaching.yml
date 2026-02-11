@@ -1,0 +1,13 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "ai-coaching"
+title : "AI 기반 근력 코치"
+content: |
+  Heavier는 AI를 사용하여 더 똑똑하게 훈련할 수 있도록 돕습니다.<br /><br />
+  <strong>개인화된 추천</strong> — 훈련 이력을 기반으로 한 무게 및 반복 횟수 제안을 받으세요.<br />
+  <strong>진행 상황 인사이트</strong> — AI가 추세를 분석하고 효과적인 것을 식별합니다.<br />
+  <strong>운동 계획</strong> — AI가 훈련 프로그램을 구축하거나 조정하는 데 도움을 주도록 하세요.<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">자세히 보기</a>
+image:
+  src: "images/recommendation.png"
+  alt: "Heavier AI Coaching"

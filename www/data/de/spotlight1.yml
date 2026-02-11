@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Alle deine Übungen. An einem Ort."
+content: |
+  Wie viel habe ich beim letzten Mal gedrückt?<br />Wie viele Klimmzüge habe ich gemacht?<br />Alles zur Hand.<br /><br />
+  Heavier bietet eine einfache Liste aller deiner Übungen mit der neuesten Übung und dem Datum prominent hervorgehoben.
+image:
+  src: "images/exercises.png"
+  alt: "Progressive Overload App - Übungen"

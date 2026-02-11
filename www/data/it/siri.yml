@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Operazione a mani libere con Siri e Apple Intelligence. Basta dire:"
+content: |
+  <p class="header">"Registra una serie in Heavier"<br /></p>
+  "Leg press, 500 libbre, 10 ripetizioni"<br />
+  "5 ripetizioni, 225 libbre, panca piana"<br />
+  "Stacco da terra, 315 libbre, 3 ripetizioni"
+background_video: "background-video.mov"

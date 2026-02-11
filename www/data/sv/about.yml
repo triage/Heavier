@@ -1,0 +1,43 @@
+####################### Privacy Policy #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Om Heavier - Progressive Overload App"
+content: |
+  <p>
+  Heavier är en AI-driven styrketräningsplattform för iOS med en ren, distraheringsfri design. Spåra dina lyft handsfree med Siri-integration, få personliga dagliga programrekommendationer och låt intelligent målsättning vägleda dina framsteg. Vi hjälper dig träna smartare, pressa hårdare och bli starkare—ett träningspass i taget.
+  <br /><br />
+  <img src="https://muscleandhealth.com/wp-content/uploads/2022/11/4_Ways_Your_Phone_Is_Sabotaging_Your_Gym_Session.png" alt="Using phone in between sets at the gym" width="100%">
+  <br /><br />
+  <h3>Färre klick. Mindre skärmtid. Inga krusiduller, inget krångel.</h3>
+  Heavier är strikt fokuserad på det väsentliga.
+  Det finns inget behov av att starta och avsluta ett träningspass, ställa in din vilotid, skapa ett konto, etc.
+  <br /><br />
+  <table>
+    <tr>
+      <td></td>
+      <td>Heavier</td>
+      <td>Andra appar</td>
+    </tr>
+    <tr>
+      <td>Snabb inmatning</td>
+      <td>✅</td>
+      <td>❌</td>
+    </tr>
+    <tr>
+      <td>"Hej Siri"</td>
+      <td>✅</td>
+      <td>❌</td>
+    </tr>
+    <tr>
+      <td>Behöver starta/avsluta ett "träningspass" varje session</td>
+      <td>🙅‍♂️</td>
+      <td>😤</td>
+    </tr>
+    <tr>
+      <td>Skräp (leaderboard, sociala funktioner, streaks, badges, achievements)</td>
+      <td>❌</td>
+      <td>✔</td>
+    </tr>
+  </table>
+  </p>
+

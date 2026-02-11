@@ -1,0 +1,26 @@
+title : "Heavier 기사"
+style: "style4 large"
+items:
+  # feature item loop
+  - name : "Heavier — iOS용 점진적 과부하 웨이트리프팅 추적 앱 — 파트 1: Siri + Apple Intelligence로 핸즈프리로 문제 해결"
+    content : "점진적 과부하를 추적하기 위해 스토어에 존재하는 모든 앱을 시도했으며 대부분은 IMO, 실제로 펜과 종이로 리프트를 기록하는 것보다 투박하고 지나치게 복잡한 한 단계 아래입니다. 여기에서 우리의 동기와 임무를 탐구합니다."
+    link: https://medium.com/@jacksonadams/heavier-a-progressive-overload-weightlifting-tracker-app-for-ios-part-1-solving-problems-by-f025d29712c1
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Qs_DxLQq3akrkWPbIhCj4g.gif"
+    # style : "style2 major"
+
+  # feature item loop
+  - name : "Heavier — iOS용 점진적 과부하 웨이트리프팅 추적 앱 — 파트 2: 요구 사항 + 디자인"
+    content : "앱의 요구 사항 및 디자인, 경쟁 환경 및 Siri Journal App Intent 구현 계획에 대해 논의합니다."
+    link: https://medium.com/p/2596873c9da4
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Q2ubVbsoJxOJFmVDlbdoOw.gif"
+    # style : "solid style2 major"
+
+  # feature item loop
+  - name : "Heavier — iOS용 점진적 과부하 웨이트리프팅 추적 앱 — 파트 3: Siri Journal App Intent / Apple Intelligence"
+    content : "휴대폰을 사물함에 보관하세요! 파트 3에서는 자연어를 가져와 구조화된 형식으로 변환한 다음 해당 구조화된 형식을 사용하여 앱을 업데이트하는 방법에 대한 엔지니어링 접근 방식을 논의합니다."
+    link: https://medium.com/p/1f8f64d834aa/edit
+    image: "https://cdn-images-1.medium.com/max/1600/1*JlIgclvvNAC4j4byDnypNw.gif"
+    # style : "solid style2 major"
+
+
+
