@@ -1,0 +1,178 @@
+"""
+Integration tests for lift_resolve_params.
+These tests hit the real Anthropic API and require ANTHROPIC_API_KEY env var.
+
+Run with: ANTHROPIC_API_KEY=sk-... pytest -m integration
+Skip with: pytest -m "not integration"
+"""
+
+import os
+import pytest
+
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from anthropic import Anthropic
+from lift_resolve_params_core import resolve_lift_params
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
+
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
+
+pytestmark = pytest.mark.integration
+
+
+def requires_api_key(func):
+    """Decorator to skip tests when API key is not available."""
+    return pytest.mark.skipif(
+        not ANTHROPIC_API_KEY,
+        reason="ANTHROPIC_API_KEY environment variable not set"
+    )(func)
+
+
+def make_client() -> Anthropic:
+    return Anthropic(api_key=ANTHROPIC_API_KEY)
+
+
+def resolve(query: str, recent_exercises: list[str] | None = None) -> dict:
+    """Helper to call resolve_lift_params with standard config."""
+    return resolve_lift_params(
+        query=query,
+        client=make_client(),
+        model=CLAUDE_HAIKU_MODEL,
+        max_tokens=MAX_TOKENS_DEFAULT,
+        recent_exercises=recent_exercises,
+    )
+
+
+def assert_numeric_types(result: dict) -> None:
+    """Assert that weight, sets, and reps are numeric types (not strings) when present."""
+    if result.get("weight") is not None:
+        assert isinstance(result["weight"], (int, float)), \
+            f"weight should be numeric, got {type(result['weight'])}: {result['weight']}"
+    if result.get("sets") is not None:
+        assert isinstance(result["sets"], int), \
+            f"sets should be int, got {type(result['sets'])}: {result['sets']}"
+    if result.get("reps") is not None:
+        assert isinstance(result["reps"], int), \
+            f"reps should be int, got {type(result['reps'])}: {result['reps']}"
+
+
+# --- Written number tests (the original bug) ---
+
+
+@requires_api_key
+def test_written_numbers_all_fields():
+    """Word-form numbers like 'one' and 'nine' should be converted to integers."""
+    result = resolve("Close grip cable row one set of nine reps at 158 pounds")
+
+    assert_numeric_types(result)
+    assert result["sets"] == 1, f"Expected sets=1, got {result['sets']}"
+    assert result["reps"] == 9, f"Expected reps=9, got {result['reps']}"
+    assert result["weight"] == 158, f"Expected weight=158, got {result['weight']}"
+    assert result["exercise"] is not None
+
+
+@requires_api_key
+def test_written_numbers_large():
+    """Larger written numbers like 'twelve' and 'twenty' should parse correctly."""
+    result = resolve("Bench press twenty reps at 135 pounds")
+
+    assert_numeric_types(result)
+    assert result["reps"] == 20, f"Expected reps=20, got {result['reps']}"
+    assert result["weight"] == 135, f"Expected weight=135, got {result['weight']}"
+
+
+@requires_api_key
+def test_mixed_written_and_digit_numbers():
+    """Mix of written and digit numbers should all resolve to integers."""
+    result = resolve("Deadlift two sets of 5 at 315 pounds")
+
+    assert_numeric_types(result)
+    assert result["sets"] == 2, f"Expected sets=2, got {result['sets']}"
+    assert result["reps"] == 5, f"Expected reps=5, got {result['reps']}"
+    assert result["weight"] == 315, f"Expected weight=315, got {result['weight']}"
+
+
+# --- Standard digit input tests ---
+
+
+@requires_api_key
+def test_standard_digit_input():
+    """Standard numeric input should parse correctly."""
+    result = resolve("I did deadlift, 1 set of 10 at 225 pounds")
+
+    assert_numeric_types(result)
+    assert result["weight"] == 225
+    assert result["sets"] == 1
+    assert result["reps"] == 10
+    assert result["exercise"] is not None
+
+
+@requires_api_key
+def test_no_exercise_name():
+    """Input without an exercise name should return exercise as null."""
+    result = resolve("2 sets of 10 at 300 pounds")
+
+    assert_numeric_types(result)
+    assert result["weight"] == 300
+    assert result["sets"] == 2
+    assert result["reps"] == 10
+    assert result["exercise"] is None
+
+
+@requires_api_key
+def test_partial_info_reps_only():
+    """Input with only reps and exercise should leave other fields null."""
+    result = resolve("5 reps of barbell bench press")
+
+    assert_numeric_types(result)
+    assert result["reps"] == 5
+    assert result["weight"] is None
+    assert result["exercise"] is not None
+
+
+# --- Garbled voice input tests ---
+
+
+@requires_api_key
+def test_garbled_wraps_means_reps_no_number():
+    """'wraps' without a number should result in null reps, not a guess."""
+    result = resolve("Bench press at wraps")
+
+    assert_numeric_types(result)
+    assert result["reps"] is None, "Should not guess reps when no number is stated"
+    assert result["exercise"] is not None
+
+
+@requires_api_key
+def test_voice_garbled_exercise_name():
+    """Garbled exercise names should still resolve to something reasonable."""
+    result = resolve("Let's pull down, 2 sets of 10 at 300 pounds")
+
+    assert_numeric_types(result)
+    assert result["weight"] == 300
+    assert result["sets"] == 2
+    assert result["reps"] == 10
+    assert result["exercise"] is not None
+
+
+# --- Recent exercises context tests ---
+
+
+@requires_api_key
+def test_recent_exercises_context_helps_matching():
+    """Providing recent exercises should help the LLM match garbled names."""
+    result = resolve(
+        "we dealt fly 3 sets of 12 at 20 pounds",
+        recent_exercises=["rear delt fly", "bench press", "squat"],
+    )
+
+    assert_numeric_types(result)
+    assert result["sets"] == 3
+    assert result["reps"] == 12
+    assert result["weight"] == 20
+    # The exercise should match to "rear delt fly" from recent exercises
+    assert result["exercise"] is not None
+    assert "delt" in result["exercise"].lower() or "fly" in result["exercise"].lower(), \
+        f"Expected exercise to match 'rear delt fly', got '{result['exercise']}'"
