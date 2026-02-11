@@ -61,6 +61,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
     return f"""
         Weightlifting
         Analyze and respond in JSON: {{ weight, reps, sets, exercise }}
+        Return only JSON
         Any value could be null
         Remove plurals from the exercise name
         Do not omit words from the exercise name
