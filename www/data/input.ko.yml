@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "집중력을 유지할 수 있는 빠른 입력."
+content: |
+  Heavier는 반복 횟수, 세트, 무게를 기록하는 것을 훨씬 쉽게 만듭니다.
+  더 빠르고 덜 번거롭게 웨이트로 돌아가세요. 떨리고 땀에 젖은 손을 위한 크고 스와이프 가능한 입력. 키보드는 투박하고 오류가 발생하기 쉽습니다. Heavier는 빠릅니다.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Progressive Overload app - Lift input"

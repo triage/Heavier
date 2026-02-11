@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Daglig sammanfattning av dina träningspass"
+content: |
+  Heavier tillhandahåller en komplett lista över alla dina lyft på en given dag.<br /><br />
+  Se vad du gjorde senast, och vad du behöver göra idag.
+image:
+  src: "images/liftsOnDay.png"
+  alt: "Progressive Overload app - Lifts on day"

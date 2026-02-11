@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Un bellissimo calendario"
+content: |
+  Heavier fornisce un meraviglioso calendario per rivedere i tuoi allenamenti passati e la possibilità di filtrare i tuoi esercizi per tipo di movimento (spinta, trazione, gambe e core).<br /><br />
+  Individua le tendenze a lungo termine nei tuoi allenamenti per assicurarti di allenare ogni gruppo muscolare. Quante volte a settimana alleni le gambe? Forse è ora di aggiungere un altro giorno di trazione o del lavoro aggiuntivo per il core? Heavier fornisce insight visivi.
+image:
+  src: "images/calendar-all.png"
+  alt: "App di Sovraccarico Progressivo - calendario"
+
+

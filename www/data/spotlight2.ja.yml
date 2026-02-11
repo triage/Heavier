@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "美しいカレンダー"
+content: |
+  Heavierは、過去のワークアウトを確認するための素晴らしいカレンダーと、動作タイプ(プッシュ、プル、レッグ、コア)でエクササイズをフィルタリングする機能を提供します。<br /><br />
+  ワークアウトの長期的なトレンドを把握し、すべての筋肉群をターゲットにしているか確認しましょう。週に何回脚をトレーニングしていますか?もう一つのプルデイまたは追加のコアワークを追加する時かもしれません。Heavierは視覚的な洞察を提供します。
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload app - calendar"
+
+

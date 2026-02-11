@@ -2,5 +2,5 @@
   <div style="text-align: center;">
     <img src="/images/1024.png" style="height: 100px" alt="Heavier Logo" />
   </div>
-  {{ partial "spotlight" site.Data.privacypolicy }}
+  {{ partial "spotlight" (index site.Data (printf "privacypolicy.%s" site.Language.Lang)) }}
 {{ end }}

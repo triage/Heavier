@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Entrada rápida para que puedas mantener el enfoque."
+content: |
+  Heavier hace mucho más fácil registrar tus repeticiones, series y peso.
+  Vuelve a tus pesas más rápido y con menos complicaciones. Con entradas grandes y deslizables para tus manos temblorosas y sudorosas. Los teclados son torpes y propensos a errores. Heavier es rápido.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Aplicación de Sobrecarga Progresiva - Entrada de levantamiento"

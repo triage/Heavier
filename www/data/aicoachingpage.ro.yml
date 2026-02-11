@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Antrenament de Forță Alimentat de AI"
+content: |
+  <p>
+    <h3>Heavier folosește inteligența artificială pentru a analiza antrenamentul tău și pentru a oferi îndrumări personalizate—ca și cum ai avea un antrenor de forță în buzunar. Nu mai ghici ce greutate să folosești sau te întrebi dacă programul tău are lacune.</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="Recomandare coaching AI" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="Analiză antrenament AI" />
+      </div>
+    </div>
+
+    <h2>Recomandări Inteligente pentru Fiecare Serie</h2>
+
+    Înainte de fiecare exercițiu, Heavier se uită la istoricul tău pentru acel exercițiu și recomandă un obiectiv pentru ziua respectivă:
+
+    <h3>Crește Greutatea</h3> Dacă ai lovit repetările în mod constant, este timpul să adaugi greutate. Heavier recunoaște când ești gata să progresezi și sugerează o creștere adecvată.
+
+    <h3>Crește Repetările</h3> Nu ești gata pentru mai multă greutate? AI-ul ar putea recomanda adăugarea unei repetări sau două pentru a construi volum și a te pregăti pentru următoarea creștere de greutate.
+
+    <h3>Menține</h3> Uneori, a rămâne constant este decizia corectă. Dacă ai crescut recent greutatea sau prezinți semne de oboseală, Heavier va sugera consolidarea câștigurilor tale.
+
+    <h3>Scade Greutatea</h3> Recuperarea contează. Dacă performanța ta are o tendință descendentă, AI-ul recunoaște acest lucru și recomandă să te retragi pentru a evita supraantrenamentul.
+
+    <h2>Analiza Împărțirii Antrenamentului</h2>
+
+    Heavier nu se uită doar la exercițiile individuale—analizează întregul tău program de antrenament pentru a te ajuta să construiești un fizic echilibrat și să eviți dezechilibrele care pot duce la accidentări.
+
+    <h3>Acoperirea Grupurilor Musculare</h3> Lucrezi suficient picioarele? Este echilibrat raportul tău împingere-tragere? Heavier urmărește ce grupuri musculare antrenezi și semnalează orice care sunt neglijate.
+
+    <h3>Perspective asupra Modelelor de Mișcare</h3> Un program echilibrat include o varietate de modele de mișcare: flexii, genuflexiuni, împingeri, trageri și transporturi. AI-ul identifică lacunele din antrenamentul tău și sugerează mișcări pentru a le umple.
+
+    <h3>Sugestii Personalizate</h3> Pe baza istoricului tău de antrenament și a obiectivelor tale, Heavier oferă sugestii specifice de exerciții pentru a-ți completa programul—fie că este vorba de adăugarea mai multor trageri orizontale, încorporarea muncii unilaterale sau construirea unui grup muscular rămas în urmă.
+
+    <h2>Antrenează-te Mai Inteligent</h2>
+
+    Supraîncărcarea progresivă este cheia pentru a deveni mai puternic, dar a ști exact cum să progresezi în fiecare sesiune este locul unde cei mai mulți atleți se luptă. AI-ul Heavier elimină ghicitul din programare, astfel încât să te poți concentra pe ceea ce contează: să apari și să muncești.
+  </p>

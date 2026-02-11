@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Introducere rapidă pentru a rămâne concentrat."
+content: |
+  Heavier face mult mai ușor să înregistrezi repetările, seriile și greutatea.
+  Revino la greutăți mai repede și cu mai puțină bătaie de cap. Cu intrări mari, glisabile pentru mâinile tale tremurânde și transpirante. Tastele sunt greoaie și predispuse la erori. Heavier este rapid.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Aplicație Progressive Overload - Introducere exercițiu"

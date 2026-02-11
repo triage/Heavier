@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Siri와 Apple Intelligence로 핸즈프리 작동. 이렇게 말하기만 하면 됩니다:"
+content: |
+  <p class="header">"Heavier에 리프트 기록"<br /></p>
+  "레그 프레스, 225킬로그램, 10회"<br />
+  "5회, 100킬로그램, 벤치 프레스"<br />
+  "데드리프트, 140킬로그램, 3회"
+background_video: "background-video.mov"

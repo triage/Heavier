@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Un calendar frumos"
+content: |
+  Heavier oferă un calendar minunat pentru a revizui antrenamentele tale anterioare și capacitatea de a filtra exercițiile după tipul de mișcare (împingere, tragere, picioare și core).<br /><br />
+  Observă tendințele pe termen lung în antrenamentele tale pentru a te asigura că lucrezi fiecare grup muscular. De câte ori pe săptămână lucrezi picioarele? Poate este timpul să adaugi o altă zi de tragere sau puțină muncă suplimentară pentru core? Heavier oferă perspective vizuale.
+image:
+  src: "images/calendar-all.png"
+  alt: "Aplicație Progressive Overload - calendar"
+
+

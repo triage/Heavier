@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "SiriとApple Intelligenceでハンズフリー操作。こう言うだけ:"
+content: |
+  <p class="header">"Heavierでリフトを記録"<br /></p>
+  "レッグプレス、225キロ、10回"<br />
+  "5回、100キロ、ベンチプレス"<br />
+  "デッドリフト、140キロ、3回"
+background_video: "background-video.mov"

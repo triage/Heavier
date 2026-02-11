@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Todos tus levantamientos. En un solo lugar."
+content: |
+  ¿Cuánto levanté en press de banca la última vez?<br />¿Cuántas dominadas hice?<br />Todo al alcance de tu mano.<br /><br />
+  Heavier proporciona una lista simple de todos tus ejercicios, con el levantamiento más reciente y la fecha destacados.
+image:
+  src: "images/exercises.png"
+  alt: "Aplicación de Sobrecarga Progresiva - Ejercicios"

@@ -1,11 +1,12 @@
 {{ define "main" }}
-	{{ partial "banner" site.Data.banner }}
-	{{ partial "spotlight" site.Data.aicoaching }}
-	{{ partial "siri" site.Data.siri }}
-	{{ partial "spotlight" site.Data.input }}
-	{{ partial "spotlight" site.Data.spotlight1 }}
-	{{ partial "spotlight" site.Data.spotlight2 }}
-	{{ partial "spotlight" site.Data.spotlight3 }}
+	{{ $lang := site.Language.Lang }}
+	{{ partial "banner" (index site.Data (printf "banner.%s" $lang)) }}
+	{{ partial "spotlight" (index site.Data (printf "aicoaching.%s" $lang)) }}
+	{{ partial "siri" (index site.Data (printf "siri.%s" $lang)) }}
+	{{ partial "spotlight" (index site.Data (printf "input.%s" $lang)) }}
+	{{ partial "spotlight" (index site.Data (printf "spotlight1.%s" $lang)) }}
+	{{ partial "spotlight" (index site.Data (printf "spotlight2.%s" $lang)) }}
+	{{ partial "spotlight" (index site.Data (printf "spotlight3.%s" $lang)) }}
 	{{ partial "footer" . }}
 
 {{ end }}

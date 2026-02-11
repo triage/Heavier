@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Freihändige Bedienung mit Siri und Apple Intelligence. Sag einfach:"
+content: |
+  <p class="header">"Zeichne eine Übung in Heavier auf"<br /></p>
+  "Beinpresse, 500 Pfund, 10 Wiederholungen"<br />
+  "5 Wiederholungen, 225 Pfund, Bankdrücken"<br />
+  "Kreuzheben, 315 Pfund, 3 Wiederholungen"
+background_video: "background-video.mov"

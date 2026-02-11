@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Handsfree-användning med Siri och Apple Intelligence. Säg bara:"
+content: |
+  <p class="header">"Registrera ett lyft i Heavier"<br /></p>
+  "Benpress, 225 kg, 10 reps"<br />
+  "5 reps, 100 kg, bänkpress"<br />
+  "Marklyft, 140 kg, 3 reps"
+background_video: "background-video.mov"

@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Operación manos libres con Siri y Apple Intelligence. Solo di:"
+content: |
+  <p class="header">"Registrar una serie en Heavier"<br /></p>
+  "Prensa de piernas, 500 libras, 10 repeticiones"<br />
+  "5 repeticiones, 225 libras, press de banca"<br />
+  "Peso muerto, 315 libras, 3 repeticiones"
+background_video: "background-video.mov"

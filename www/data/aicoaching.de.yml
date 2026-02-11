@@ -1,0 +1,13 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "ai-coaching"
+title : "Dein KI-gestützter Krafttrainer"
+content: |
+  Heavier nutzt KI, um dir zu helfen, intelligenter zu trainieren, nicht nur härter.<br /><br />
+  <strong>Personalisierte Empfehlungen</strong> — Erhalte Gewichts- und Wiederholungsvorschläge basierend auf deiner Trainingshistorie.<br />
+  <strong>Fortschrittseinblicke</strong> — KI analysiert deine Trends und identifiziert, was funktioniert.<br />
+  <strong>Trainingsplanung</strong> — Lass die KI dir beim Erstellen oder Anpassen deines Trainingsprogramms helfen.<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">Mehr erfahren</a>
+image:
+  src: "images/recommendation.png"
+  alt: "Heavier AI Coaching"

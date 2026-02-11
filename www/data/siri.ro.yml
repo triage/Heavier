@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 onscroll-image-fade-in"
+id: "siri"
+title : "Funcționare hands-free cu Siri și Apple Intelligence. Spune doar:"
+content: |
+  <p class="header">"Înregistrează un exercițiu în Heavier"<br /></p>
+  "Leg press, 500 de livre, 10 repetări"<br />
+  "5 repetări, 225 de livre, bench press"<br />
+  "Deadlift, 315 livre, 3 repetări"
+background_video: "background-video.mov"

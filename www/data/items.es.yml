@@ -1,0 +1,25 @@
+title : "Artículos de Heavier"
+style: "style4 large"
+items:
+  # feature item loop
+  - name : "Heavier — Una Aplicación de Seguimiento de Sobrecarga Progresiva para iOS — Parte 1: Resolviendo Problemas con Manos Libres con Siri + Apple Intelligence"
+    content : "He probado todas las aplicaciones existentes en la tienda para el seguimiento de sobrecarga progresiva, y la mayoría son, en mi opinión, en realidad un paso hacia atrás torpe y complicado respecto a registrar tus levantamientos con lápiz y papel. Aquí, profundizamos en nuestras motivaciones y misión."
+    link: https://medium.com/@jacksonadams/heavier-a-progressive-overload-weightlifting-tracker-app-for-ios-part-1-solving-problems-by-f025d29712c1
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Qs_DxLQq3akrkWPbIhCj4g.gif"
+    # style : "style2 major"
+
+  # feature item loop
+  - name : "Heavier — Una Aplicación de Seguimiento de Sobrecarga Progresiva para iOS — Parte 2: Requisitos + Diseño"
+    content : "Discutimos los requisitos y el diseño de la aplicación, el universo competitivo y cómo planeamos implementar la intención de aplicación Journal de Siri."
+    link: https://medium.com/p/2596873c9da4
+    image: "https://miro.medium.com/v2/resize:fit:1400/format:webp/1*Q2ubVbsoJxOJFmVDlbdoOw.gif"
+    # style : "solid style2 major"
+
+  # feature item loop
+  - name : "Heavier — Una Aplicación de Seguimiento de Sobrecarga Progresiva para iOS — Parte 3: Intención de Aplicación Journal de Siri / Apple Intelligence"
+    content : "¡Mantén tu teléfono en tu casillero! En la Parte 3, discutimos el enfoque de ingeniería sobre cómo tomar lenguaje natural, convertirlo a un formato estructurado, y luego usar ese formato estructurado para actualizar la aplicación."
+    link: https://medium.com/p/1f8f64d834aa/edit
+    image: "https://cdn-images-1.medium.com/max/1600/1*JlIgclvvNAC4j4byDnypNw.gif"
+    # style : "solid style2 major"
+
+

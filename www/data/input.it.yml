@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Input veloce per rimanere concentrato."
+content: |
+  Heavier rende molto più facile registrare le tue ripetizioni, serie e peso.
+  Torna ai tuoi pesi più velocemente e con meno problemi. Con input grandi e scorrevoli per le tue mani tremanti e sudate. Le tastiere sono scomode e soggette ad errori. Heavier è veloce.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "App di Sovraccarico Progressivo - Input di sollevamento"

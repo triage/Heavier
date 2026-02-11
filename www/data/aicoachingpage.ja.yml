@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "AI搭載筋力トレーニング"
+content: |
+  <p>
+    <h3>Heavierは人工知能を使用してトレーニングを分析し、パーソナライズされたガイダンスを提供します—ポケットにストレングスコーチがいるようなものです。もう、どの重量を使うか推測したり、プログラムにギャップがあるか心配したりする必要はありません。</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="AI coaching recommendation" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="AI training analysis" />
+      </div>
+    </div>
+
+    <h2>すべてのセットのためのスマートな推奨事項</h2>
+
+    各リフトの前に、Heavierはそのエクササイズの履歴を確認し、その日の目標を推奨します:
+
+    <h3>重量を増やす</h3> 一貫して回数を達成している場合は、重量を追加する時です。Heavierは、進歩の準備ができているときを認識し、適切な増加を提案します。
+
+    <h3>回数を増やす</h3> より多くの重量の準備ができていませんか? AIは、ボリュームを構築し、次の重量ジャンプの準備をするために、1〜2回追加することを推奨する場合があります。
+
+    <h3>維持</h3> 時には安定を保つことが正しい選択です。最近重量を増やした場合、または疲労の兆候を示している場合、Heavierは利益を固めることを提案します。
+
+    <h3>重量を減らす</h3> 回復は重要です。パフォーマンスが低下している場合、AIはこれを認識し、オーバートレーニングを避けるために後退することを推奨します。
+
+    <h2>トレーニングスプリット分析</h2>
+
+    Heavierは個々のエクササイズだけを見るのではなく、トレーニングプログラム全体を分析して、バランスの取れた体格を構築し、怪我につながる可能性のある不均衡を回避するのに役立ちます。
+
+    <h3>筋肉群のカバレッジ</h3> 脚を十分にトレーニングしていますか?プッシュとプルの比率はバランスが取れていますか? Heavierは、トレーニングしている筋肉群を追跡し、無視されているものにフラグを立てます。
+
+    <h3>動作パターンの洞察</h3> バランスの取れたプログラムには、さまざまな動作パターンが含まれます:ヒンジ、スクワット、プレス、プル、キャリー。AIはトレーニングのギャップを特定し、それらを埋める動作を提案します。
+
+    <h3>パーソナライズされた提案</h3> トレーニング履歴と目標に基づいて、Heavierは、プログラムを完成させるための特定のエクササイズ提案を提供します—より多くの水平プル、片側作業の組み込み、または遅れている筋肉群の構築など。
+
+    <h2>よりスマートなトレーニング</h2>
+
+    プログレッシブオーバーロードは強くなるための鍵ですが、各セッションで正確にどのように進歩するかを知ることは、ほとんどのリフターが苦労するところです。HeavierのAIは、プログラミングから推測を取り除くので、重要なことに集中できます:現れて仕事をすること。
+  </p>

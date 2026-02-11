@@ -1,0 +1,43 @@
+####################### Privacy Policy #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Despre Heavier - Aplicație Progressive Overload"
+content: |
+  <p>
+  Heavier este o platformă de antrenament de forță alimentată de AI pentru iOS cu un design curat, fără distrageri. Urmărește exercițiile hands-free cu integrarea Siri, primește recomandări zilnice personalizate de programare și lasă stabilirea inteligentă a obiectivelor să îți ghideze progresul. Te ajutăm să te antrenezi mai inteligent, să împingi mai tare și să devii mai puternic—un antrenament odată.
+  <br /><br />
+  <img src="https://muscleandhealth.com/wp-content/uploads/2022/11/4_Ways_Your_Phone_Is_Sabotaging_Your_Gym_Session.png" alt="Folosind telefonul între serii la sală" width="100%">
+  <br /><br />
+  <h3>Mai puține atingeri. Mai puțin timp pe ecran. Fără chichițe, fără dezordine.</h3>
+  Heavier este strict concentrat pe esențial.
+  Nu este nevoie să începi și să termini un antrenament, să setezi timpul de odihnă, să creezi un cont etc.
+  <br /><br />
+  <table>
+    <tr>
+      <td></td>
+      <td>Heavier</td>
+      <td>Alte aplicații</td>
+    </tr>
+    <tr>
+      <td>Introducere rapidă</td>
+      <td>✅</td>
+      <td>❌</td>
+    </tr>
+    <tr>
+      <td>"Hey Siri"</td>
+      <td>✅</td>
+      <td>❌</td>
+    </tr>
+    <tr>
+      <td>Trebuie să începi/termini un "antrenament" în fiecare sesiune</td>
+      <td>🙅‍♂️</td>
+      <td>😤</td>
+    </tr>
+    <tr>
+      <td>Prostii (clasament, funcții sociale, serii, insigne, realizări)</td>
+      <td>❌</td>
+      <td>✔</td>
+    </tr>
+  </table>
+  </p>
+

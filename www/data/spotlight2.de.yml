@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Ein schöner Kalender"
+content: |
+  Heavier bietet einen wunderbaren Kalender, um deine vergangenen Trainingseinheiten zu überprüfen, und die Möglichkeit, deine Übungen nach Bewegungstyp (Push, Pull, Beine und Core) zu filtern.<br /><br />
+  Erkenne langfristige Trends in deinen Trainingseinheiten, um sicherzustellen, dass du jede Muskelgruppe triffst. Wie oft pro Woche trainierst du Beine? Vielleicht ist es Zeit, einen weiteren Pull-Tag oder zusätzliche Core-Arbeit hinzuzufügen? Heavier bietet visuelle Einblicke.
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload App - Kalender"
+
+

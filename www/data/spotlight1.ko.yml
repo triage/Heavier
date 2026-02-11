@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "모든 리프트. 한 곳에."
+content: |
+  지난번 벤치 프레스는 얼마였지?<br />풀업은 몇 번 했지?<br />모두 손끝에서.<br /><br />
+  Heavier는 가장 최근 리프트와 날짜를 눈에 띄게 강조하여 모든 운동의 간단한 목록을 제공합니다.
+image:
+  src: "images/exercises.png"
+  alt: "Progressive Overload app - Exercises"

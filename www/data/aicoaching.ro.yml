@@ -1,0 +1,13 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "ai-coaching"
+title : "Antrenorul tău de forță alimentat de AI"
+content: |
+  Heavier folosește AI pentru a te ajuta să te antrenezi mai inteligent, nu doar mai greu.<br /><br />
+  <strong>Recomandări personalizate</strong> — Primește sugestii de greutate și repetări bazate pe istoricul tău de antrenament.<br />
+  <strong>Perspective asupra progresului</strong> — AI analizează tendințele tale și identifică ce funcționează.<br />
+  <strong>Planificarea antrenamentelor</strong> — Lasă AI-ul să te ajute să construiești sau să ajustezi programul de antrenament.<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">Află Mai Multe</a>
+image:
+  src: "images/recommendation.png"
+  alt: "Heavier AI Coaching"

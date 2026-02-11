@@ -1,0 +1,9 @@
+####################### Banner #########################
+style: "style1 orient-left content-align-left image-position-right onload-image-fade-in onload-content-fade-right"
+title : "AI 기반 근력 트레이닝 for iOS"
+content : |
+  핸즈프리 기록. 개인화된 프로그래밍. 더 스마트한 진전.
+button:
+  label : "다운로드"
+  link : https://apps.apple.com/us/app/heavier/id1543576981"
+video: "/Web - 50p.mov"

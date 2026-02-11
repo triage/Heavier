@@ -1,0 +1,9 @@
+####################### Banner #########################
+style: "style1 orient-left content-align-left image-position-right onload-image-fade-in onload-content-fade-right"
+title : "AI搭載の筋力トレーニング for iOS"
+content : |
+  ハンズフリー記録。パーソナライズされたプログラミング。よりスマートな進歩。
+button:
+  label : "ダウンロード"
+  link : https://apps.apple.com/us/app/heavier/id1543576981"
+video: "/Web - 50p.mov"

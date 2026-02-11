@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Um calendário bonito"
+content: |
+  Heavier fornece um calendário maravilhoso para você revisar seus treinos anteriores, e a capacidade de filtrar seus exercícios por tipo de movimento (empurrar, puxar, pernas e core).<br /><br />
+  Identifique tendências de longo prazo em seus treinos para ter certeza de que está atingindo todos os grupos musculares. Quantas vezes por semana você está treinando pernas? Talvez seja hora de adicionar outro dia de puxar ou algum trabalho de core adicional? Heavier fornece insights visuais.
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload app - calendar"
+
+

@@ -1,0 +1,13 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "ai-coaching"
+title : "Il tuo coach di forza con IA"
+content: |
+  Heavier utilizza l'IA per aiutarti ad allenarti in modo più intelligente, non solo più intenso.<br /><br />
+  <strong>Raccomandazioni personalizzate</strong> — Ricevi suggerimenti di peso e ripetizioni basati sulla tua cronologia di allenamento.<br />
+  <strong>Analisi del progresso</strong> — L'IA analizza le tue tendenze e identifica cosa funziona.<br />
+  <strong>Pianificazione degli allenamenti</strong> — Lascia che l'IA ti aiuti a creare o modificare il tuo programma di allenamento.<br /><br />
+  <a href="/ai-coaching/" style="display: inline-block; padding: 12px 24px; border: 2px solid black; border-radius: 25px; background: transparent; color: black; text-decoration: none; font-weight: 500;">Scopri di più</a>
+image:
+  src: "images/recommendation.png"
+  alt: "Heavier AI Coaching"

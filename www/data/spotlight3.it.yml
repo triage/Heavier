@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Riepilogo giornaliero dei tuoi allenamenti"
+content: |
+  Heavier fornisce un elenco completo di tutti i tuoi sollevamenti in un determinato giorno.<br /><br />
+  Vedi cosa hai fatto l'ultima volta e cosa devi fare oggi.
+image:
+  src: "images/liftsOnDay.png"
+  alt: "App di Sovraccarico Progressivo - Sollevamenti del giorno"

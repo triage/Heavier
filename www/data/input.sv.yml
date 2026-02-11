@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Snabb inmatning så att du kan hålla fokus."
+content: |
+  Heavier gör det mycket enklare att logga dina reps, set och vikt.
+  Kom tillbaka till dina vikter snabbare och med mindre krångel. Med stora, svepbara inmatningar för dina skakiga, svettiga händer. Tangentbord är klumpiga och felbenägna. Heavier är snabb.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Progressive Overload app - Lift input"

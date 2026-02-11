@@ -1,0 +1,60 @@
+####################### AI Coaching #########################
+style: "style1 image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Entraînement de Force Dopé à l'IA"
+content: |
+  <p>
+    <h3>Heavier utilise l'intelligence artificielle pour analyser votre entraînement et fournir des conseils personnalisés—comme avoir un coach de force dans votre poche. Fini les suppositions sur le poids à utiliser ou les doutes sur les lacunes de votre programme.</h3>
+
+    <style>
+      .ai-images { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 2rem auto; max-width: 100%; box-sizing: border-box; }
+      .ai-image-container { width: 45%; height: 500px; overflow: hidden; border-radius: 8px; box-sizing: border-box; }
+      .ai-image-container img { width: 100%; height: 166%; object-fit: cover; object-position: top; }
+      @media (max-width: 900px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 700px; }
+      }
+      @media (max-width: 700px) {
+        .ai-images { width: 100%; padding: 0; margin: 2rem 0; }
+        .ai-image-container { width: 100%; height: 400px; }
+      }
+      @media (max-width: 400px) {
+        .ai-images { gap: 8px; margin: 1rem -1rem; width: calc(100% + 2rem); }
+        .ai-image-container { width: 100%; height: 300px; border-radius: 0; }
+      }
+    </style>
+    <div class="ai-images">
+      <div class="ai-image-container">
+        <img src="/images/ai-1.png" alt="Recommandation de coaching IA" />
+      </div>
+      <div class="ai-image-container">
+        <img src="/images/ai-2.png" alt="Analyse d'entraînement IA" />
+      </div>
+    </div>
+
+    <h2>Recommandations Intelligentes pour Chaque Série</h2>
+
+    Avant chaque série, Heavier examine votre historique pour cet exercice et recommande un objectif pour la journée :
+
+    <h3>Augmenter le Poids</h3> Si vous avez atteint vos répétitions de manière constante, il est temps d'ajouter du poids. Heavier reconnaît quand vous êtes prêt à progresser et suggère une augmentation appropriée.
+
+    <h3>Augmenter les Répétitions</h3> Pas prêt pour plus de poids ? L'IA peut recommander d'ajouter une ou deux répétitions pour augmenter le volume et préparer votre prochaine augmentation de poids.
+
+    <h3>Maintenir</h3> Parfois, rester stable est le bon choix. Si vous avez récemment augmenté le poids ou montrez des signes de fatigue, Heavier suggérera de consolider vos gains.
+
+    <h3>Diminuer le Poids</h3> La récupération compte. Si votre performance tend à la baisse, l'IA le reconnaît et recommande de réduire pour éviter le surentraînement.
+
+    <h2>Analyse de la Répartition de l'Entraînement</h2>
+
+    Heavier ne se contente pas d'examiner les exercices individuels—il analyse votre programme d'entraînement complet pour vous aider à construire un physique équilibré et éviter les déséquilibres pouvant mener à des blessures.
+
+    <h3>Couverture des Groupes Musculaires</h3> Travaillez-vous suffisamment les jambes ? Votre ratio poussée/traction est-il équilibré ? Heavier suit les groupes musculaires que vous entraînez et signale ceux qui sont négligés.
+
+    <h3>Aperçus des Schémas de Mouvement</h3> Un programme bien équilibré inclut une variété de schémas de mouvement : charnières, squats, poussées, tractions et portés. L'IA identifie les lacunes dans votre entraînement et suggère des mouvements pour les combler.
+
+    <h3>Suggestions Personnalisées</h3> Basé sur votre historique d'entraînement et vos objectifs, Heavier offre des suggestions d'exercices spécifiques pour compléter votre programme—que ce soit ajouter plus de traction horizontale, incorporer du travail unilatéral ou développer un groupe musculaire en retard.
+
+    <h2>Entraînez-vous Plus Intelligemment</h2>
+
+    La surcharge progressive est la clé pour devenir plus fort, mais savoir exactement comment progresser à chaque session est là où la plupart des pratiquants ont du mal. L'IA de Heavier élimine les suppositions de la programmation pour que vous puissiez vous concentrer sur ce qui compte : vous présenter et faire le travail.
+  </p>

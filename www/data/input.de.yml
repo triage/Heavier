@@ -1,0 +1,9 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "Schnelle Eingabe, damit du fokussiert bleibst."
+content: |
+  Heavier macht es viel einfacher, deine Wiederholungen, Sätze und Gewichte zu protokollieren.
+  Komm schneller und mit weniger Aufwand zurück zu deinen Gewichten. Mit großen, wischbaren Eingaben für deine zittrigen, verschwitzten Hände. Tastaturen sind umständlich und fehleranfällig. Heavier ist schnell.
+image:
+  src: "images/liftinput-fastest.gif"
+  alt: "Progressive Overload App - Übungseingabe"

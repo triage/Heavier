@@ -1,4 +1,4 @@
 {{ define "main" }}
   {{ partial "menu" . }}
-  {{ partial "items" site.Data.items }}
+  {{ partial "items" (index site.Data (printf "items.%s" site.Language.Lang)) }}
 {{ end }}

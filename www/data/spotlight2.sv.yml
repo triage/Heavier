@@ -1,0 +1,11 @@
+####################### Spotlight #########################
+style: "style1 orient-left content-align-left image-position-center onscroll-image-fade-in"
+title : "En vacker kalender"
+content: |
+  Heavier tillhandahåller en underbar kalender för dig att granska dina tidigare träningspass, och möjligheten att filtrera dina övningar efter rörelsetyp (tryck, drag, ben och core).<br /><br />
+  Upptäck långsiktiga trender i dina träningspass för att säkerställa att du träffar varje muskelgrupp. Hur många gånger per vecka tränar du ben? Kanske är det dags att lägga till ett drag-pass eller lite extra core-träning? Heavier ger visuell insikt.
+image:
+  src: "images/calendar-all.png"
+  alt: "Progressive Overload app - calendar"
+
+

@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "운동의 일일 요약"
+content: |
+  Heavier는 특정 날짜의 모든 리프트에 대한 완전한 목록을 제공합니다.<br /><br />
+  지난번에 무엇을 했는지, 오늘 무엇을 해야 하는지 확인하세요.
+image:
+  src: "images/liftsOnDay.png"
+  alt: "Progressive Overload app - Lifts on day"

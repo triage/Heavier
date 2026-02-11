@@ -1,0 +1,10 @@
+####################### Spotlight #########################
+style: "style1 orient-right content-align-left image-position-center onscroll-image-fade-in"
+id: "first"
+title : "Resumo diário dos seus treinos"
+content: |
+  Heavier fornece uma lista completa de todos os seus levantamentos em um determinado dia.<br /><br />
+  Veja o que você fez da última vez e o que você precisa fazer hoje.
+image:
+  src: "images/liftsOnDay.png"
+  alt: "Progressive Overload app - Lifts on day"
