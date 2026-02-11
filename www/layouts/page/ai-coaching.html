@@ -1,4 +1,4 @@
 {{ define "main" }}
   {{ partial "menu" . }}
-  {{ partial "page" site.Data.aicoachingpage }}
+  {{ partial "page" (index site.Data (printf "aicoachingpage.%s" site.Language.Lang)) }}
 {{ end }}
