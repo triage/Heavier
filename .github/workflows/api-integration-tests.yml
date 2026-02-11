@@ -1,0 +1,38 @@
+name: API Integration Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'API/functions/**'
+      - '.github/workflows/api-integration-tests.yml'
+
+jobs:
+  integration-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: |
+          cd API/functions
+          python -m venv venv
+          source venv/bin/activate
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run integration tests
+        run: |
+          cd API/functions
+          source venv/bin/activate
+          pytest -m integration -v
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
