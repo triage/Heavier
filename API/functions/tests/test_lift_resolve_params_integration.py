@@ -176,3 +176,67 @@ def test_recent_exercises_context_helps_matching():
     assert result["exercise"] is not None
     assert "delt" in result["exercise"].lower() or "fly" in result["exercise"].lower(), \
         f"Expected exercise to match 'rear delt fly', got '{result['exercise']}'"
+
+
+# --- Bodyweight exercise tests ---
+
+
+@requires_api_key
+def test_bodyweight_pullups():
+    """Pull-ups should be identified as a bodyweight exercise with no weight."""
+    result = resolve("10 pull-ups")
+
+    assert_numeric_types(result)
+    assert result["reps"] == 10
+    assert result["isBodyweight"] is True, \
+        f"Expected isBodyweight=True for pull-ups, got {result.get('isBodyweight')}"
+    assert result["weight"] is None, \
+        f"Expected weight=None for bodyweight exercise, got {result['weight']}"
+    assert result["exercise"] is not None
+
+
+@requires_api_key
+def test_bodyweight_pushups():
+    """Push-ups should be identified as a bodyweight exercise."""
+    result = resolve("3 sets of 15 push-ups")
+
+    assert_numeric_types(result)
+    assert result["sets"] == 3
+    assert result["reps"] == 15
+    assert result["isBodyweight"] is True, \
+        f"Expected isBodyweight=True for push-ups, got {result.get('isBodyweight')}"
+    assert result["weight"] is None
+
+
+@requires_api_key
+def test_bodyweight_dips():
+    """Dips without weight should be identified as bodyweight."""
+    result = resolve("Dips 4 sets of 12")
+
+    assert_numeric_types(result)
+    assert result["sets"] == 4
+    assert result["reps"] == 12
+    assert result["isBodyweight"] is True, \
+        f"Expected isBodyweight=True for dips, got {result.get('isBodyweight')}"
+
+
+@requires_api_key
+def test_weighted_exercise_not_bodyweight():
+    """Exercises with weight should not be marked as bodyweight."""
+    result = resolve("Bench press 3 sets of 8 at 185 pounds")
+
+    assert_numeric_types(result)
+    assert result["isBodyweight"] is False, \
+        f"Expected isBodyweight=False for bench press, got {result.get('isBodyweight')}"
+    assert result["weight"] == 185
+
+
+@requires_api_key
+def test_weighted_dips_not_bodyweight():
+    """Dips with added weight should not be marked as bodyweight."""
+    result = resolve("Weighted dips 3 sets of 8 at 45 pounds")
+
+    assert_numeric_types(result)
+    assert result["isBodyweight"] is False, \
+        f"Expected isBodyweight=False for weighted dips, got {result.get('isBodyweight')}"
+    assert result["weight"] == 45

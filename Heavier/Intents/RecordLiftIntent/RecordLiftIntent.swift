@@ -50,15 +50,21 @@ struct RecordLiftIntent: AppIntent {
         let weight: Double?
         let name: String?
         let name_original: String?
+        let isBodyweight: Bool?
     }
     
     func confirmationDialog(exercise: Exercise, units: String, reps: Int? = nil, sets: Int? = nil, weight: Double? = nil) -> String? {
         guard let name = exercise.name,
               let reps = reps,
               let sets = sets,
-              let weight = weight,
-              let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: weight as NSNumber)
+              let weight = weight
         else {
+            return nil
+        }
+        if weight == 0 {
+            return String(localized: "Confirm \(name) \(Lift.setsDescription(sets)) of \(reps).")
+        }
+        guard let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: weight as NSNumber) else {
             return nil
         }
         return String(localized: "Confirm \(name) \(Lift.setsDescription(sets)) of \(reps) at \(weightFormatted) \(units).")
@@ -72,6 +78,7 @@ struct RecordLiftIntent: AppIntent {
         self.name = nil
         let context = PersistenceController.shared.container.viewContext
         var exercise: Exercise!
+        var resolvedAsBodyweight = false
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
@@ -80,7 +87,8 @@ struct RecordLiftIntent: AppIntent {
                 self.sets = parsed.sets ?? 1
                 self.name = parsed.name
                 self.weight = parsed.weight
-                
+                resolvedAsBodyweight = parsed.isBodyweight ?? false
+
                 let mostRecentLift = Lift.CoreData.mostRecent(context: context)
 
                 if let name = self.name {
@@ -93,9 +101,9 @@ struct RecordLiftIntent: AppIntent {
                      */
                     exercise = mostRecentExercise
                 }
-                
+
                 // they can forget their weight, too
-                if weight == nil, let lastWeight = mostRecentLift?.weight {
+                if weight == nil, !resolvedAsBodyweight, let lastWeight = mostRecentLift?.weight {
                     self.weight = Double(lastWeight)
                 }
             }
@@ -105,7 +113,7 @@ struct RecordLiftIntent: AppIntent {
                 throw error
             }
         }
-        
+
         if let exercise = exercise {
             name = exercise.name
         } else {
@@ -114,17 +122,21 @@ struct RecordLiftIntent: AppIntent {
                 self.name = name
             }
         }
-        
+
         if reps == nil {
-            self.reps = try await $reps.requestValue(.init(stringLiteral: String(localized: "How much weight?")))
+            self.reps = try await $reps.requestValue(.init(stringLiteral: String(localized: "How many reps?")))
         }
 
         if sets == nil {
             self.sets = try await $sets.requestValue(.init(stringLiteral: String(localized: "How many sets?")))
         }
-        
+
         if weight == nil {
-            self.weight = try await $weight.requestValue(.init(stringLiteral: String(localized: "How much weight?")))
+            if resolvedAsBodyweight {
+                self.weight = 0
+            } else {
+                self.weight = try await $weight.requestValue(.init(stringLiteral: String(localized: "How much weight?")))
+            }
         }
         
         guard let sets = sets,

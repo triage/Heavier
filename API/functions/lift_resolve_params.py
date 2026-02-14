@@ -42,6 +42,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
     weight = result.get("weight")
     sets = result.get("sets")
     reps = result.get("reps")
+    is_bodyweight: bool = result.get("isBodyweight", False)
 
     # Resolve the exercise name
     exercise_name_original = exercise_name
@@ -61,4 +62,5 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
         "weight": weight,
         "sets": sets,
         "reps": reps,
+        "isBodyweight": is_bodyweight,
     }
