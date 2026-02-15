@@ -79,6 +79,10 @@ fileprivate struct RecommendedLiftView: View {
     let recommendedReason: String?
     let units = Settings().units == .imperial ? String(localized: "lb") : String(localized: "kg")
 
+    fileprivate func isBodyWeight(_ weight: Double) -> Bool {
+        return weight <= 0
+    }
+
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
@@ -91,8 +95,12 @@ fileprivate struct RecommendedLiftView: View {
                     Text("sets").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     Text("\(recommendedReps)")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                     Text("reps").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
-                    Text("\(Int(recommendedWeight))")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
-                    Text("\(units)").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
+                    if !isBodyWeight(recommendedWeight) {
+                        Text("\(Int(recommendedWeight))")
+                            .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
+                        Text("\(units)")
+                            .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
+                    }
                     Spacer()
                 }
                 if let reason = recommendedReason {
@@ -129,3 +137,4 @@ public struct RecommendedLiftPreview: PreviewProvider {
         return RecommendedLift(exercise: exercise, service: service)
     }
 }
+

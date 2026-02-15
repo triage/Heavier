@@ -26,7 +26,8 @@ def resolve_lift_params(
 
     Returns:
         Dict with keys: exercise (str|None), weight (number|None),
-        sets (number|None), reps (number|None), movementType (str|None)
+        sets (number|None), reps (number|None), movementType (str|None),
+        isBodyweight (bool)
 
     Raises:
         ValueError: If the model returns empty or invalid JSON
@@ -60,7 +61,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
 
     return f"""
         Weightlifting
-        Analyze and respond in JSON: {{ weight, reps, sets, exercise }}
+        Analyze and respond in JSON: {{ weight, reps, sets, exercise, isBodyweight }}
         Return only JSON
         Any value could be null
         Remove plurals from the exercise name
@@ -70,6 +71,11 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Convert any written-out numbers to their numeric values (e.g., "one" → 1, "nine" → 9, "twenty" → 20, "forty five" → 45).
         Always return weight, reps, and sets as JSON numbers, NEVER as strings.
         Include exercise movement type "push" "pull" "legs" or "core"
+        IMPORTANT - Bodyweight Exercises:
+        If the exercise is typically performed using only body weight (e.g., pull-up, push-up, dip, chin-up, sit-up, crunch, plank, burpee, lunge, bodyweight squat, muscle-up, hanging leg raise), set "isBodyweight" to true.
+        For bodyweight exercises, weight should be null unless the user explicitly mentions added weight.
+        If the user mentions added weight for a typically bodyweight exercise, set isBodyweight to false.
+        isBodyweight must be a JSON boolean (true/false), NEVER a string.
         {recent_context}
 
         IMPORTANT - Multilingual Input:
@@ -97,42 +103,51 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         3. Only extract values that are clearly and explicitly stated in the input
         ---
         Example (English): "I did deadlift, 1 set of 10 at 225 pounds"
-        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs" }}
+        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs", isBodyweight: false }}
         ---
         Example (English): "2 sets of 10 at 300 pounds"
-        Result: {{ weight: 300, sets: 2, reps: 10, exercise: null }}
+        Result: {{ weight: 300, sets: 2, reps: 10, exercise: null, isBodyweight: false }}
         ---
         Example (English - garbled): "Standing table pulled over one set of wraps at 60 pounds"
-        Result: {{ weight: 60, sets: 1, reps: null, exercise: "cable pull over", movementType: "pull" }}
+        Result: {{ weight: 60, sets: 1, reps: null, exercise: "cable pull over", movementType: "pull", isBodyweight: false }}
         Reasoning: "wraps" is likely "reps" but no number is stated, so reps is null. "table pulled over" is likely "cable pull over".
         ---
         Example (Spanish): "Press de banca, 2 series de 8 a 100 kilos"
-        Result: {{ weight: 100, sets: 2, reps: 8, exercise: "press de banca", movementType: "push" }}
+        Result: {{ weight: 100, sets: 2, reps: 8, exercise: "press de banca", movementType: "push", isBodyweight: false }}
         Reasoning: Keep exercise name in Spanish. "series" means sets, "kilos" is the weight unit.
         ---
         Example (German): "Kreuzheben, 3 Sätze von 5 bei 150 Kilo"
-        Result: {{ weight: 150, sets: 3, reps: 5, exercise: "kreuzheben", movementType: "legs" }}
+        Result: {{ weight: 150, sets: 3, reps: 5, exercise: "kreuzheben", movementType: "legs", isBodyweight: false }}
         Reasoning: Keep exercise name in German. "Sätze" means sets, "Kilo" is the weight unit.
         ---
         Example (Japanese): "ベンチプレス、2セット、10回、80キロ"
-        Result: {{ weight: 80, sets: 2, reps: 10, exercise: "ベンチプレス", movementType: "push" }}
+        Result: {{ weight: 80, sets: 2, reps: 10, exercise: "ベンチプレス", movementType: "push", isBodyweight: false }}
         Reasoning: Keep exercise name in Japanese. "セット" means sets, "回" means reps, "キロ" is the weight unit.
         ---
         Example (English): "Let's pull down, 2 sets of 10 at 300 pounds"
-        Result: {{ weight: 300, sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull" }}
+        Result: {{ weight: 300, sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull", isBodyweight: false }}
         ---
         Example (English): "5 reps of barbell bench press"
-        Result: {{ weight: null, sets: null, reps: 5, exercise: "barbell bench press", movementType: "push" }}
+        Result: {{ weight: null, sets: null, reps: 5, exercise: "barbell bench press", movementType: "push", isBodyweight: false }}
         ---
-        Example (English): "10 pull-ups"
-        Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up", movementType: "pull" }}
+        Example (English - bodyweight): "10 pull-ups"
+        Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up", movementType: "pull", isBodyweight: true }}
+        Reasoning: Pull-ups are a bodyweight exercise. No weight was mentioned, so weight is null.
+        ---
+        Example (English - bodyweight): "3 sets of 15 push-ups"
+        Result: {{ weight: null, sets: 3, reps: 15, exercise: "push-up", movementType: "push", isBodyweight: true }}
+        Reasoning: Push-ups are a bodyweight exercise. No added weight mentioned.
+        ---
+        Example (English - bodyweight with added weight): "Weighted dips 3 sets of 8 at 45 pounds"
+        Result: {{ weight: 45, sets: 3, reps: 8, exercise: "weighted dip", movementType: "push", isBodyweight: false }}
+        Reasoning: Although dips are typically bodyweight, the user specified added weight, so isBodyweight is false.
         ---
         Example (English - written numbers): "Close grip cable row one set of nine reps at 158 pounds"
-        Result: {{ weight: 158, sets: 1, reps: 9, exercise: "close grip cable row", movementType: "pull" }}
+        Result: {{ weight: 158, sets: 1, reps: 9, exercise: "close grip cable row", movementType: "pull", isBodyweight: false }}
         Reasoning: "one" → 1, "nine" → 9. "cable roll" is likely "cable row". Always return numeric values, not strings.
         ---
         Example (English - garbled): "Bench press at wraps"
-        Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push" }}
+        Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push", isBodyweight: false }}
         Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null.
         =====
         {query}
@@ -155,6 +170,7 @@ def _parse_response(response: str) -> dict:
     result["weight"] = _coerce_to_number(result.get("weight"))
     result["sets"] = _coerce_to_int(result.get("sets"))
     result["reps"] = _coerce_to_int(result.get("reps"))
+    result["isBodyweight"] = _coerce_to_bool(result.get("isBodyweight"))
 
     return result
 
@@ -175,6 +191,15 @@ def _coerce_to_number(value) -> int | float | None:
         except ValueError:
             pass
     return None
+
+
+def _coerce_to_bool(value) -> bool:
+    """Coerce a value to a bool, defaulting to False."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.lower() in ("true", "1", "yes")
+    return False
 
 
 def _coerce_to_int(value) -> int | None:
