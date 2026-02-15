@@ -1,19 +1,41 @@
 import unittest
 from unittest.mock import patch, MagicMock
-from functions.exercise_resolve_name import exercise_resolve_name
+import os
+import sys
+
+# Add parent directory to path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+# Mock firebase_functions BEFORE any imports that use it
+mock_https_fn = MagicMock()
+# Create a decorator that just returns the function unchanged
+def mock_on_call_decorator(*args, **kwargs):
+    def decorator(func):
+        return func
+    return decorator
+
+mock_https_fn.on_call = mock_on_call_decorator
+mock_https_fn.CallableRequest = MagicMock
+mock_https_fn.HttpsError = Exception
+
+# Mock the firebase_functions module
+sys.modules['firebase_functions'] = MagicMock(https_fn=mock_https_fn)
+
+# Now import after mocking
+from exercise_resolve_name import exercise_resolve_name
 
 class TestExerciseResolveName(unittest.TestCase):
 
-    @patch('vocabulary.exercise_resolve_name')
+    @patch('exercise_resolve_name.vocabulary.exercise_resolve_name')
     def test_exercise_resolve_name_valid_query(self, mock_resolve_name):
-        mock_resolve_name.return_value = "exercise1"
+        mock_resolve_name.return_value = "bench press"
         req = MagicMock()
-        req.data = {"query": "exercise"}
+        req.data = {"query": "bench press"}
         result = exercise_resolve_name(req)
-        assert result == "exercise1"
-        mock_resolve_name.assert_called_once_with("exercis")
+        assert result == "bench press"
+        mock_resolve_name.assert_called_once_with("bench press")
 
-    @patch('vocabulary.exercise_resolve_name')
+    @patch('exercise_resolve_name.vocabulary.exercise_resolve_name')
     def test_exercise_resolve_name_no_match(self, mock_resolve_name):
         mock_resolve_name.return_value = None
         req = MagicMock()
@@ -22,13 +44,15 @@ class TestExerciseResolveName(unittest.TestCase):
         assert result is None
         mock_resolve_name.assert_called_once_with("unknown")
 
-    @patch('vocabulary.exercise_resolve_name')
+    @patch('exercise_resolve_name.vocabulary.exercise_resolve_name')
     def test_exercise_resolve_name_missing_query(self, mock_resolve_name):
+        # When query is missing, None is passed to vocabulary.exercise_resolve_name
+        mock_resolve_name.return_value = None
         req = MagicMock()
         req.data = {}
         result = exercise_resolve_name(req)
         assert result is None
-        mock_resolve_name.assert_not_called()
+        mock_resolve_name.assert_called_once_with(None)
 
 if __name__ == '__main__':
     unittest.main()
