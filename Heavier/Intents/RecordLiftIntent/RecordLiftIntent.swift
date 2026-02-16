@@ -51,6 +51,7 @@ struct RecordLiftIntent: AppIntent {
         let name: String?
         let name_original: String?
         let isBodyweight: Bool?
+        let inputUnclear: Bool?
     }
     
     func confirmationDialog(exercise: Exercise, units: String, reps: Int? = nil, sets: Int? = nil, weight: Double? = nil) -> String? {
@@ -83,11 +84,25 @@ struct RecordLiftIntent: AppIntent {
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
             if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context) {
-                self.reps = parsed.reps
-                self.sets = parsed.sets ?? 1
-                self.name = parsed.name
-                self.weight = parsed.weight
-                resolvedAsBodyweight = parsed.isBodyweight ?? false
+                // If the voice input was too garbled to understand, re-prompt the user
+                if parsed.inputUnclear == true {
+                    self.message = try await $message.requestValue(.init(stringLiteral: String(localized: "I didn't quite catch that. Could you try again?")))
+                    // Re-parse with the new input
+                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context),
+                       reparsed.inputUnclear != true {
+                        self.reps = reparsed.reps
+                        self.sets = reparsed.sets ?? 1
+                        self.name = reparsed.name
+                        self.weight = reparsed.weight
+                        resolvedAsBodyweight = reparsed.isBodyweight ?? false
+                    }
+                } else {
+                    self.reps = parsed.reps
+                    self.sets = parsed.sets ?? 1
+                    self.name = parsed.name
+                    self.weight = parsed.weight
+                    resolvedAsBodyweight = parsed.isBodyweight ?? false
+                }
 
                 let mostRecentLift = Lift.CoreData.mostRecent(context: context)
 

@@ -240,3 +240,35 @@ def test_weighted_dips_not_bodyweight():
     assert result["isBodyweight"] is False, \
         f"Expected isBodyweight=False for weighted dips, got {result.get('isBodyweight')}"
     assert result["weight"] == 45
+
+
+# --- Garbled input detection tests ---
+
+
+@requires_api_key
+def test_badly_garbled_input_detected():
+    """Badly garbled Siri input should be flagged as inputUnclear."""
+    result = resolve("Play some squat of my Mexican 180 pounds")
+
+    assert result["inputUnclear"] is True, \
+        f"Expected inputUnclear=True for badly garbled input, got {result.get('inputUnclear')}"
+
+
+@requires_api_key
+def test_clear_input_not_flagged():
+    """Clear, well-formed input should not be flagged as unclear."""
+    result = resolve("Bench press 3 sets of 10 at 185 pounds")
+
+    assert_numeric_types(result)
+    assert result["inputUnclear"] is False, \
+        f"Expected inputUnclear=False for clear input, got {result.get('inputUnclear')}"
+
+
+@requires_api_key
+def test_minor_garble_not_flagged():
+    """Minor Siri misrecognitions that are still understandable should not be flagged."""
+    result = resolve("Let's pull down 2 sets of 10 at 150 pounds")
+
+    assert_numeric_types(result)
+    assert result["inputUnclear"] is False, \
+        f"Expected inputUnclear=False for minor garble, got {result.get('inputUnclear')}"
