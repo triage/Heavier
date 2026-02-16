@@ -47,25 +47,31 @@ protocol AnyExercise {
 
 extension Exercise: AnyExercise {}
 
+/// Maximum allowed Levenshtein distance as a fraction of the longer string's length.
+/// Matches with a distance exceeding this ratio are rejected as too dissimilar.
+/// A value of 0.5 allows up to 50% of characters to differ, accommodating typos
+/// and voice-recognition errors while rejecting unrelated queries.
+private let maximumDistanceRatio = 0.5
+
 func fuzzyMatch(query: String, list: [AnyExercise]) -> AnyExercise? {
     guard !list.isEmpty else { return nil }
-    
+
     // Function to calculate Levenshtein Distance
     func levenshtein(_ a: String, _ b: String) -> Int {
         let aCount = a.count
         let bCount = b.count
         let aArray = Array(a)
         let bArray = Array(b)
-        
+
         var matrix = Array(repeating: Array(repeating: 0, count: bCount + 1), count: aCount + 1)
-        
+
         for i in 0...aCount {
             matrix[i][0] = i
         }
         for j in 0...bCount {
             matrix[0][j] = j
         }
-        
+
         for i in 1...aCount {
             for j in 1...bCount {
                 if aArray[i - 1] == bArray[j - 1] {
@@ -79,14 +85,14 @@ func fuzzyMatch(query: String, list: [AnyExercise]) -> AnyExercise? {
                 }
             }
         }
-        
+
         return matrix[aCount][bCount]
     }
-    
+
     // Find the closest match
     var closestMatch: AnyExercise? = nil
     var smallestDistance = Int.max
-    
+
     for item in list {
         guard let name = item.name?.lowercased() else {
             continue
@@ -97,6 +103,16 @@ func fuzzyMatch(query: String, list: [AnyExercise]) -> AnyExercise? {
             closestMatch = item
         }
     }
-    
+
+    // Reject matches that are too dissimilar based on the distance ratio
+    guard let match = closestMatch, let matchName = match.name else {
+        return nil
+    }
+    let maxLength = max(query.count, matchName.count)
+    let threshold = Int(Double(maxLength) * maximumDistanceRatio)
+    guard smallestDistance <= threshold else {
+        return nil
+    }
+
     return closestMatch
 }

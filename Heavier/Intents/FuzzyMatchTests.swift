@@ -197,12 +197,59 @@ final class FuzzyMatchTests: XCTestCase {
             MockExercise(name: "Deadlift"),           // distance ~2
             MockExercise(name: "Dead Lift")           // distance ~2
         ]
-        
+
         // When - typo in "deadlift"
         let result = fuzzyMatch(query: "daedlift", list: exercises)
-        
+
         // Then - should match one of the closer ones
         XCTAssertNotNil(result)
         XCTAssertTrue(result?.name == "Deadlift" || result?.name == "Dead Lift")
+    }
+
+    func testFuzzyMatchRejectsUnrelatedQuery() {
+        // Given
+        let exercises: [AnyExercise] = [
+            MockExercise(name: "Side Leg Raises"),
+            MockExercise(name: "Bench Press"),
+            MockExercise(name: "Deadlift"),
+            MockExercise(name: "Back Squat")
+        ]
+
+        // When - "joke exercise" is completely unrelated to any exercise
+        let result = fuzzyMatch(query: "joke exercise", list: exercises)
+
+        // Then - should return nil, not a false match
+        XCTAssertNil(result)
+    }
+
+    func testFuzzyMatchRejectsGibberish() {
+        // Given
+        let exercises: [AnyExercise] = [
+            MockExercise(name: "Bench Press"),
+            MockExercise(name: "Deadlift"),
+            MockExercise(name: "Back Squat")
+        ]
+
+        // When - random words that don't resemble any exercise
+        let result = fuzzyMatch(query: "banana smoothie recipe", list: exercises)
+
+        // Then
+        XCTAssertNil(result)
+    }
+
+    func testFuzzyMatchAcceptsReasonableTypos() {
+        // Given
+        let exercises: [AnyExercise] = [
+            MockExercise(name: "Bench Press"),
+            MockExercise(name: "Deadlift"),
+            MockExercise(name: "Back Squat")
+        ]
+
+        // When - reasonable voice-recognition errors should still match
+        let result = fuzzyMatch(query: "bench pres", list: exercises)
+
+        // Then
+        XCTAssertNotNil(result)
+        XCTAssertEqual(result?.name, "Bench Press")
     }
 }
