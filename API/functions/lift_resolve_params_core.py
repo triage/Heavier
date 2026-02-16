@@ -61,7 +61,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
 
     return f"""
         Weightlifting
-        Analyze and respond in JSON: {{ weight, reps, sets, exercise, isBodyweight }}
+        Analyze and respond in JSON: {{ weight, reps, sets, exercise, isBodyweight, inputUnclear }}
         Return only JSON
         Any value could be null
         Remove plurals from the exercise name
@@ -101,9 +101,23 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
            - Better to return null and re-prompt than to guess incorrectly
 
         3. Only extract values that are clearly and explicitly stated in the input
+
+        IMPORTANT - Detecting Badly Garbled Input:
+        Set "inputUnclear" to true when the voice input is so badly garbled that you cannot confidently identify what the user meant. Indicators of badly garbled input:
+        - The input contains nonsensical words or phrases that don't relate to weightlifting (e.g., "Play some squat of my Mexican 180 pounds" — "Play some" and "my Mexican" are clearly Siri errors)
+        - You cannot identify a plausible exercise name from the input
+        - Most of the input is unintelligible or incoherent
+        - The input reads more like a random sentence than a workout description
+
+        Set "inputUnclear" to false (the default) when:
+        - The input is clearly about a weightlifting exercise, even if some parts are garbled
+        - You can identify the exercise and at least some numeric values
+        - Minor Siri misrecognitions that you can confidently correct (e.g., "wraps" → "reps", "Let's pull down" → "lat pull down")
+
+        inputUnclear must be a JSON boolean (true/false), NEVER a string.
         ---
         Example (English): "I did deadlift, 1 set of 10 at 225 pounds"
-        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs", isBodyweight: false }}
+        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs", isBodyweight: false, inputUnclear: false }}
         ---
         Example (English): "2 sets of 10 at 300 pounds"
         Result: {{ weight: 300, sets: 2, reps: 10, exercise: null, isBodyweight: false }}
@@ -147,8 +161,12 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Reasoning: "one" → 1, "nine" → 9. "cable roll" is likely "cable row". Always return numeric values, not strings.
         ---
         Example (English - garbled): "Bench press at wraps"
-        Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push", isBodyweight: false }}
-        Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null.
+        Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push", isBodyweight: false, inputUnclear: false }}
+        Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null. The exercise is still clearly identifiable, so inputUnclear is false.
+        ---
+        Example (English - badly garbled): "Play some squat of my Mexican 180 pounds"
+        Result: {{ weight: 180, sets: null, reps: null, exercise: null, movementType: null, isBodyweight: false, inputUnclear: true }}
+        Reasoning: "Play some" and "my Mexican" are clearly Siri transcription errors. The input is too garbled to confidently identify the exercise or parameters. The user likely said something like "free motion squat, one set of 10 reps at 180 pounds" but Siri mangled it beyond reliable parsing.
         =====
         {query}
         """
@@ -171,6 +189,7 @@ def _parse_response(response: str) -> dict:
     result["sets"] = _coerce_to_int(result.get("sets"))
     result["reps"] = _coerce_to_int(result.get("reps"))
     result["isBodyweight"] = _coerce_to_bool(result.get("isBodyweight"))
+    result["inputUnclear"] = _coerce_to_bool(result.get("inputUnclear"))
 
     return result
 
