@@ -196,6 +196,12 @@ def _parse_response(response: str) -> list[str]:
     if not cleaned:
         raise ValueError("Empty response from model")
 
+    # Try to extract JSON array if there's extra text after it
+    # Look for a JSON array (starts with [ and ends with ])
+    json_match = re.search(r'\[.*?\]', cleaned, re.DOTALL)
+    if json_match:
+        cleaned = json_match.group(0)
+
     try:
         movement_types = json.loads(cleaned)
     except json.JSONDecodeError as e:

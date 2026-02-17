@@ -215,12 +215,22 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
     response = response.replace("```", "")
 
     logger.info(f"Model response: {response}")
-    cleaned = response.strip()
+
+    # Strip markdown code blocks if present
+    cleaned = response.replace("```json", "").replace("```", "").strip()
+
     if not cleaned:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message="Empty response from model"
         )
+
+    # Try to extract JSON object if there's extra text after it
+    # Look for a JSON object (starts with { and ends with })
+    json_match = re.search(r'\{.*\}', cleaned, re.DOTALL)
+    if json_match:
+        cleaned = json_match.group(0)
+
     try:
         response_json = json.loads(cleaned)
     except json.JSONDecodeError:
