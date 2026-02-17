@@ -13,59 +13,40 @@ extension Exercise {
         return lastLift?.timestamp
     }
     
-    private static var groupingDateFormatter: DateFormatter {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "yyyy-MM-dd"
-        return dateFormatter
-    }
-    
     static var lastGroupCache = NSCache<Exercise, NSArray>()
     
     func clearLastGroupShortDescriptionCache() {
         Exercise.lastGroupCache.removeObject(forKey: self)
     }
     
-    func lastGroup(context: NSManagedObjectContext) -> [Lift]? {
-        if let cached = Exercise.lastGroupCache.object(forKey: self) as? [Lift] {
-            return cached
+    func lastGroup(context: NSManagedObjectContext) -> [[Lift]]? {
+        if let cached = Exercise.lastGroupCache.object(forKey: self) as? [NSArray] {
+            let groups = cached.compactMap { $0 as? [Lift] }
+            if !groups.isEmpty { return groups }
         }
-        guard let fetchRequest = exerciseLiftsOnDayFetchRequest else {
-            return nil
-        }
-        
-        do {
-            let results = try context.fetch(fetchRequest)
-            Exercise.lastGroupCache.setObject(results as NSArray, forKey: self)
-            return results
-        } catch {
-            return nil
-        }
-    }
-    
-    var exerciseLiftsOnDayFetchRequest: NSFetchRequest<Lift>? {
         guard let lastLift = lastLift,
-              let timestamp = lastLift.timestamp,
-              let exercise = lastLift.exercise
-        else {
+              let timestamp = lastLift.timestamp else {
             return nil
         }
-        let components = Calendar.current.dateComponents([.day, .month, .year], from: timestamp)
-        // get the group it belongs to
-        
-        guard let dayPredicate = Lift.CoreData.Predicate.daySelected(components) else {
+
+        let fetchRequest = Lift.CoreData.fetchRequest(
+            exercise: self,
+            ascending: true,
+            date: timestamp
+        )
+
+        guard let results = try? context.fetch(fetchRequest),
+              !results.isEmpty else {
             return nil
         }
-        
-        let fetchRequest: NSFetchRequest<Lift> = Lift.fetchRequest()
-        
-        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            dayPredicate,
-            Lift.CoreData.Predicate.exercise(exercise),
-            Lift.CoreData.Predicate.reps(lastLift.reps),
-            Lift.CoreData.Predicate.weight(lastLift.weight)
-        ])
-        fetchRequest.predicate = predicate
-        return fetchRequest
+
+        let groups = results.groupedByWeightAndReps.values.sorted { first, second in
+            first.mostRecent.timestamp! < second.mostRecent.timestamp!
+        }
+
+        let nsGroups = groups.map { $0 as NSArray } as NSArray
+        Exercise.lastGroupCache.setObject(nsGroups, forKey: self)
+        return groups
     }
     
     var lastLift: Lift? {

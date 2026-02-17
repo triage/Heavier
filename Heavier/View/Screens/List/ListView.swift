@@ -28,23 +28,6 @@ struct ListView: View {
         return formatter
     }()
     
-    private struct LiftShortDescription: View {
-        let group: [Lift]
-        let settings: Settings
-        var body: some View {
-            VStack(alignment: .leading) {
-                if let shortDescription = group.shortDescription(units: settings.units) {
-                    Text(shortDescription)
-                }
-                if let timestamp = group.first?.timestamp {
-                    Text(ListView.timestampFormatter.string(from: timestamp))
-                        .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
-                        .padding([.top], 2.0)
-                }
-            }
-        }
-    }
-    
     private func cell(name: String) -> some View {
         Button {
             PersistenceController.scrapContext.reset()
@@ -153,15 +136,17 @@ struct ExerciseCell: View {
     
     @Environment(\.managedObjectContext) var context
     
-    private struct LiftShortDescription: View {
-        let lifts: [Lift]
+    private struct GroupsShortDescription: View {
+        let groups: [[Lift]]
         let settings: Settings
         var body: some View {
             VStack(alignment: .leading) {
-                if let shortDescription = lifts.shortDescription(units: settings.units) {
-                    Text(shortDescription)
+                ForEach(groups, id: \.identifiableHashValue) { group in
+                    if let shortDescription = group.shortDescription(units: settings.units) {
+                        Text(shortDescription)
+                    }
                 }
-                if let timestamp = lifts.first?.timestamp {
+                if let timestamp = groups.first?.first?.timestamp {
                     Text(ListView.timestampFormatter.string(from: timestamp))
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
                         .padding([.top], 2.0)
@@ -169,15 +154,15 @@ struct ExerciseCell: View {
             }
         }
     }
-    
+
     var body: some View {
         NavigationLink(value: exercise) {
             HStack(alignment: .top, spacing: nil, content: {
                 VStack(alignment: .leading) {
                     Text(exercise.name ?? "")
                         .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                    if let lastGroup = exercise.lastGroup(context: context) {
-                        LiftShortDescription(lifts: lastGroup, settings: settings)
+                    if let groups = exercise.lastGroup(context: context) {
+                        GroupsShortDescription(groups: groups, settings: settings)
                     }
                 }
                 Spacer()
