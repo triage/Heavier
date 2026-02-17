@@ -255,6 +255,16 @@ def test_badly_garbled_input_detected():
 
 
 @requires_api_key
+def test_badly_garbled_nonsense_input_detected():
+    """Badly garbled Siri input should be flagged as inputUnclear."""
+    result = resolve("sadfjkl asjklsd fjkl 123 dkdkd")
+
+    assert result["inputUnclear"] is True, \
+        f"Expected inputUnclear=True for badly garbled input, got {result.get('inputUnclear')}"
+
+
+
+@requires_api_key
 def test_clear_input_not_flagged():
     """Clear, well-formed input should not be flagged as unclear."""
     result = resolve("Bench press 3 sets of 10 at 185 pounds")
