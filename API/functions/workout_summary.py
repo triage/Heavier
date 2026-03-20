@@ -104,6 +104,16 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
         return obj
 
     processed_lifts = _unwrap_protobuf_wrappers(lifts)
+
+    # Sort lifts in ascending chronological order so the LLM sees the workout
+    # progression from earliest to latest (e.g. warm-up → working sets with
+    # increasing weight).  The client may send them in any order, so we
+    # normalise here.
+    processed_lifts = sorted(
+        processed_lifts,
+        key=lambda lift: lift.get("timestamp", ""),
+    )
+
     logger.info(f"processed_lifts: {processed_lifts}")
 
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
@@ -112,6 +122,16 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
     exercise_history_section = ""
     if exercise_history is not None:
         processed_history = _unwrap_protobuf_wrappers(exercise_history)
+
+        # Sort each exercise's historical lifts ascending by timestamp so the
+        # LLM reads the progression from oldest → newest and can correctly
+        # identify improvements in weight/reps over time.
+        for exercise_name in processed_history:
+            processed_history[exercise_name] = sorted(
+                processed_history[exercise_name],
+                key=lambda lift: lift.get("timestamp", ""),
+            )
+
         logger.info(f"processed_exercise_history: {processed_history}")
         history_for_prompt = json.dumps(processed_history, ensure_ascii=False, indent=2)
         exercise_history_section = f"""
