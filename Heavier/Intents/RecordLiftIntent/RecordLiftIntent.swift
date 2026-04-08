@@ -234,6 +234,14 @@ struct LiftShortcuts: AppShortcutsProvider {
                 ],
                 shortTitle: LocalizedStringResource("Lookup exercise"),
                 systemImageName: "magnifyingglass"
+            ),
+            AppShortcut(
+                intent: WorkoutProgressIntent(),
+                phrases: [
+                    "How's my progress in \(.applicationName)",
+                ],
+                shortTitle: LocalizedStringResource("Check progress"),
+                systemImageName: "figure.strengthtraining.traditional"
             )
         ]
     }
