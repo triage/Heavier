@@ -8,5 +8,7 @@ from exercise_goal import exercise_goal
 from workout_trends import workout_trends
 from movement_type_recommendation import movement_type_recommendation
 from workout_summary import workout_summary
+from workout_summary_stream import workout_summary_stream
+from workout_trends_stream import workout_trends_stream
 
 initialize_app()
