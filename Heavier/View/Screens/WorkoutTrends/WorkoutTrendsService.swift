@@ -97,102 +97,102 @@ public class WorkoutTrendsService: ObservableObject {
         let ymdFormatter = DateFormatter()
         ymdFormatter.dateFormat = "yyyy-MM-dd"
 
+        // Capture Settings on main actor before entering background context
+        let unitsLabel = Settings.shared.units.label
+
         state = .loading
-        // Perform all Core Data work on a background context and return a markdown String
-        let trends: String? = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String?, Error>) in
+
+        // Phase 1: Core Data work on a background context — continuation resumes with plain value types only.
+        // No nested Task{} here: spawning an unstructured Task from inside performBackgroundTask runs it
+        // on a non-actor executor, which causes actor-isolation violations in Release builds.
+        typealias CoreDataResult = (liftData: [[String: Any]], trainingSplitData: [[String: Any]])
+        let result: CoreDataResult = try await withCheckedThrowingContinuation { continuation in
             PersistenceController.shared.container.performBackgroundTask { moc in
                 do {
-                    // Fetch lifts as managed objects on the background context so we can also read the related exercise name
                     let request: NSFetchRequest<Lift> = Lift.fetchRequest()
-                   request.predicate = NSPredicate(format: "timestamp >= %@", twoWeeksAgo as CVarArg)
+                    request.predicate = NSPredicate(format: "timestamp >= %@", twoWeeksAgo as CVarArg)
                     request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
 
                     let lifts: [Lift] = try moc.fetch(request)
 
-                    let liftData = lifts.filter {
-                        $0.exercise?.name != nil
+                    let liftData: [[String: Any]] = lifts.filter {
+                        $0.exercise?.name != nil && $0.timestamp != nil
                     }.map { lift in
-                        return [
+                        [
                             "timestamp": ymdFormatter.string(from: lift.timestamp!),
                             "weight": lift.weightLocalized.weight,
                             "reps": lift.reps as Any,
                             "sets": lift.sets as Any,
                             "exercise": lift.exercise!.name! as Any,
-                            "units": Settings.shared.units.label
+                            "units": unitsLabel
                         ]
                     }
-                    
-                    if liftData.count < Constants.minDistinctLiftDaysForCloudCall {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-                    
-                    // Get training split breakdown by date
-                    let trainingSplitData = lifts.trainingMovementTypesByDate().map { day in
+
+                    let trainingSplitData: [[String: Any]] = lifts.trainingMovementTypesByDate().map { day in
                         [
                             "date": day.date,
                             "movementTypes": day.movementTypes.map { $0.rawValue }
                         ]
                     }
-                    
-                    
-                    // Call cloud functions asynchronously — use Task so we can resume the continuation when it completes
-                    #if canImport(FirebaseFunctions)
-                    Task {
-                        do {
-                            let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-                            let userNotes = Settings.shared.userNotes
-                            var movementTypeParams: [String: Any] = [
-                                "trainingSplit": trainingSplitData,
-                                "preferredLanguage": preferredLanguage
-                            ]
-                            if !userNotes.isEmpty {
-                                movementTypeParams["userNotes"] = userNotes
-                            }
-                            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
-                            guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String] else {
-                                continuation.resume(returning: nil)
-                                return
-                            }
-                            if movementTypeRecommendation.isEmpty {
-                                continuation.resume(returning: nil)
-                                return
-                            }
-                            var params: [String: Any] = [
-                                "lifts": liftData,
-                                "movementTypeRecommendation": movementTypeRecommendation
-                            ]
-                            if !userNotes.isEmpty {
-                                params["userNotes"] = userNotes
-                            }
-                            params["preferredLanguage"] = preferredLanguage
-                            let response = try await Functions.functions().httpsCallable("workout_trends").call(params)
-                            if let str = response.data as? String {
-                                continuation.resume(returning: str)
-                            } else {
-                                continuation.resume(returning: nil)
-                            }
-                        } catch(let error) {
-                            print("error: \(error)")
-                            continuation.resume(returning: nil)
-                        }
-                    }
-                    #else
-                    continuation.resume(returning: nil)
-                    #endif
+
+                    continuation.resume(returning: (liftData, trainingSplitData))
                 } catch {
                     continuation.resume(throwing: error)
                 }
             }
         }
-        // back on mainactor
-        if let trends = trends {
-            state = .ready
-            saveCached(trends)
-        } else {
+
+        guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
             state = .idle
+            self.trends = nil
+            return
         }
-        self.trends = trends
+
+        // Phase 2: Firebase calls — directly async on the calling actor (no nested Task needed).
+        // await releases the main actor while the network work happens on Firebase's internal queues.
+        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+        let userNotes = Settings.shared.userNotes
+
+        do {
+            var movementTypeParams: [String: Any] = [
+                "trainingSplit": result.trainingSplitData,
+                "preferredLanguage": preferredLanguage
+            ]
+            if !userNotes.isEmpty {
+                movementTypeParams["userNotes"] = userNotes
+            }
+
+            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
+            guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String],
+                  !movementTypeRecommendation.isEmpty else {
+                state = .idle
+                self.trends = nil
+                return
+            }
+
+            var params: [String: Any] = [
+                "lifts": result.liftData,
+                "movementTypeRecommendation": movementTypeRecommendation,
+                "preferredLanguage": preferredLanguage
+            ]
+            if !userNotes.isEmpty {
+                params["userNotes"] = userNotes
+            }
+
+            let response = try await Functions.functions().httpsCallable("workout_trends").call(params)
+            if let str = response.data as? String {
+                state = .ready
+                saveCached(str)
+                self.trends = str
+            } else {
+                state = .idle
+                self.trends = nil
+            }
+        } catch {
+            print("error: \(error)")
+            state = .idle
+            self.trends = nil
+        }
     }
     #endif
 }
