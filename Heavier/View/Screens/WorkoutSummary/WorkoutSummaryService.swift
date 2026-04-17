@@ -69,30 +69,28 @@ public class WorkoutSummaryService: ObservableObject {
             state = .ready
             return
         }
-
+        
         state = .loading
 
-        // Capture Settings and date on main actor before entering background context
-        let targetDate = self.date ?? Date()
-        let unitsLabel = Settings.shared.units.label
+        let ymdFormatter = DateFormatter()
+        ymdFormatter.dateFormat = "yyyy-MM-dd"
 
-        // Phase 1: Core Data work on a background context — continuation resumes with plain value types only.
-        // No nested Task{} here: spawning an unstructured Task from inside performBackgroundTask runs it
-        // on a non-actor executor, which causes actor-isolation violations in Release builds.
-        typealias CoreDataResult = (liftData: [[String: Any]], exerciseHistory: [String: [[String: Any]]])
-        let result: CoreDataResult?
         do {
-            result = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CoreDataResult?, Error>) in
+            let summary: String? = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String?, Error>) in
                 PersistenceController.shared.container.performBackgroundTask { moc in
                     do {
+                        // Get start of the target date (use provided date or default to today)
                         let calendar = Calendar.current
+                        let targetDate = self.date ?? Date()
                         let startOfDay = calendar.startOfDay(for: targetDate)
-
+                        
+                        // Calculate end of day for the predicate
                         guard let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else {
                             continuation.resume(returning: nil)
                             return
                         }
 
+                        // Fetch lifts from the target date
                         let request: NSFetchRequest<Lift> = Lift.fetchRequest()
                         request.predicate = NSPredicate(
                             format: "timestamp >= %@ AND timestamp < %@",
@@ -108,17 +106,16 @@ public class WorkoutSummaryService: ObservableObject {
                             return
                         }
 
-                        let isoFormatter = ISO8601DateFormatter()
-                        let liftData: [[String: Any]] = lifts.filter {
-                            $0.exercise?.name != nil && $0.timestamp != nil
+                        let liftData = lifts.filter {
+                            $0.exercise?.name != nil
                         }.map { lift in
-                            [
-                                "timestamp": isoFormatter.string(from: lift.timestamp!),
+                            return [
+                                "timestamp": ISO8601DateFormatter().string(from: lift.timestamp!),
                                 "weight": lift.weightLocalized.weight,
                                 "reps": lift.reps as Any,
                                 "sets": lift.sets as Any,
                                 "exercise": lift.exercise!.name! as Any,
-                                "units": unitsLabel
+                                "units": Settings.shared.units.label
                             ]
                         }
 
@@ -127,7 +124,10 @@ public class WorkoutSummaryService: ObservableObject {
                             return
                         }
 
+                        // Get unique exercise names from today's lifts
                         let exerciseNames = Set(lifts.compactMap { $0.exercise?.name })
+
+                        // Fetch historical lifts for each exercise (last 3 weeks, excluding today)
                         let threeWeeksAgo = calendar.date(byAdding: .day, value: -21, to: startOfDay) ?? startOfDay
                         var exerciseHistory: [String: [[String: Any]]] = [:]
 
@@ -147,12 +147,12 @@ public class WorkoutSummaryService: ObservableObject {
                                     let liftDay = calendar.startOfDay(for: liftTimestamp)
                                     let daysAgo = calendar.dateComponents([.day], from: liftDay, to: startOfDay).day ?? 0
                                     return [
-                                        "timestamp": isoFormatter.string(from: liftTimestamp),
+                                        "timestamp": ISO8601DateFormatter().string(from: liftTimestamp),
                                         "daysAgo": daysAgo,
                                         "weight": lift.weightLocalized.weight,
                                         "reps": lift.reps as Any,
                                         "sets": lift.sets as Any,
-                                        "units": unitsLabel
+                                        "units": Settings.shared.units.label
                                     ] as [String: Any]
                                 }
                                 if !historyData.isEmpty {
@@ -161,48 +161,51 @@ public class WorkoutSummaryService: ObservableObject {
                             }
                         }
 
-                        continuation.resume(returning: (liftData, exerciseHistory))
+                        #if canImport(FirebaseFunctions)
+                        Task {
+                            do {
+                                let userNotes = Settings.shared.userNotes
+                                var params: [String: Any] = ["lifts": liftData]
+                                if !userNotes.isEmpty {
+                                    params["userNotes"] = userNotes
+                                }
+                                if !exerciseHistory.isEmpty {
+                                    params["exerciseHistory"] = exerciseHistory
+                                }
+
+                                let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+                                params["preferredLanguage"] = preferredLanguage
+
+                                let response = try await Functions.functions().httpsCallable("workout_summary").call(params)
+                                if let str = response.data as? String {
+                                    continuation.resume(returning: str)
+                                } else {
+                                    continuation.resume(returning: nil)
+                                }
+                            } catch {
+                                print("Error fetching workout summary: \(error)")
+                                continuation.resume(throwing: error)
+                            }
+                        }
+                        #else
+                        continuation.resume(returning: nil)
+                        #endif
                     } catch {
                         continuation.resume(throwing: error)
                     }
                 }
             }
-        } catch {
-            state = .error(error.localizedDescription)
-            return
-        }
 
-        guard let result else {
-            let dateString = self.date != nil ? "that date" : "today"
-            state = .error("No lifts found for \(dateString)")
-            return
-        }
-
-        // Phase 2: Firebase call — directly async on the calling actor (no nested Task needed).
-        // await releases the main actor while the network work happens on Firebase's internal queues.
-        let userNotes = Settings.shared.userNotes
-        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-
-        var params: [String: Any] = ["lifts": result.liftData, "preferredLanguage": preferredLanguage]
-        if !userNotes.isEmpty {
-            params["userNotes"] = userNotes
-        }
-        if !result.exerciseHistory.isEmpty {
-            params["exerciseHistory"] = result.exerciseHistory
-        }
-
-        do {
-            let response = try await Functions.functions().httpsCallable("workout_summary").call(params)
-            if let str = response.data as? String {
-                cacheSummary(str)
-                self.summary = str
+            if let summary = summary {
+                // Cache the summary before setting state
+                cacheSummary(summary)
+                self.summary = summary
                 state = .ready
             } else {
                 let dateString = self.date != nil ? "that date" : "today"
                 state = .error("No lifts found for \(dateString)")
             }
         } catch {
-            print("Error fetching workout summary: \(error)")
             state = .error(error.localizedDescription)
         }
     }
