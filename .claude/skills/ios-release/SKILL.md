@@ -1,3 +1,11 @@
+---
+name: ios-release
+description: Create complete iOS release with translated notes, branch, tag, and App Store Connect upload
+disable-model-invocation: true
+allowed-tools: Bash(git *) Bash(bundle exec fastlane *)
+argument-hint: "[release-notes-in-english]"
+---
+
 # iOS Release
 
 Creates a complete iOS release: branch, translated App Store release notes, version bump, and App Store Connect version.

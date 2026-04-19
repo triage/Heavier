@@ -1,3 +1,11 @@
+---
+name: upload-release-notes
+description: Upload translated release notes to App Store Connect for an existing version
+disable-model-invocation: true
+allowed-tools: Bash(bundle exec fastlane *)
+argument-hint: "[version]"
+---
+
 # Upload Release Notes
 
 Uploads translated release notes to App Store Connect for an existing version.
