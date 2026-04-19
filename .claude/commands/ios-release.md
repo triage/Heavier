@@ -82,21 +82,29 @@ git push origin release-{RELEASE_VERSION}
 
 ### 7. Upload release notes to App Store Connect
 
-Run the fastlane lane that uploads the metadata for all locales:
+Read App Store Connect credentials from `~/.claude/settings.json`:
 
-```bash
-bundle exec fastlane upload_release_notes version:{RELEASE_VERSION}
+```json
+{
+  "ios": {
+    "asc_key_id": "ABC123XYZ",
+    "asc_issuer_id": "12345678-1234-1234-1234-123456789012",
+    "asc_key_filepath": "/Users/username/.appstoreconnect/AuthKey_ABC123XYZ.p8"
+  }
+}
 ```
 
-This requires the following environment variables to be set (App Store Connect API key):
+Then run the fastlane lane with these credentials as parameters:
 
-| Variable            | Description                                      |
-|---------------------|--------------------------------------------------|
-| `ASC_KEY_ID`        | Key ID from App Store Connect → Users & Access   |
-| `ASC_ISSUER_ID`     | Issuer ID from App Store Connect → Users & Access|
-| `ASC_KEY_FILEPATH`  | Local path to the downloaded `.p8` key file      |
+```bash
+bundle exec fastlane upload_release_notes \
+  version:{RELEASE_VERSION} \
+  asc_key_id:{ASC_KEY_ID from settings.json} \
+  asc_issuer_id:{ASC_ISSUER_ID from settings.json} \
+  asc_key_filepath:{ASC_KEY_FILEPATH from settings.json}
+```
 
-If these are not set, fastlane will fall back to interactive Apple ID authentication.
+**Note:** If credentials are not found in `~/.claude/settings.json`, inform the user that they need to set up their App Store Connect API credentials in that file.
 
 ### 8. Confirm and summarise
 
