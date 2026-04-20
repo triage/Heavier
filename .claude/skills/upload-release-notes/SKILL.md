@@ -47,7 +47,7 @@ fastlane/metadata/fr-FR/release_notes.txt
 fastlane/metadata/it/release_notes.txt
 fastlane/metadata/ja/release_notes.txt
 fastlane/metadata/ko/release_notes.txt
-fastlane/metadata/pt-BR/release_notes.txt
+fastlane/metadata/pt-PT/release_notes.txt
 fastlane/metadata/ro/release_notes.txt
 fastlane/metadata/sv/release_notes.txt
 ```

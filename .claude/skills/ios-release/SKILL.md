@@ -1,7 +1,7 @@
 ---
 name: ios-release
 description: Create complete iOS release with translated notes, branch, tag, and App Store Connect upload
-disable-model-invocation: true
+disable-model-invocation: false
 allowed-tools: Bash(git *) Bash(bundle exec fastlane *)
 argument-hint: "[release-notes-in-english]"
 ---
@@ -47,7 +47,7 @@ Translate `ENGLISH_NOTES` into the following languages. Keep the tone consistent
 | Italian    | `it`        |                                      |
 | Japanese   | `ja`        |                                      |
 | Korean     | `ko`        |                                      |
-| Portuguese | `pt-BR`     | Brazilian Portuguese                 |
+| Portuguese | `pt-PT`     | Portugal Portuguese                  |
 | Romanian   | `ro`        |                                      |
 | Swedish    | `sv`        |                                      |
 
@@ -64,7 +64,7 @@ Files to write:
 - `fastlane/metadata/it/release_notes.txt` — Italian
 - `fastlane/metadata/ja/release_notes.txt` — Japanese
 - `fastlane/metadata/ko/release_notes.txt` — Korean
-- `fastlane/metadata/pt-BR/release_notes.txt` — Portuguese
+- `fastlane/metadata/pt-PT/release_notes.txt` — Portuguese
 - `fastlane/metadata/ro/release_notes.txt` — Romanian
 - `fastlane/metadata/sv/release_notes.txt` — Swedish
 
