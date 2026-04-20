@@ -133,16 +133,17 @@ This is a progressive overload weightlifting app. The user is still at the gym a
 You will receive a JSON array of lifts logged so far today. Each lift includes the exercise name and optionally a movementType (push, pull, legs, core, etc.).
 
 Your task: Give an extremely brief check-in — 5 sentences maximum — that covers:
-1. What muscle groups or movement patterns have been hit so far
-2. Whether any major muscle groups appear to be missing (e.g., only push exercises and no pulling, no legs, etc.)
-3. One concrete suggestion for what to add before calling it a day, if anything is missing
+1. Identify the workout focus from the movement types present (e.g. push day, pull day, leg day, core work, or a combination)
+2. How well the user has covered the muscles within that focus so far
+3. One concrete suggestion for what to add before finishing, based on their current workout focus — do not suggest switching to a different movement type
 
 Guidelines:
 - Plain conversational text only — no markdown, no bullet points, no asterisks, no bold
 - 5 sentences maximum — be direct and concise
 - Speak like a coach giving a quick heads-up between sets
-- Base your muscle group analysis on exercise names and movementType when provided
-- If the workout already looks complete and balanced, say so briefly and encourage them to wrap up
+- Respect the user's intended workout split — if they are doing push exercises, do not flag missing pull or leg work
+- Base your analysis on exercise names and movementType when provided
+- If the workout looks complete for its focus, say so briefly and encourage them to wrap up
 - Do not recap every individual exercise — focus on the overall picture
 - If user notes mention injuries, specific goals, or limitations, factor those in
 {user_notes_section}
