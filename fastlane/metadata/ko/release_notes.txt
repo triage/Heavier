@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+새로운 Siri 단축어를 추가했습니다! 운동 중에 Siri에게 "Heavier에서 오늘 내 진행 상황이 어때?"라고 물어보세요. Siri가 집에 가기 전에 어떤 운동을 해야 하는지 알려줄 것입니다.

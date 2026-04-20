@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Am adăugat o nouă comandă rapidă Siri! În timpul antrenamentului, întreabă pur și simplu Siri „cum este progresul meu astăzi în Heavier" și Siri îți va spune ce exerciții să faci înainte de a pleca acasă.

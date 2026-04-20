@@ -1,0 +1,1 @@
+Adicionamos um novo atalho do Siri! Durante o treino, basta perguntar ao Siri "como está meu progresso hoje no Heavier" e o Siri dirá quais exercícios fazer antes de ir para casa.

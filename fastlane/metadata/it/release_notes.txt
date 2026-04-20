@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Abbiamo aggiunto una nuova scorciatoia Siri! Durante l'allenamento, chiedi semplicemente a Siri "come va il mio progresso oggi in Heavier" e Siri ti dirà quali esercizi fare prima di tornare a casa.

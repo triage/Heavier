@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Wir haben einen neuen Siri-Kurzbefehl hinzugefügt! Frag Siri während deines Trainings einfach „Wie ist mein Fortschritt heute in Heavier" und Siri wird dir sagen, welche Übungen du noch machen solltest, bevor du nach Hause gehst.

@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+We added a new Siri shortcut! While you're in the middle of your workout, just ask Siri "how's my progress today in Heavier" and Siri will tell you what exercises to hit before going home.

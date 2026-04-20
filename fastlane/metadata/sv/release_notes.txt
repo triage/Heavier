@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Vi har lagt till en ny Siri-genväg! Fråga bara Siri "hur går min utveckling idag i Heavier" medan du tränar, så berättar Siri vilka övningar du ska göra innan du går hem.
