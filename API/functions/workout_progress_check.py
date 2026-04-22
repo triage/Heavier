@@ -17,7 +17,6 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
         lifts: Array of lift objects logged so far today. Each lift may include
                an optional 'movementType' field (push, pull, legs, core, etc.)
                to help identify muscle groups covered.
-        userNotes: Optional user context/notes (max 200 chars)
         preferredLanguage: Optional BCP-47 language tag for the response
 
     Returns:
@@ -97,27 +96,10 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
 
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
-    # Optional `userNotes` parameter
-    user_notes = req.data.get("userNotes", "")
-    if user_notes:
-        user_notes = str(user_notes)[:200]
-        # Sanitize to prevent prompt injection
-        user_notes = user_notes.replace("<", "").replace(">", "").replace("{", "").replace("}", "")
-        user_notes = user_notes.strip()
-
     # Optional `preferredLanguage` parameter
     preferred_language = req.data.get("preferredLanguage", "")
     if preferred_language:
         preferred_language = str(preferred_language).strip()
-
-    user_notes_section = ""
-    if user_notes:
-        user_notes_section = f"""
-User Context (factor this into your check-in):
----
-{user_notes}
----
-"""
 
     language_instruction = ""
     if preferred_language and preferred_language.lower() != 'en':
@@ -145,8 +127,6 @@ Guidelines:
 - Base your analysis on exercise names and movementType when provided
 - If the workout looks complete for its focus, say so briefly and encourage them to wrap up
 - Do not recap every individual exercise — focus on the overall picture
-- If user notes mention injuries, specific goals, or limitations, factor those in
-{user_notes_section}
 
 Lifts logged so far today:
 {lifts_for_prompt}
