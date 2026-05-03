@@ -80,124 +80,134 @@ public class WorkoutSummaryService: ObservableObject {
         }
 
         state = .loading
-        summary = nil
+
+        // Capture Settings and date on main actor before entering background context
+        let targetDate = self.date ?? Date()
+        let unitsLabel = Settings.shared.units.label
+
+        // Phase 1: Core Data work on a background context — continuation resumes with plain value types only.
+        // No nested Task{} here: spawning an unstructured Task from inside performBackgroundTask runs it
+        // on a non-actor executor, which causes actor-isolation violations in Release builds.
+        typealias CoreDataResult = (liftData: [[String: Any]], exerciseHistory: [String: [[String: Any]]])
+        let result: CoreDataResult?
+        do {
+            result = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CoreDataResult?, Error>) in
+                PersistenceController.shared.container.performBackgroundTask { moc in
+                    do {
+                        let calendar = Calendar.current
+                        let startOfDay = calendar.startOfDay(for: targetDate)
+
+                        guard let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else {
+                            continuation.resume(returning: nil)
+                            return
+                        }
+
+                        let request: NSFetchRequest<Lift> = Lift.fetchRequest()
+                        request.predicate = NSPredicate(
+                            format: "timestamp >= %@ AND timestamp < %@",
+                            startOfDay as CVarArg,
+                            endOfDay as CVarArg
+                        )
+                        request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: true)]
+
+                        let lifts: [Lift] = try moc.fetch(request)
+
+                        guard !lifts.isEmpty else {
+                            continuation.resume(returning: nil)
+                            return
+                        }
+
+                        let isoFormatter = ISO8601DateFormatter()
+                        let liftData: [[String: Any]] = lifts.filter {
+                            $0.exercise?.name != nil && $0.timestamp != nil
+                        }.map { lift in
+                            [
+                                "timestamp": isoFormatter.string(from: lift.timestamp!),
+                                "weight": lift.weightLocalized.weight,
+                                "reps": lift.reps as Any,
+                                "sets": lift.sets as Any,
+                                "exercise": lift.exercise!.name! as Any,
+                                "units": unitsLabel
+                            ]
+                        }
+
+                        guard !liftData.isEmpty else {
+                            continuation.resume(returning: nil)
+                            return
+                        }
+
+                        let exerciseNames = Set(lifts.compactMap { $0.exercise?.name })
+                        let threeWeeksAgo = calendar.date(byAdding: .day, value: -21, to: startOfDay) ?? startOfDay
+                        var exerciseHistory: [String: [[String: Any]]] = [:]
+
+                        for exerciseName in exerciseNames {
+                            let historyRequest: NSFetchRequest<Lift> = Lift.fetchRequest()
+                            historyRequest.predicate = NSPredicate(
+                                format: "exercise.name == %@ AND timestamp >= %@ AND timestamp < %@",
+                                exerciseName,
+                                threeWeeksAgo as CVarArg,
+                                startOfDay as CVarArg
+                            )
+                            historyRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
+
+                            if let historyLifts = try? moc.fetch(historyRequest) {
+                                let historyData = historyLifts.compactMap { lift -> [String: Any]? in
+                                    guard let liftTimestamp = lift.timestamp else { return nil }
+                                    let liftDay = calendar.startOfDay(for: liftTimestamp)
+                                    let daysAgo = calendar.dateComponents([.day], from: liftDay, to: startOfDay).day ?? 0
+                                    return [
+                                        "timestamp": isoFormatter.string(from: liftTimestamp),
+                                        "daysAgo": daysAgo,
+                                        "weight": lift.weightLocalized.weight,
+                                        "reps": lift.reps as Any,
+                                        "sets": lift.sets as Any,
+                                        "units": unitsLabel
+                                    ] as [String: Any]
+                                }
+                                if !historyData.isEmpty {
+                                    exerciseHistory[exerciseName] = historyData
+                                }
+                            }
+                        }
+
+                        continuation.resume(returning: (liftData, exerciseHistory))
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
+        } catch {
+            state = .error(error.localizedDescription)
+            return
+        }
+
+        guard let result else {
+            let dateString = self.date != nil ? "that date" : "today"
+            state = .error("No lifts found for \(dateString)")
+            return
+        }
+
+        // Phase 2: Stream the response — directly async on the calling actor (no nested Task needed).
+        // await releases the main actor while the network work happens on URLSession's internal queues.
+        let userNotes = Settings.shared.userNotes
+        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+
+        var params: [String: Any] = ["lifts": result.liftData, "preferredLanguage": preferredLanguage]
+        if !userNotes.isEmpty {
+            params["userNotes"] = userNotes
+        }
+        if !result.exerciseHistory.isEmpty {
+            params["exerciseHistory"] = result.exerciseHistory
+        }
 
         do {
-            guard let params = try await buildParams() else {
-                let dateString = self.date != nil ? "that date" : "today"
-                state = .error("No lifts found for \(dateString)")
-                return
-            }
-
             try await streamSummary(params: params)
-
             if let completed = self.summary, !completed.isEmpty {
                 cacheSummary(completed)
             }
         } catch {
+            print("Error fetching workout summary: \(error)")
             state = .error(error.localizedDescription)
-        }
-    }
-
-    /// Fetches lifts and exercise history from Core Data and builds the
-    /// parameter dictionary for the cloud function. Returns nil if no lifts
-    /// are found for the target date.
-    private func buildParams() async throws -> [String: Any]? {
-        return try await withCheckedThrowingContinuation { continuation in
-            PersistenceController.shared.container.performBackgroundTask { moc in
-                do {
-                    let calendar = Calendar.current
-                    let targetDate = self.date ?? Date()
-                    let startOfDay = calendar.startOfDay(for: targetDate)
-
-                    guard let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-
-                    let request: NSFetchRequest<Lift> = Lift.fetchRequest()
-                    request.predicate = NSPredicate(
-                        format: "timestamp >= %@ AND timestamp < %@",
-                        startOfDay as CVarArg,
-                        endOfDay as CVarArg
-                    )
-                    request.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: true)]
-
-                    let lifts: [Lift] = try moc.fetch(request)
-
-                    guard !lifts.isEmpty else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-
-                    let liftData = lifts.filter {
-                        $0.exercise?.name != nil
-                    }.map { lift -> [String: Any] in
-                        return [
-                            "timestamp": ISO8601DateFormatter().string(from: lift.timestamp!),
-                            "weight": lift.weightLocalized.weight,
-                            "reps": lift.reps as Any,
-                            "sets": lift.sets as Any,
-                            "exercise": lift.exercise!.name! as Any,
-                            "units": Settings.shared.units.label
-                        ]
-                    }
-
-                    guard !liftData.isEmpty else {
-                        continuation.resume(returning: nil)
-                        return
-                    }
-
-                    // Fetch historical lifts for each exercise (last 3 weeks, excluding today)
-                    let exerciseNames = Set(lifts.compactMap { $0.exercise?.name })
-                    let threeWeeksAgo = calendar.date(byAdding: .day, value: -21, to: startOfDay) ?? startOfDay
-                    var exerciseHistory: [String: [[String: Any]]] = [:]
-
-                    for exerciseName in exerciseNames {
-                        let historyRequest: NSFetchRequest<Lift> = Lift.fetchRequest()
-                        historyRequest.predicate = NSPredicate(
-                            format: "exercise.name == %@ AND timestamp >= %@ AND timestamp < %@",
-                            exerciseName,
-                            threeWeeksAgo as CVarArg,
-                            startOfDay as CVarArg
-                        )
-                        historyRequest.sortDescriptors = [NSSortDescriptor(key: "timestamp", ascending: false)]
-
-                        if let historyLifts = try? moc.fetch(historyRequest) {
-                            let historyData = historyLifts.compactMap { lift -> [String: Any]? in
-                                guard let liftTimestamp = lift.timestamp else { return nil }
-                                let liftDay = calendar.startOfDay(for: liftTimestamp)
-                                let daysAgo = calendar.dateComponents([.day], from: liftDay, to: startOfDay).day ?? 0
-                                return [
-                                    "timestamp": ISO8601DateFormatter().string(from: liftTimestamp),
-                                    "daysAgo": daysAgo,
-                                    "weight": lift.weightLocalized.weight,
-                                    "reps": lift.reps as Any,
-                                    "sets": lift.sets as Any,
-                                    "units": Settings.shared.units.label
-                                ] as [String: Any]
-                            }
-                            if !historyData.isEmpty {
-                                exerciseHistory[exerciseName] = historyData
-                            }
-                        }
-                    }
-
-                    let userNotes = Settings.shared.userNotes
-                    var params: [String: Any] = ["lifts": liftData]
-                    if !userNotes.isEmpty {
-                        params["userNotes"] = userNotes
-                    }
-                    if !exerciseHistory.isEmpty {
-                        params["exerciseHistory"] = exerciseHistory
-                    }
-                    params["preferredLanguage"] = Locale.preferredLanguages.first ?? "en"
-
-                    continuation.resume(returning: params)
-                } catch {
-                    continuation.resume(throwing: error)
-                }
-            }
         }
     }
 

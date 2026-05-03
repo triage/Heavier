@@ -8,3 +8,4 @@ Heavier.xcodeproj/project.xcworkspace/xcuserdata/eric.xcuserdatad/UserInterfaceS
 *.pyc
 *.pyc
 /Heavier/scripts/node_modules
+.DS_Store

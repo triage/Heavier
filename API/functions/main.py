@@ -10,5 +10,6 @@ from movement_type_recommendation import movement_type_recommendation
 from workout_summary import workout_summary
 from workout_summary_stream import workout_summary_stream
 from workout_trends_stream import workout_trends_stream
+from workout_progress_check import workout_progress_check
 
 initialize_app()
