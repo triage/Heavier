@@ -17,15 +17,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-
       - name: Create virtual environment and install dependencies
+        # Use the system python3 (3.12 on ubuntu-latest, /usr/bin/python3.12 is in PATH).
+        # Firebase CLI reads the venv's Python version from pyvenv.cfg and calls python3.X
+        # by that exact versioned name after activating the venv. Using a specific version
+        # manager (setup-python) can create a mismatch if python3.X isn't on the system PATH.
         run: |
           cd API/functions
-          python -m venv venv
+          python3 -m venv venv
           source venv/bin/activate
           pip install -r requirements.txt
 
@@ -40,6 +39,7 @@ jobs:
 
       - name: Deploy Functions
         run: |
+          source API/functions/venv/bin/activate
           cd API
           firebase deploy --only functions
         env:
