@@ -76,8 +76,6 @@
 		0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */; };
 		0784FF572F269E130037EECF /* ExerciseLookupIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */; };
-		07A100AD2F500001002B0004 /* WorkoutProgressIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A100AB2F500001002B0002 /* WorkoutProgressIntent.swift */; };
-		07A100AE2F500001002B0005 /* WorkoutProgressService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A100AC2F500001002B0003 /* WorkoutProgressService.swift */; };
 		0784FF5B2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */; };
 		0784FF5C2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */; };
 		0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */; };
@@ -106,6 +104,8 @@
 		079E747C256B600100D87F98 /* Lift+Bodyweight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 079E747B256B600100D87F98 /* Lift+Bodyweight.swift */; };
 		07A000F62D09D46200437E6A /* UserFeatureMessaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A000F52D09D46200437E6A /* UserFeatureMessaging.swift */; };
 		07A000F72D09D46200437E6A /* UserFeatureMessaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A000F52D09D46200437E6A /* UserFeatureMessaging.swift */; };
+		07A100AD2F500001002B0004 /* WorkoutProgressIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A100AB2F500001002B0002 /* WorkoutProgressIntent.swift */; };
+		07A100AE2F500001002B0005 /* WorkoutProgressService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A100AC2F500001002B0003 /* WorkoutProgressService.swift */; };
 		07A7B53C25491EA3006468C1 /* Color+UIColor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A7B53B25491EA3006468C1 /* Color+UIColor.swift */; };
 		07A7B544254A7396006468C1 /* LiftView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A7B543254A7396006468C1 /* LiftView.swift */; };
 		07A7B549254BB7E3006468C1 /* TransparentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A7B548254BB7E3006468C1 /* TransparentPicker.swift */; };
@@ -353,8 +353,6 @@
 		07834FE72F37A0000060FF31 /* TappableTipView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TappableTipView.swift; sourceTree = "<group>"; };
 		0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftPickerCustomInputView.swift; sourceTree = "<group>"; };
 		0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupIntent.swift; sourceTree = "<group>"; };
-		07A100AB2F500001002B0002 /* WorkoutProgressIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressIntent.swift; sourceTree = "<group>"; };
-		07A100AC2F500001002B0003 /* WorkoutProgressService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressService.swift; sourceTree = "<group>"; };
 		0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryService.swift; sourceTree = "<group>"; };
 		0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryView.swift; sourceTree = "<group>"; };
 		0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionView.swift; sourceTree = "<group>"; };
@@ -376,6 +374,8 @@
 		07A000F02D07EB4F00437E6A /* Overload 7.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 7.xcdatamodel"; sourceTree = "<group>"; };
 		07A000F12D09375900437E6A /* SiriGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriGuideView.swift; sourceTree = "<group>"; };
 		07A000F52D09D46200437E6A /* UserFeatureMessaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserFeatureMessaging.swift; sourceTree = "<group>"; };
+		07A100AB2F500001002B0002 /* WorkoutProgressIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressIntent.swift; sourceTree = "<group>"; };
+		07A100AC2F500001002B0003 /* WorkoutProgressService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutProgressService.swift; sourceTree = "<group>"; };
 		07A7B53B25491EA3006468C1 /* Color+UIColor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+UIColor.swift"; sourceTree = "<group>"; };
 		07A7B543254A7396006468C1 /* LiftView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftView.swift; sourceTree = "<group>"; };
 		07A7B548254BB7E3006468C1 /* TransparentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransparentPicker.swift; sourceTree = "<group>"; };
@@ -688,15 +688,6 @@
 			path = ExerciseLookupIntent;
 			sourceTree = "<group>";
 		};
-		07A100AA2F500001002B0001 /* WorkoutProgressIntent */ = {
-			isa = PBXGroup;
-			children = (
-				07A100AB2F500001002B0002 /* WorkoutProgressIntent.swift */,
-				07A100AC2F500001002B0003 /* WorkoutProgressService.swift */,
-			);
-			path = WorkoutProgressIntent;
-			sourceTree = "<group>";
-		};
 		0784FF5A2F2C5C840037EECF /* WorkoutSummary */ = {
 			isa = PBXGroup;
 			children = (
@@ -739,6 +730,15 @@
 				07A000F52D09D46200437E6A /* UserFeatureMessaging.swift */,
 			);
 			path = UserMessaging;
+			sourceTree = "<group>";
+		};
+		07A100AA2F500001002B0001 /* WorkoutProgressIntent */ = {
+			isa = PBXGroup;
+			children = (
+				07A100AB2F500001002B0002 /* WorkoutProgressIntent.swift */,
+				07A100AC2F500001002B0003 /* WorkoutProgressService.swift */,
+			);
+			path = WorkoutProgressIntent;
 			sourceTree = "<group>";
 		};
 		07A7B53A25491E8F006468C1 /* Color */ = {
@@ -1685,7 +1685,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.34.0;
+				MARKETING_VERSION = 1.35.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1714,7 +1714,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.34.0;
+				MARKETING_VERSION = 1.35.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1781,7 +1781,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.34.0;
+				MARKETING_VERSION = 1.35.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG APPCLIP";
@@ -1807,7 +1807,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.34.0;
+				MARKETING_VERSION = 1.35.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPCLIP;
