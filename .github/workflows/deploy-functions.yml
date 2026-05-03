@@ -40,6 +40,7 @@ jobs:
 
       - name: Deploy Functions
         run: |
+          source API/functions/venv/bin/activate
           cd API
           firebase deploy --only functions
         env:
