@@ -17,15 +17,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.13'
-
       - name: Create virtual environment and install dependencies
+        # Use python3.14 explicitly — Firebase CLI detects the highest available
+        # Python version on the system and uses that binary directly, so the venv
+        # must be built with the same version or the SDK won't be found.
         run: |
           cd API/functions
-          python -m venv venv
+          python3.14 -m venv venv
           source venv/bin/activate
           pip install -r requirements.txt
 
