@@ -10,6 +10,7 @@ import CoreData
 import Combine
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
+import FirebaseCore
 #endif
 
 public enum WorkoutSummaryServiceState {
@@ -24,12 +25,12 @@ public class WorkoutSummaryService: ObservableObject {
 
     @Published public var summary: String?
     @Published public var state: WorkoutSummaryServiceState = .idle
-    
+
     private let date: Date?
-    
+
     // Shared cache for all instances - keyed by date string (yyyy-MM-dd)
     private static var summaryCache: [String: String] = [:]
-    
+
     private static let cacheDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
@@ -37,22 +38,29 @@ public class WorkoutSummaryService: ObservableObject {
         return formatter
     }()
 
+    private enum Constants {
+        /// Firebase Functions region used to build the streaming endpoint URL
+        static let functionsRegion = "us-central1"
+        /// Name of the streaming HTTP function deployed alongside the callable
+        static let streamFunctionName = "workout_summary_stream"
+    }
+
     public init(date: Date? = nil) {
         self.date = date
     }
-    
+
     /// Get cache key for a given date
     private func cacheKey(for date: Date) -> String {
         return Self.cacheDateFormatter.string(from: date)
     }
-    
+
     /// Check if we have a cached summary for the target date
     private func getCachedSummary() -> String? {
         let targetDate = date ?? Date()
         let key = cacheKey(for: targetDate)
         return Self.summaryCache[key]
     }
-    
+
     /// Cache a summary for the target date
     private func cacheSummary(_ summary: String) {
         let targetDate = date ?? Date()
@@ -61,9 +69,10 @@ public class WorkoutSummaryService: ObservableObject {
     }
 
 #if canImport(FirebaseFunctions)
-    /// Fetch today's lifts and generate a summary via the cloud function
+    /// Fetch today's lifts and stream a summary from the cloud function.
+    /// Transitions to .ready as soon as the first token arrives so the UI
+    /// can render progressively rather than waiting for the full response.
     public func fetchSummary() async {
-        // Check cache first
         if let cachedSummary = getCachedSummary() {
             self.summary = cachedSummary
             state = .ready
@@ -178,8 +187,8 @@ public class WorkoutSummaryService: ObservableObject {
             return
         }
 
-        // Phase 2: Firebase call — directly async on the calling actor (no nested Task needed).
-        // await releases the main actor while the network work happens on Firebase's internal queues.
+        // Phase 2: Stream the response — directly async on the calling actor (no nested Task needed).
+        // await releases the main actor while the network work happens on URLSession's internal queues.
         let userNotes = Settings.shared.userNotes
         let preferredLanguage = Locale.preferredLanguages.first ?? "en"
 
@@ -192,26 +201,65 @@ public class WorkoutSummaryService: ObservableObject {
         }
 
         do {
-            let response = try await Functions.functions().httpsCallable("workout_summary").call(params)
-            if let str = response.data as? String {
-                cacheSummary(str)
-                self.summary = str
-                state = .ready
-            } else {
-                let dateString = self.date != nil ? "that date" : "today"
-                state = .error("No lifts found for \(dateString)")
+            try await streamSummary(params: params)
+            if let completed = self.summary, !completed.isEmpty {
+                cacheSummary(completed)
             }
         } catch {
             print("Error fetching workout summary: \(error)")
             state = .error(error.localizedDescription)
         }
     }
-    
+
+    /// Calls the workout_summary_stream HTTP function and appends each SSE
+    /// chunk to self.summary. Transitions state to .ready on the first chunk
+    /// so the view renders progressively.
+    private func streamSummary(params: [String: Any]) async throws {
+        guard let projectID = FirebaseApp.app()?.options.projectID, !projectID.isEmpty else {
+            throw WorkoutSummaryStreamError.missingFirebaseConfig
+        }
+
+        let urlString = "https://\(Constants.functionsRegion)-\(projectID).cloudfunctions.net/\(Constants.streamFunctionName)"
+        guard let url = URL(string: urlString) else {
+            throw WorkoutSummaryStreamError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: params)
+
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw WorkoutSummaryStreamError.httpError((response as? HTTPURLResponse)?.statusCode ?? -1)
+        }
+
+        var receivedAnyChunk = false
+        for try await line in bytes.lines {
+            guard line.hasPrefix("data: ") else { continue }
+            let payload = String(line.dropFirst(6))
+            if payload == "[DONE]" { break }
+            guard
+                let data = payload.data(using: .utf8),
+                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                let text = json["text"] as? String
+            else { continue }
+
+            if !receivedAnyChunk {
+                self.summary = text
+                self.state = .ready
+                receivedAnyChunk = true
+            } else {
+                self.summary = (self.summary ?? "") + text
+            }
+        }
+    }
+
     /// Clear all cached summaries (useful for testing or when user logs out)
     public static func clearCache() {
         summaryCache.removeAll()
     }
-    
+
     /// Clear cached summary for a specific date
     public static func clearCache(for date: Date) {
         let key = cacheDateFormatter.string(from: date)
@@ -220,3 +268,19 @@ public class WorkoutSummaryService: ObservableObject {
 #endif
 }
 
+private enum WorkoutSummaryStreamError: LocalizedError {
+    case missingFirebaseConfig
+    case invalidURL
+    case httpError(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .missingFirebaseConfig:
+            return "Firebase configuration not available"
+        case .invalidURL:
+            return "Could not build streaming endpoint URL"
+        case .httpError(let code):
+            return "Server returned HTTP \(code)"
+        }
+    }
+}
