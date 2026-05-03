@@ -18,12 +18,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Create virtual environment and install dependencies
-        # Use python3.14 explicitly — Firebase CLI detects the highest available
-        # Python version on the system and uses that binary directly, so the venv
-        # must be built with the same version or the SDK won't be found.
+        # Use the system python3 (3.12 on ubuntu-latest, /usr/bin/python3.12 is in PATH).
+        # Firebase CLI reads the venv's Python version from pyvenv.cfg and calls python3.X
+        # by that exact versioned name after activating the venv. Using a specific version
+        # manager (setup-python) can create a mismatch if python3.X isn't on the system PATH.
         run: |
           cd API/functions
-          python3.14 -m venv venv
+          python3 -m venv venv
           source venv/bin/activate
           pip install -r requirements.txt
 
