@@ -24,11 +24,13 @@ extension RecordLiftIntent {
 
             // Add recent exercise names if context is available
             if let context = context {
-                let recentExercises = Lift.CoreData.recentUniqueExerciseNames(context: context, limit: 20)
+                let recentExercises = Lift.CoreData.recentUniqueExerciseNames(context: context, limit: 40)
                 if !recentExercises.isEmpty {
                     payload["recent_exercises"] = recentExercises
                 }
             }
+            
+            
             
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             payload["preferredLanguage"] = preferredLanguage
