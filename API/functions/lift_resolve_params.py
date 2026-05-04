@@ -22,6 +22,9 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
     # Get optional recent exercises for better name recognition
     recent_exercises = req.data.get("recent_exercises", [])
 
+    # Get optional database matches for the voice input query
+    possible_matches = req.data.get("possible_matches", [])
+
     client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     try:
@@ -31,6 +34,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
             model=CLAUDE_HAIKU_MODEL,
             max_tokens=MAX_TOKENS_DEFAULT,
             recent_exercises=recent_exercises,
+            possible_matches=possible_matches,
         )
     except ValueError as e:
         raise https_fn.HttpsError(

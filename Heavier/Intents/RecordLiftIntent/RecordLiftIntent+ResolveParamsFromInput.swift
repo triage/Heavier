@@ -11,6 +11,11 @@ import FirebaseCore
 import FirebaseFunctions
 import CoreData
 
+private enum Constants {
+    /// Maximum number of database exercise matches to send as possible_matches context
+    static let possibleMatchesLimit = 10
+}
+
 extension RecordLiftIntent {
 
     static func resolveParamsFromInput(_ message: String, context: NSManagedObjectContext? = nil) async -> ParamsResolved? {
@@ -28,10 +33,16 @@ extension RecordLiftIntent {
                 if !recentExercises.isEmpty {
                     payload["recent_exercises"] = recentExercises
                 }
+
+                // Add exercises from the database that match words in the voice input
+                let matchingExercises = (try? context.fetch(Exercise.CoreData.searchFetchRequest(message)))
+                    .map { $0.compactMap { $0.name } } ?? []
+                let possibleMatches = Array(matchingExercises.prefix(Constants.possibleMatchesLimit))
+                if !possibleMatches.isEmpty {
+                    payload["possible_matches"] = possibleMatches
+                }
             }
-            
-            
-            
+
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             payload["preferredLanguage"] = preferredLanguage
 

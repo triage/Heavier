@@ -14,6 +14,7 @@ def resolve_lift_params(
     model: str,
     max_tokens: int,
     recent_exercises: list[str] | None = None,
+    possible_matches: list[str] | None = None,
 ) -> dict:
     """
     Parse a voice input string into structured lift parameters using an LLM.
@@ -24,6 +25,8 @@ def resolve_lift_params(
         model: Model identifier to use (e.g., claude-haiku-4-5-20251001)
         max_tokens: Maximum tokens for response
         recent_exercises: Optional list of recently performed exercise names for context
+        possible_matches: Optional list of exercises from the user's database that
+            contain words from the query — strong candidates for the intended exercise
 
     Returns:
         Dict with keys: exercise (str|None), weight (number|None),
@@ -33,7 +36,7 @@ def resolve_lift_params(
     Raises:
         ValueError: If the model returns empty or invalid JSON
     """
-    prompt = _build_prompt(query, recent_exercises or [])
+    prompt = _build_prompt(query, recent_exercises or [], possible_matches or [])
 
     message = client.messages.create(
         model=model,
@@ -45,8 +48,16 @@ def resolve_lift_params(
     return _parse_response(response)
 
 
-def _build_prompt(query: str, recent_exercises: list[str]) -> str:
+def _build_prompt(query: str, recent_exercises: list[str], possible_matches: list[str] | None = None) -> str:
     """Build the complete prompt for lift parameter extraction."""
+    possible_matches_context = ""
+    if possible_matches:
+        possible_matches_context = f"""
+        HIGHEST PRIORITY: The user's exercise database contains these exercises whose names share words with the voice input. These are the most likely intended exercises — prefer matching to one of these over any other interpretation:
+        {", ".join(possible_matches)}
+        ---
+        """
+
     recent_context = ""
     if recent_exercises:
         recent_context = f"""
@@ -68,6 +79,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Remove plurals from the exercise name
         Do not omit words from the exercise name
         Be flexible about word order in exercise names — "Russian cable twists" and "cable Russian twists" refer to the same exercise. When matching to known or recent exercises, treat any reordering of the same words as a match.
+        {possible_matches_context}
         IMPORTANT - Written Numbers:
         Convert any written-out numbers to their numeric values (e.g., "one" → 1, "nine" → 9, "twenty" → 20, "forty five" → 45).
         Always return weight, reps, and sets as JSON numbers, NEVER as strings.
