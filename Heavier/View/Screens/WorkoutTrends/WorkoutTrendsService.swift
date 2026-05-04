@@ -10,6 +10,7 @@ import CoreData
 import Combine
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
+import FirebaseCore
 #endif
 
 private struct TrendLift: Codable {
@@ -35,10 +36,14 @@ public class WorkoutTrendsService: ObservableObject {
     @Published public var state: WorkoutTrendsServiceState = .idle
 
     private enum Constants {
-        // Look back this many days when selecting lifts (used to compute payload)
+        /// Look back this many days when selecting lifts (used to compute payload)
         static let lookbackDays = 14
-        // Require at least this many distinct days with lifts before calling the cloud function
+        /// Require at least this many distinct days with lifts before calling the cloud function
         static let minDistinctLiftDaysForCloudCall = 3
+        /// Firebase Functions region used to build the streaming endpoint URL
+        static let functionsRegion = "us-central1"
+        /// Name of the streaming HTTP function deployed alongside the callable
+        static let streamFunctionName = "workout_trends_stream"
     }
 
     // Cache key uses the current day so we only call once per day
@@ -85,8 +90,10 @@ public class WorkoutTrendsService: ObservableObject {
     }
 
 #if canImport(FirebaseFunctions)
-    // Fetch lifts for the past two weeks, group by date and combine identical weight/reps by summing sets.
-    public func fetchTrends() async throws -> Void {
+    /// Fetches recent lifts, calls the movement_type_recommendation callable,
+    /// then streams trends from workout_trends_stream. Transitions to .ready
+    /// on the first token so the UI renders progressively.
+    public func fetchTrends() async throws {
         if let cached = loadCached() {
             state = .dismissed
             self.trends = cached
@@ -132,7 +139,7 @@ public class WorkoutTrendsService: ObservableObject {
                         [
                             "date": day.date,
                             "movementTypes": day.movementTypes.map { $0.rawValue }
-                        ]
+                        ] as [String: Any]
                     }
 
                     continuation.resume(returning: (liftData, trainingSplitData))
@@ -153,47 +160,97 @@ public class WorkoutTrendsService: ObservableObject {
         let preferredLanguage = Locale.preferredLanguages.first ?? "en"
         let userNotes = Settings.shared.userNotes
 
-        do {
-            var movementTypeParams: [String: Any] = [
-                "trainingSplit": result.trainingSplitData,
-                "preferredLanguage": preferredLanguage
-            ]
-            if !userNotes.isEmpty {
-                movementTypeParams["userNotes"] = userNotes
-            }
+        var movementTypeParams: [String: Any] = [
+            "trainingSplit": result.trainingSplitData,
+            "preferredLanguage": preferredLanguage
+        ]
+        if !userNotes.isEmpty {
+            movementTypeParams["userNotes"] = userNotes
+        }
 
-            let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
-            guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String],
-                  !movementTypeRecommendation.isEmpty else {
-                state = .idle
-                self.trends = nil
-                return
-            }
-
-            var params: [String: Any] = [
-                "lifts": result.liftData,
-                "movementTypeRecommendation": movementTypeRecommendation,
-                "preferredLanguage": preferredLanguage
-            ]
-            if !userNotes.isEmpty {
-                params["userNotes"] = userNotes
-            }
-
-            let response = try await Functions.functions().httpsCallable("workout_trends").call(params)
-            if let str = response.data as? String {
-                state = .ready
-                saveCached(str)
-                self.trends = str
-            } else {
-                state = .idle
-                self.trends = nil
-            }
-        } catch {
-            print("error: \(error)")
+        let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
+        guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String],
+              !movementTypeRecommendation.isEmpty else {
             state = .idle
             self.trends = nil
+            return
+        }
+
+        var params: [String: Any] = [
+            "lifts": result.liftData,
+            "movementTypeRecommendation": movementTypeRecommendation,
+            "preferredLanguage": preferredLanguage
+        ]
+        if !userNotes.isEmpty {
+            params["userNotes"] = userNotes
+        }
+
+        try await streamTrends(params: params)
+
+        if let completed = self.trends, !completed.isEmpty {
+            saveCached(completed)
         }
     }
-    #endif
+
+    /// Calls the workout_trends_stream HTTP function and appends each SSE
+    /// chunk to self.trends. Transitions state to .ready on the first chunk
+    /// so the view renders progressively.
+    private func streamTrends(params: [String: Any]) async throws {
+        guard let projectID = FirebaseApp.app()?.options.projectID, !projectID.isEmpty else {
+            throw WorkoutTrendsStreamError.missingFirebaseConfig
+        }
+
+        let urlString = "https://\(Constants.functionsRegion)-\(projectID).cloudfunctions.net/\(Constants.streamFunctionName)"
+        guard let url = URL(string: urlString) else {
+            throw WorkoutTrendsStreamError.invalidURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: params)
+
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
+        guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else {
+            throw WorkoutTrendsStreamError.httpError((response as? HTTPURLResponse)?.statusCode ?? -1)
+        }
+
+        var receivedAnyChunk = false
+        for try await line in bytes.lines {
+            guard line.hasPrefix("data: ") else { continue }
+            let payload = String(line.dropFirst(6))
+            if payload == "[DONE]" { break }
+            guard
+                let data = payload.data(using: .utf8),
+                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                let text = json["text"] as? String
+            else { continue }
+
+            if !receivedAnyChunk {
+                self.trends = text
+                self.state = .ready
+                receivedAnyChunk = true
+            } else {
+                self.trends = (self.trends ?? "") + text
+            }
+        }
+    }
+#endif
 }
 
+private enum WorkoutTrendsStreamError: LocalizedError {
+    case missingFirebaseConfig
+    case invalidURL
+    case httpError(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .missingFirebaseConfig:
+            return "Firebase configuration not available"
+        case .invalidURL:
+            return "Could not build streaming endpoint URL"
+        case .httpError(let code):
+            return "Server returned HTTP \(code)"
+        }
+    }
+}
