@@ -104,15 +104,9 @@ struct RootView: View {
 
     var trendsToolbarItem: AnyView? {
         switch trendsService.state {
-        case .loading:
-            return AnyView(
-                ProgressView()
-                    .progressViewStyle(.circular)
-            )
-        case .dismissed, .ready:
+        case .loading, .dismissed, .ready:
             return AnyView(
                 Button(action: {
-                    // tapped trends button
                     showTrendsModal = true
                 }, label: {
                     Image(systemName: "sparkles")
