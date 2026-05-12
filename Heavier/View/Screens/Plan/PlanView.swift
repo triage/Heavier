@@ -37,13 +37,12 @@ struct PlanView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("Movement Type", selection: $movementTypeFilter) {
+                Picker(selection: $movementTypeFilter, label: Text("Movement Type")) {
                     Text("All").tag(MovementType?.none)
                     ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
                         Text(type.localizedDescription ?? type.rawValue).tag(MovementType?.some(type))
                     }
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
                 .padding(.vertical, Theme.Spacing.medium)
 
