@@ -1,0 +1,204 @@
+//
+//  PlanView.swift
+//  Heavier
+//
+
+import Foundation
+import SwiftUI
+
+struct PlanView: View {
+    @Binding var plan: [ExercisePlan]
+
+    private var completedCount: Int {
+        plan.filter { $0.isCompleted }.count
+    }
+
+    private var progress: Double {
+        guard !plan.isEmpty else { return 0 }
+        return Double(completedCount) / Double(plan.count)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            List {
+                ForEach($plan) { $item in
+                    PlanCell(item: $item)
+                }
+            }
+            .listStyle(PlainListStyle())
+
+            WorkoutProgressBar(
+                progress: progress,
+                completed: completedCount,
+                total: plan.count
+            )
+        }
+        .navigationTitle("Today's Plan")
+    }
+}
+
+struct PlanCell: View {
+    @Binding var item: ExercisePlan
+
+    var settings = Settings.shared
+
+    private enum Constants {
+        /// Diameter of the completion indicator circle
+        static let indicatorSize: CGFloat = 24.0
+        /// Border width for the empty (incomplete) circle
+        static let indicatorBorderWidth: CGFloat = 2.0
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Theme.Spacing.medium) {
+            completionIndicator
+
+            VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                Text(item.exercise.name ?? "")
+                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                    .strikethrough(item.isCompleted)
+
+                if let recommended = item.recommendedLift {
+                    PlanRecommendedLiftSummary(recommended: recommended, settings: settings)
+                }
+            }
+
+            Spacer()
+        }
+        .padding(.vertical, Theme.Spacing.medium)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            item.isCompleted.toggle()
+        }
+    }
+
+    private var completionIndicator: some View {
+        ZStack {
+            if item.isCompleted {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: Constants.indicatorSize))
+                    .foregroundColor(.accentColor)
+            } else {
+                Circle()
+                    .strokeBorder(Color.secondary, lineWidth: Constants.indicatorBorderWidth)
+                    .frame(width: Constants.indicatorSize, height: Constants.indicatorSize)
+            }
+        }
+        .frame(width: Constants.indicatorSize, height: Constants.indicatorSize)
+    }
+}
+
+private struct PlanRecommendedLiftSummary: View {
+    let recommended: RecommendedLiftResponse
+    let settings: Settings
+
+    private var units: String {
+        settings.units == .imperial ? String(localized: "lb") : String(localized: "kg")
+    }
+
+    private var isBodyweight: Bool {
+        recommended.weight <= 0
+    }
+
+    var body: some View {
+        HStack(spacing: Theme.Spacing.small) {
+            Text("\(recommended.sets)")
+                .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
+            Text("sets")
+                .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+            Text("\(recommended.reps)")
+                .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
+            Text("reps")
+                .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+            if !isBodyweight {
+                Text("\(Int(recommended.weight))")
+                    .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
+                Text(units)
+                    .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+            }
+        }
+        .foregroundColor(.secondary)
+    }
+}
+
+private struct WorkoutProgressBar: View {
+    let progress: Double
+    let completed: Int
+    let total: Int
+
+    private enum Constants {
+        /// Height of the filled progress track
+        static let barHeight: CGFloat = 8.0
+        /// Vertical padding above and below the progress bar container
+        static let verticalPadding: CGFloat = 16.0
+    }
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.small) {
+            HStack {
+                Text("\(completed) of \(total) complete")
+                    .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+                    .foregroundColor(.secondary)
+                Spacer()
+            }
+
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: Constants.barHeight / 2)
+                        .fill(Color.secondary.opacity(0.2))
+                    RoundedRectangle(cornerRadius: Constants.barHeight / 2)
+                        .fill(Color.accentColor)
+                        .frame(width: max(0, geo.size.width * progress))
+                        .animation(.easeInOut, value: progress)
+                }
+            }
+            .frame(height: Constants.barHeight)
+        }
+        .padding(.horizontal, Theme.Spacing.edgesDefault)
+        .padding(.vertical, Constants.verticalPadding)
+        .background(Color(UIColor.systemBackground))
+        .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: -2)
+    }
+}
+
+struct PlanView_Previews: PreviewProvider {
+    @State static var plan: [ExercisePlan] = {
+        let moc = PersistenceController.preview.container.viewContext
+
+        let exercises: [(String, RecommendedLiftResponse?, Bool)] = [
+            ("Romanian Deadlift",
+             RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: nil, reason: nil),
+             false),
+            ("Bench Press",
+             RecommendedLiftResponse(weight: 185, reps: 5, sets: 5, change: nil, reason: nil),
+             true),
+            ("Pull-ups",
+             RecommendedLiftResponse(weight: 0, reps: 8, sets: 4, change: nil, reason: nil),
+             false),
+            ("Squat",
+             RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
+             true),
+        ]
+
+        return exercises.map { name, lift, completed in
+            let exercise = Exercise(context: moc)
+            exercise.name = name
+            exercise.id = UUID()
+            return ExercisePlan(exercise: exercise, recommendedLift: lift, isCompleted: completed)
+        }
+    }()
+
+    static var previews: some View {
+        Group {
+            NavigationView {
+                PlanView(plan: $plan)
+            }
+            NavigationView {
+                PlanView(plan: $plan)
+            }
+            .colorScheme(.dark)
+            .previewDisplayName("Dark")
+        }
+        .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
+    }
+}

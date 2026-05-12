@@ -91,6 +91,10 @@
 		0784FF6E2F2E726A0037EECF /* Exercises.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0784FF6D2F2E726A0037EECF /* Exercises.xcstrings */; };
 		0784FF6F2F2E726A0037EECF /* Exercises.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0784FF6D2F2E726A0037EECF /* Exercises.xcstrings */; };
 		07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07899CEA252191EF006C85B1 /* ExerciseView.swift */; };
+		07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0125476ABC00D12301 /* PlanView.swift */; };
+		07CAFE0425476ABC00D12304 /* ExercisePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0225476ABC00D12302 /* ExercisePlan.swift */; };
+		07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0125476ABC00D12301 /* PlanView.swift */; };
+		07CAFE0725476ABC00D12307 /* ExercisePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0225476ABC00D12302 /* ExercisePlan.swift */; };
 		078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		078B4C772EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */; };
@@ -391,6 +395,8 @@
 		07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListViewObservable.swift; sourceTree = "<group>"; };
 		07D435142547CD5900F16668 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
 		07D435392547D68B00F16668 /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
+		07CAFE0125476ABC00D12301 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
+		07CAFE0225476ABC00D12302 /* ExercisePlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePlan.swift; sourceTree = "<group>"; };
 		07D4A3F426B726EE00C1F243 /* RootCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCalendarView.swift; sourceTree = "<group>"; };
 		07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 8.xcdatamodel"; sourceTree = "<group>"; };
 		07D69DDC2D230F9500AD86EB /* MovementTypeSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementTypeSelector.swift; sourceTree = "<group>"; };
@@ -650,8 +656,18 @@
 				79F72E6C25AB5B1A00C38F2E /* Exercise */,
 				79F72E8D25AB5F0C00C38F2E /* LiftsOnDate */,
 				79F72E9425AB5F1500C38F2E /* List */,
+				07CAFE0525476ABC00D12305 /* Plan */,
 			);
 			path = Screens;
+			sourceTree = "<group>";
+		};
+		07CAFE0525476ABC00D12305 /* Plan */ = {
+			isa = PBXGroup;
+			children = (
+				07CAFE0125476ABC00D12301 /* PlanView.swift */,
+				07CAFE0225476ABC00D12302 /* ExercisePlan.swift */,
+			);
+			path = Plan;
 			sourceTree = "<group>";
 		};
 		0781F2A1254E416100B9AE63 /* Lift */ = {
@@ -1385,6 +1401,8 @@
 				79B6B9DB25AD43F9008EC2DC /* CalendarButton.swift in Sources */,
 				07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */,
 				07D4353A2547D68B00F16668 /* ListView.swift in Sources */,
+				07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */,
+				07CAFE0425476ABC00D12304 /* ExercisePlan.swift in Sources */,
 				076053E12F390BB90039B72A /* RecordLiftShortcutPhrases.swift in Sources */,
 				07BE0170254D16B7007E2BB7 /* MostRecentLift.swift in Sources */,
 				07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */,
@@ -1443,6 +1461,8 @@
 				0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				79B688C0259A89FB00845127 /* LiftsOnDateView.swift in Sources */,
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
+				07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */,
+				07CAFE0725476ABC00D12307 /* ExercisePlan.swift in Sources */,
 				79F72E7925AB5CA600C38F2E /* OlderLifts.swift in Sources */,
 				79B688C2259A89FB00845127 /* RootView.swift in Sources */,
 				0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */,
