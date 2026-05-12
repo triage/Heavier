@@ -39,15 +39,15 @@ struct PlanView: View {
                 HStack {
                     Text("Movement type:")
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
-                    Picker(
-                        selection: $movementType,
-                        label: MovementTypeItem(movementTypeSelected: movementType, movementType: movementType)
-                    ) {
+                    Menu {
                         ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
-                            Text(type.localizedDescription ?? type.rawValue).tag(type)
+                            Button(type.localizedDescription ?? type.rawValue) {
+                                movementType = type
+                            }
                         }
+                    } label: {
+                        MovementTypeItem(movementTypeSelected: movementType, movementType: movementType)
                     }
-                    .tint(.white)
                     Spacer()
                 }
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
