@@ -8,6 +8,8 @@ import SwiftUI
 
 struct PlanView: View {
     @Binding var plan: [ExercisePlan]
+    @State private var movementTypeFilter: MovementType? = nil
+    @Environment(\.managedObjectContext) var context
 
     private var completedCount: Int {
         plan.filter { $0.isCompleted }.count
@@ -18,22 +20,56 @@ struct PlanView: View {
         return Double(completedCount) / Double(plan.count)
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            List {
-                ForEach($plan) { $item in
-                    PlanCell(item: $item)
-                }
-            }
-            .listStyle(PlainListStyle())
+    private func satisfiesFilter(_ item: ExercisePlan) -> Bool {
+        guard let filter = movementTypeFilter else { return true }
+        return MovementType(rawValue: item.exercise.movementType ?? "") == filter
+    }
 
-            WorkoutProgressBar(
-                progress: progress,
-                completed: completedCount,
-                total: plan.count
-            )
+    private func refreshCompletion() {
+        for index in plan.indices {
+            guard let recommendedSets = plan[index].recommendedLift?.sets else { continue }
+            let liftsToday = plan[index].exercise.liftsToday() ?? []
+            let totalSetsToday = liftsToday.reduce(0) { $0 + Int($1.sets) }
+            plan[index].isCompleted = totalSetsToday >= recommendedSets
         }
-        .navigationTitle("Today's Plan")
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                MovementTypeSelector(movementTypeSelected: $movementTypeFilter)
+                    .padding(.horizontal, Theme.Spacing.edgesDefault)
+                    .padding(.vertical, Theme.Spacing.medium)
+
+                Divider()
+
+                List {
+                    ForEach(plan.indices, id: \.self) { index in
+                        if satisfiesFilter(plan[index]) {
+                            PlanCell(item: $plan[index])
+                        }
+                    }
+                }
+                .listStyle(PlainListStyle())
+
+                WorkoutProgressBar(
+                    progress: progress,
+                    completed: completedCount,
+                    total: plan.count
+                )
+            }
+            .navigationTitle("Today's Plan")
+            .navigationDestination(for: Exercise.self) { exercise in
+                ExerciseView(
+                    exercise: exercise,
+                    managedObjectContext: context,
+                    recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                )
+            }
+            .onAppear {
+                refreshCompletion()
+            }
+        }
     }
 }
 
@@ -50,26 +86,25 @@ struct PlanCell: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Spacing.medium) {
-            completionIndicator
+        NavigationLink(value: item.exercise) {
+            HStack(alignment: .center, spacing: Theme.Spacing.medium) {
+                completionIndicator
 
-            VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-                Text(item.exercise.name ?? "")
-                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                    .strikethrough(item.isCompleted)
+                VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                    Text(item.exercise.name ?? "")
+                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                        .strikethrough(item.isCompleted)
 
-                if let recommended = item.recommendedLift {
-                    PlanRecommendedLiftSummary(recommended: recommended, settings: settings)
+                    if let recommended = item.recommendedLift {
+                        PlanRecommendedLiftSummary(recommended: recommended, settings: settings)
+                    }
                 }
-            }
 
-            Spacer()
+                Spacer()
+            }
+            .padding(.vertical, Theme.Spacing.medium)
         }
-        .padding(.vertical, Theme.Spacing.medium)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            item.isCompleted.toggle()
-        }
+        .buttonStyle(.plain)
     }
 
     private var completionIndicator: some View {
@@ -165,39 +200,36 @@ struct PlanView_Previews: PreviewProvider {
     @State static var plan: [ExercisePlan] = {
         let moc = PersistenceController.preview.container.viewContext
 
-        let exercises: [(String, RecommendedLiftResponse?, Bool)] = [
-            ("Romanian Deadlift",
+        let exercises: [(String, String?, RecommendedLiftResponse?, Bool)] = [
+            ("Romanian Deadlift", "pull",
              RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: nil, reason: nil),
              false),
-            ("Bench Press",
+            ("Bench Press", "push",
              RecommendedLiftResponse(weight: 185, reps: 5, sets: 5, change: nil, reason: nil),
              true),
-            ("Pull-ups",
+            ("Pull-ups", "pull",
              RecommendedLiftResponse(weight: 0, reps: 8, sets: 4, change: nil, reason: nil),
              false),
-            ("Squat",
+            ("Squat", "legs",
              RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
              true),
         ]
 
-        return exercises.map { name, lift, completed in
+        return exercises.map { name, movementType, lift, completed in
             let exercise = Exercise(context: moc)
             exercise.name = name
             exercise.id = UUID()
+            exercise.movementType = movementType
             return ExercisePlan(exercise: exercise, recommendedLift: lift, isCompleted: completed)
         }
     }()
 
     static var previews: some View {
         Group {
-            NavigationView {
-                PlanView(plan: $plan)
-            }
-            NavigationView {
-                PlanView(plan: $plan)
-            }
-            .colorScheme(.dark)
-            .previewDisplayName("Dark")
+            PlanView(plan: $plan)
+            PlanView(plan: $plan)
+                .colorScheme(.dark)
+                .previewDisplayName("Dark")
         }
         .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
