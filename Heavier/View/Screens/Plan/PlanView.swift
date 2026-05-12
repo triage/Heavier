@@ -39,14 +39,15 @@ struct PlanView: View {
                 HStack {
                     Text("Movement type:")
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
-                    ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
-                        MovementTypeItem(movementTypeSelected: movementType, movementType: type)
-                            .onTapGesture {
-                                withAnimation {
-                                    movementType = type
-                                }
-                            }
+                    Picker(
+                        selection: $movementType,
+                        label: MovementTypeItem(movementTypeSelected: movementType, movementType: movementType)
+                    ) {
+                        ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
+                            Text(type.localizedDescription ?? type.rawValue).tag(type)
+                        }
                     }
+                    .tint(.white)
                     Spacer()
                 }
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
