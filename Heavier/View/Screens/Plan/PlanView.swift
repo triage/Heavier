@@ -46,7 +46,12 @@ struct PlanView: View {
                             }
                         }
                     } label: {
-                        MovementTypeItem(movementTypeSelected: movementType, movementType: movementType)
+                        MovementTypeItem(movementTypeSelected: movementType, movementType: movementType) {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.8))
+                                .padding(.trailing, Theme.Spacing.smallPlus)
+                        }
                     }
                     Spacer()
                 }

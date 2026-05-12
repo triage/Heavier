@@ -25,10 +25,21 @@ extension MovementType {
     }
 }
 
-struct MovementTypeItem: View {
+struct MovementTypeItem<Accessory: View>: View {
     let movementTypeSelected: MovementType?
     let movementType: MovementType
-    
+    let accessoryView: Accessory
+
+    init(
+        movementTypeSelected: MovementType?,
+        movementType: MovementType,
+        @ViewBuilder accessoryView: () -> Accessory
+    ) {
+        self.movementTypeSelected = movementTypeSelected
+        self.movementType = movementType
+        self.accessoryView = accessoryView()
+    }
+
     var color: Color {
         if let movementTypeSelected = movementTypeSelected {
             if movementTypeSelected == movementType {
@@ -40,13 +51,14 @@ struct MovementTypeItem: View {
             return movementType.color
         }
     }
-    
+
     var body: some View {
-        HStack {
+        HStack(spacing: 0) {
             Text(movementType.localizedDescription ?? "")
                 .sfCompactDisplay(movementTypeSelected == movementType ? .bold : .regular, size: 15.0)
                 .padding(9.0)
                 .padding([.trailing, .leading], 8.0)
+            accessoryView
         }.background(
             RoundedRectangle(cornerRadius: 18.0)
                 .foregroundStyle(color)
@@ -56,6 +68,12 @@ struct MovementTypeItem: View {
                         .padding(3.0)
                 )
         )
+    }
+}
+
+extension MovementTypeItem where Accessory == EmptyView {
+    init(movementTypeSelected: MovementType?, movementType: MovementType) {
+        self.init(movementTypeSelected: movementTypeSelected, movementType: movementType) { EmptyView() }
     }
 }
 
