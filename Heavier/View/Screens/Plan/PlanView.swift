@@ -8,7 +8,7 @@ import SwiftUI
 
 struct PlanView: View {
     @Binding var plan: [ExercisePlan]
-    @State private var movementTypeFilter: MovementType? = nil
+    @Binding var movementType: MovementType
     @Environment(\.managedObjectContext) var context
 
     private var completedCount: Int {
@@ -21,8 +21,7 @@ struct PlanView: View {
     }
 
     private func satisfiesFilter(_ item: ExercisePlan) -> Bool {
-        guard let filter = movementTypeFilter else { return true }
-        return MovementType(rawValue: item.exercise.movementType ?? "") == filter
+        return MovementType(rawValue: item.exercise.movementType ?? "") == movementType
     }
 
     private func refreshCompletion() {
@@ -37,11 +36,15 @@ struct PlanView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker(selection: $movementTypeFilter, label: Text("Movement Type")) {
-                    Text("All").tag(MovementType?.none)
-                    ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
-                        Text(type.localizedDescription ?? type.rawValue).tag(MovementType?.some(type))
+                HStack {
+                    Text("Movement type:")
+                        .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
+                    Picker(selection: $movementType, label: Text("Movement Type")) {
+                        ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
+                            Text(type.localizedDescription ?? type.rawValue).tag(type)
+                        }
                     }
+                    Spacer()
                 }
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
                 .padding(.vertical, Theme.Spacing.medium)
@@ -227,10 +230,12 @@ struct PlanView_Previews: PreviewProvider {
         }
     }()
 
+    @State static var movementType: MovementType = .pull
+
     static var previews: some View {
         Group {
-            PlanView(plan: $plan)
-            PlanView(plan: $plan)
+            PlanView(plan: $plan, movementType: $movementType)
+            PlanView(plan: $plan, movementType: $movementType)
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
         }
