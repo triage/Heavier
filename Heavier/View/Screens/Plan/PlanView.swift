@@ -49,8 +49,7 @@ struct PlanView: View {
                         MovementTypeItem(movementTypeSelected: movementType, movementType: movementType) {
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.white.opacity(0.8))
-                                .padding(.trailing, Theme.Spacing.smallPlus)
+                                .padding(.trailing, Theme.Spacing.large)
                         }
                     }
                     Spacer()

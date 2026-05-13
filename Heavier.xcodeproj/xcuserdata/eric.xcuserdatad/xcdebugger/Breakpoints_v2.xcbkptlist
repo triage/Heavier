@@ -327,22 +327,6 @@
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "4C14CB51-9403-433C-B8C9-525051939444"
-            shouldBeEnabled = "Yes"
-            ignoreCount = "0"
-            continueAfterRunningActions = "No"
-            filePath = "Heavier/View/Screens/WorkoutTrends/WorkoutTrendsService.swift"
-            startingColumnNumber = "9223372036854775807"
-            endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "148"
-            endingLineNumber = "148"
-            landmarkName = "fetchTrends()"
-            landmarkType = "7">
-         </BreakpointContent>
-      </BreakpointProxy>
-      <BreakpointProxy
-         BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
-         <BreakpointContent
             uuid = "09A070E1-D0FF-41A4-8C1F-6A113B1D4058"
             shouldBeEnabled = "Yes"
             ignoreCount = "0"
@@ -402,6 +386,50 @@
             endingLineNumber = "123"
             landmarkName = "fetchSummary()"
             landmarkType = "7">
+            <Locations>
+               <Location
+                  uuid = "61A826B2-96C9-410F-A03F-C34820803325 - 7668ac1a10b65d37"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;(liftData: Swift.Array&lt;Swift.Dictionary&lt;Swift.String, Any&gt;&gt;, exerciseHistory: Swift.Dictionary&lt;Swift.String, Swift.Array&lt;Swift.Dictionary&lt;Swift.String, Any&gt;&gt;&gt;)&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutSummaryService.fetchSummary() async -&gt; ()"
+                  moduleName = "Heavier.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutSummary/WorkoutSummaryService.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "123"
+                  endingLineNumber = "123">
+               </Location>
+               <Location
+                  uuid = "61A826B2-96C9-410F-A03F-C34820803325 - 78129ade6bbfe601"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 (Heavier.Lift) -&gt; Swift.Bool in closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;(liftData: Swift.Array&lt;Swift.Dictionary&lt;Swift.String, Any&gt;&gt;, exerciseHistory: Swift.Dictionary&lt;Swift.String, Swift.Array&lt;Swift.Dictionary&lt;Swift.String, Any&gt;&gt;&gt;)&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutSummaryService.fetchSummary() async -&gt; ()"
+                  moduleName = "Heavier.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutSummary/WorkoutSummaryService.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "123"
+                  endingLineNumber = "123">
+               </Location>
+               <Location
+                  uuid = "61A826B2-96C9-410F-A03F-C34820803325 - 3bbaa79a1fd93f1"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #2 (Heavier.Lift) -&gt; Swift.Dictionary&lt;Swift.String, Any&gt; in closure #1 @Sendable (__C.NSManagedObjectContext) -&gt; () in closure #1 (Swift.CheckedContinuation&lt;Swift.Optional&lt;(liftData: Swift.Array&lt;Swift.Dictionary&lt;Swift.String, Any&gt;&gt;, exerciseHistory: Swift.Dictionary&lt;Swift.String, Swift.Array&lt;Swift.Dictionary&lt;Swift.String, Any&gt;&gt;&gt;)&gt;, Swift.Error&gt;) -&gt; () in Heavier.WorkoutSummaryService.fetchSummary() async -&gt; ()"
+                  moduleName = "Heavier.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/Screens/WorkoutSummary/WorkoutSummaryService.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "124"
+                  endingLineNumber = "124">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
       <BreakpointProxy
@@ -434,36 +462,6 @@
             endingLineNumber = "162"
             landmarkName = "body"
             landmarkType = "24">
-            <Locations>
-               <Location
-                  uuid = "DBD8BE4F-AC17-46D4-B819-3374BADBCC38 - e5005ead7065efad"
-                  shouldBeEnabled = "Yes"
-                  ignoreCount = "0"
-                  continueAfterRunningActions = "No"
-                  symbolName = "(1) suspend resume partial function for closure #1 () async -&gt; () in closure #3 () -&gt; () in Heavier.RootView.body.getter : some"
-                  moduleName = "Heavier.debug.dylib"
-                  usesParentBreakpointCondition = "Yes"
-                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/RootView.swift"
-                  startingColumnNumber = "9223372036854775807"
-                  endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "162"
-                  endingLineNumber = "162">
-               </Location>
-               <Location
-                  uuid = "DBD8BE4F-AC17-46D4-B819-3374BADBCC38 - 61afb5607e65ae86"
-                  shouldBeEnabled = "Yes"
-                  ignoreCount = "0"
-                  continueAfterRunningActions = "No"
-                  symbolName = "(2) await resume partial function for closure #1 () async -&gt; () in closure #3 () -&gt; () in Heavier.RootView.body.getter : some"
-                  moduleName = "Heavier.debug.dylib"
-                  usesParentBreakpointCondition = "Yes"
-                  urlString = "file:///Users/eric/Development/GitHub/Heavier/Heavier/View/RootView.swift"
-                  startingColumnNumber = "9223372036854775807"
-                  endingColumnNumber = "9223372036854775807"
-                  startingLineNumber = "162"
-                  endingLineNumber = "162">
-               </Location>
-            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
    </Breakpoints>
