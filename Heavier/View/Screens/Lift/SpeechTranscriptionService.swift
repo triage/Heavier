@@ -1,0 +1,158 @@
+//
+//  SpeechTranscriptionService.swift
+//  Heavier
+//
+
+import Foundation
+import Speech
+import AVFoundation
+#if canImport(FirebaseFunctions)
+import FirebaseFunctions
+#endif
+
+struct TranscribedLift: Identifiable {
+    let id = UUID()
+    var reps: Int
+    var sets: Int
+    var weight: Float
+}
+
+enum SpeechTranscriptionState {
+    case idle
+    case recording(transcription: String)
+    case processing(transcription: String)
+    case results([TranscribedLift])
+    case error(String)
+}
+
+@MainActor
+class SpeechTranscriptionService: ObservableObject {
+    @Published var state: SpeechTranscriptionState = .idle
+
+    private let speechRecognizer = SFSpeechRecognizer()
+    private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var recognitionTask: SFSpeechRecognitionTask?
+    private let audioEngine = AVAudioEngine()
+
+    private enum Constants {
+        static let functionName = "speech_parse_lifts"
+    }
+
+    func requestPermissionsAndStart() async {
+        let speechStatus = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { status in
+                continuation.resume(returning: status)
+            }
+        }
+        guard speechStatus == .authorized else {
+            state = .error("Speech recognition permission denied. Please enable it in Settings.")
+            return
+        }
+
+        let micAllowed = await AVAudioApplication.requestRecordPermission()
+        guard micAllowed else {
+            state = .error("Microphone access denied. Please enable it in Settings.")
+            return
+        }
+
+        startRecording()
+    }
+
+    private func startRecording() {
+        recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
+        guard let recognitionRequest else {
+            state = .error("Unable to create recognition request.")
+            return
+        }
+
+        recognitionRequest.shouldReportPartialResults = true
+
+        let inputNode = audioEngine.inputNode
+        let format = inputNode.outputFormat(forBus: 0)
+        inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
+            self?.recognitionRequest?.append(buffer)
+        }
+
+        recognitionTask = speechRecognizer?.recognitionTask(with: recognitionRequest) { [weak self] result, _ in
+            guard let self, let result else { return }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                if case .recording = self.state {
+                    self.state = .recording(transcription: result.bestTranscription.formattedString)
+                }
+            }
+        }
+
+        audioEngine.prepare()
+        do {
+            try audioEngine.start()
+        } catch {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            state = .error("Could not start audio engine: \(error.localizedDescription)")
+            return
+        }
+
+        state = .recording(transcription: "")
+    }
+
+    func stopRecording() {
+        guard case .recording(let transcription) = state else { return }
+
+        audioEngine.stop()
+        audioEngine.inputNode.removeTap(onBus: 0)
+        recognitionRequest?.endAudio()
+        recognitionTask?.cancel()
+        recognitionRequest = nil
+        recognitionTask = nil
+
+        state = .processing(transcription: transcription)
+        Task { await parseTranscription(transcription) }
+    }
+
+    func reset() {
+        if audioEngine.isRunning {
+            audioEngine.stop()
+            audioEngine.inputNode.removeTap(onBus: 0)
+        }
+        recognitionRequest?.endAudio()
+        recognitionTask?.cancel()
+        recognitionRequest = nil
+        recognitionTask = nil
+        state = .idle
+    }
+
+    private func parseTranscription(_ transcription: String) async {
+        guard !transcription.trimmingCharacters(in: .whitespaces).isEmpty else {
+            state = .error("No speech detected. Please try again.")
+            return
+        }
+
+#if canImport(FirebaseFunctions)
+        do {
+            let result = try await Functions.functions().httpsCallable(Constants.functionName).call([
+                "transcription": transcription,
+                "units": Settings.shared.units.label
+            ])
+            guard let data = result.data as? [[String: Any]] else {
+                state = .error("Unexpected response format from server.")
+                return
+            }
+            let lifts: [TranscribedLift] = data.compactMap { dict in
+                guard
+                    let reps = dict["reps"] as? Int,
+                    let sets = dict["sets"] as? Int,
+                    let weight = (dict["weight"] as? Double) ?? (dict["weight"] as? Int).map(Double.init)
+                else { return nil }
+                return TranscribedLift(reps: reps, sets: sets, weight: Float(weight))
+            }
+            state = lifts.isEmpty
+                ? .error("Could not parse any lifts. Please try again.")
+                : .results(lifts)
+        } catch {
+            state = .error(error.localizedDescription)
+        }
+#else
+        state = .error("Cloud parsing unavailable in this build.")
+#endif
+    }
+}

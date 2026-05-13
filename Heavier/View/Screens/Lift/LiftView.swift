@@ -65,7 +65,8 @@ struct LiftView: View {
     enum SheetType: Identifiable {
         case calendar
         case notes
-        
+        case speechTranscription
+
         // swiftlint:disable:next identifier_name
         var id: Int {
             hashValue
@@ -181,6 +182,62 @@ struct LiftView: View {
         }
     }
 
+#if !APPCLIP
+    func saveLifts(_ transcribedLifts: [TranscribedLift]) {
+        for transcribedLift in transcribedLifts {
+            let lift = Lift(context: exercise.managedObjectContext!)
+            lift.id = UUID()
+            lift.exercise = exercise
+            lift.reps = Int16(transcribedLift.reps)
+            lift.sets = Int16(transcribedLift.sets)
+            lift.weight = Float(Lift.normalize(weight: transcribedLift.weight))
+            lift.timestamp = dateObserved.value
+            lift.notes = nil
+        }
+        exercise.timestamp = Date()
+
+        do {
+            try exercise.managedObjectContext!.save()
+            PersistenceController.shared.container.viewContext.performAndWait {
+                do {
+                    try PersistenceController.shared.container.viewContext.save()
+                } catch {
+                    print("Error saving viewContext: \(error)")
+                }
+            }
+#if canImport(FirebaseFunctions)
+            Task {
+                do {
+                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                } catch { /* noop */ }
+
+                if exercise.movementType == nil {
+                    await ExerciseDataBackfillActor.shared.backfillMovementTypeIfNecessary(
+                        ExerciseSendable(exercise: exercise)
+                    )
+                }
+            }
+#endif
+
+            exercise.clearLastGroupShortDescriptionCache()
+
+            let hapticFeedback = UIImpactFeedbackGenerator(style: .medium)
+            hapticFeedback.impactOccurred()
+
+            presented.toggle()
+
+            NotificationManager.shared.scheduleWorkoutSummaryNotification()
+            UserFeatureMessaging.shared.userDidInteract()
+            HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "speech"])
+            Task {
+                await RecordLiftSiriTip.liftRecorded.donate()
+            }
+        } catch {
+            print("error saving lifts from speech transcription")
+        }
+    }
+#endif
+
     var body: some View {
         NavigationView {
             VStack(alignment: .leading, spacing: Theme.Spacing.large) {
@@ -197,7 +254,7 @@ struct LiftView: View {
                             }, label: {
                                 DateButton(date: $dateObserved.value)
                             })
-                            
+
                             Button(action: {
                                 sheetType = .notes
                             }, label: {
@@ -208,6 +265,19 @@ struct LiftView: View {
                                     imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
                                 )
                             })
+
+#if !APPCLIP
+                            Button(action: {
+                                sheetType = .speechTranscription
+                            }, label: {
+                                LiftButton(
+                                    text: String(localized: "Voice", comment: "Voice transcription"),
+                                    imageName: "mic.fill",
+                                    selected: false,
+                                    imageNameTrailing: nil
+                                )
+                            })
+#endif
                         }.zIndex(1)
                         
                         LiftPicker(
@@ -276,6 +346,12 @@ struct LiftView: View {
                     NotesView(notes: $notes) {
                         self.sheetType = nil
                     }
+#if !APPCLIP
+                case .speechTranscription:
+                    SpeechTranscriptionView { lifts in
+                        self.saveLifts(lifts)
+                    }
+#endif
                 }
             }
         }

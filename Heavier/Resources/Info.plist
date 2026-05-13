@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Heavier uses the microphone to let you record lifts by speaking, e.g. "3 sets of 10 at 145 pounds".</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Heavier uses speech recognition to convert your spoken workout description into sets, reps, and weight.</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
 		<string>com.heavier.workout_trends.refresh</string>

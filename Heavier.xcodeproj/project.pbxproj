@@ -245,6 +245,8 @@
 		936722C7269D180A00C940C9 /* SF-Compact-Display-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C2269D180A00C940C9 /* SF-Compact-Display-Medium.otf */; };
 		936722CA269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */; };
 		936722CB269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */; };
+		AA84FF012F2000000037EEC1 /* SpeechTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */; };
+		AA84FF022F2000000037EEC2 /* SpeechTranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -446,6 +448,8 @@
 		936722C1269D180A00C940C9 /* SF-Compact-Display-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Regular.otf"; sourceTree = "<group>"; };
 		936722C2269D180A00C940C9 /* SF-Compact-Display-Medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Medium.otf"; sourceTree = "<group>"; };
 		936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Bold.otf"; sourceTree = "<group>"; };
+		AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionService.swift; sourceTree = "<group>"; };
+		AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -665,6 +669,8 @@
 				795A76B425981FA80094052B /* NotesView.swift */,
 				07A7B548254BB7E3006468C1 /* TransparentPicker.swift */,
 				0784FF522F1894840037EECF /* LiftPickerCustomInputView.swift */,
+				AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */,
+				AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */,
 			);
 			path = Lift;
 			sourceTree = "<group>";
@@ -1363,6 +1369,8 @@
 				0784FF5B2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */,
 				0784FF5C2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */,
 				795A76C52599006E0094052B /* LiftButton.swift in Sources */,
+				AA84FF012F2000000037EEC1 /* SpeechTranscriptionService.swift in Sources */,
+				AA84FF022F2000000037EEC2 /* SpeechTranscriptionView.swift in Sources */,
 				07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */,
 				07834FDE2F3794710060FF31 /* RecordLiftSiriTip.swift in Sources */,
 				07834FE82F37A0000060FF31 /* TappableTipView.swift in Sources */,
