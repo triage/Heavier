@@ -16,9 +16,7 @@ public class PlanService {
     private(set) var isLoading = false
     private(set) var errorMessage: String? = nil
 
-    private enum Constants {
-        static let recentLiftsFetchLimit = 20
-    }
+    private static let recentLiftsFetchLimit = 20
 
     // MARK: - Fetch
 
@@ -34,7 +32,7 @@ public class PlanService {
         // Capture main-actor values before crossing into background
         let isImperial = Settings.shared.units == .imperial
         let conversionFactor = Constants.Measurement.Conversion.MetricImperialConversion.factor
-        let fetchLimit = Constants.recentLiftsFetchLimit
+        let fetchLimit = PlanService.recentLiftsFetchLimit
         let movementTypeRaw = movementType.rawValue
 
         let moc = PersistenceController.shared.container.newBackgroundContext()
@@ -124,7 +122,7 @@ public class PlanService {
 
     // MARK: - Lift session grouping
 
-    private static func groupLiftsByDate(
+    nonisolated(unsafe) static func groupLiftsByDate(
         lifts: [Lift],
         isImperial: Bool,
         conversionFactor: Float
