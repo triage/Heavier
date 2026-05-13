@@ -164,16 +164,36 @@ public class PlanService {
 
     // MARK: - Cache (per movement type, goal, and calendar day)
 
-    private func cacheKey(movementType: MovementType) -> String {
-        let goal = Settings.shared.goal.jsonDescription
+    private enum CacheKeys {
+        static let prefix = "planService:"
+        static let lastSaveDate = "planService:lastSaveDate"
+    }
+
+    private func todayString() -> String {
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "yyyy-MM-dd"
-        return "planService:\(movementType.rawValue):\(goal):\(formatter.string(from: Date()))"
+        return formatter.string(from: Date())
+    }
+
+    private func cacheKey(movementType: MovementType) -> String {
+        let goal = Settings.shared.goal.jsonDescription
+        return "\(CacheKeys.prefix)\(movementType.rawValue):\(goal):\(todayString())"
+    }
+
+    /// Removes all planService cache entries written on a previous day.
+    private func clearStaleCache() {
+        let today = todayString()
+        guard UserDefaults.standard.string(forKey: CacheKeys.lastSaveDate) != today else { return }
+        let staleKeys = UserDefaults.standard.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(CacheKeys.prefix) && $0 != CacheKeys.lastSaveDate }
+        staleKeys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
+        UserDefaults.standard.set(today, forKey: CacheKeys.lastSaveDate)
     }
 
     private func loadCached(movementType: MovementType) -> [ExercisePlan]? {
+        clearStaleCache()
         let key = cacheKey(movementType: movementType)
         guard
             let data = UserDefaults.standard.data(forKey: key),
@@ -187,6 +207,7 @@ public class PlanService {
         let key = cacheKey(movementType: movementType)
         if let data = try? JSONSerialization.data(withJSONObject: array) {
             UserDefaults.standard.set(data, forKey: key)
+            UserDefaults.standard.set(todayString(), forKey: CacheKeys.lastSaveDate)
         }
     }
 }
