@@ -2,10 +2,10 @@ from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
-import re
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from utils import unwrap_protobuf_wrappers
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -77,33 +77,7 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
             )
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
-    _INT_RE = re.compile(r"^-?\d+$")
-    _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
-
-    def _unwrap_protobuf_wrappers(obj):
-        if isinstance(obj, dict):
-            # unwrap google.protobuf.*Value wrappers
-            if "@type" in obj and "value" in obj:
-                return _unwrap_protobuf_wrappers(obj["value"])
-            return {k: _unwrap_protobuf_wrappers(v) for k, v in obj.items()}
-        if isinstance(obj, list):
-            return [_unwrap_protobuf_wrappers(v) for v in obj]
-        if isinstance(obj, str):
-            s = obj.strip()
-            if _INT_RE.match(s):
-                try:
-                    return int(s)
-                except Exception:
-                    return obj
-            if _FLOAT_RE.match(s):
-                try:
-                    return float(s)
-                except Exception:
-                    return obj
-            return obj
-        return obj
-
-    processed_lifts = _unwrap_protobuf_wrappers(lifts)
+    processed_lifts = unwrap_protobuf_wrappers(lifts)
 
     # Sort lifts in ascending chronological order so the LLM sees the workout
     # progression from earliest to latest (e.g. warm-up → working sets with
@@ -121,7 +95,7 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
     # Process exercise history if provided
     exercise_history_section = ""
     if exercise_history is not None:
-        processed_history = _unwrap_protobuf_wrappers(exercise_history)
+        processed_history = unwrap_protobuf_wrappers(exercise_history)
 
         # Sort each exercise's historical lifts ascending by timestamp so the
         # LLM reads the progression from oldest → newest and can correctly

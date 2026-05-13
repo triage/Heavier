@@ -2,10 +2,10 @@ from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
-import re
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from utils import unwrap_protobuf_wrappers
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -85,33 +85,7 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
         preferred_language = str(preferred_language).strip()
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
-    _INT_RE = re.compile(r"^-?\d+$")
-    _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
-
-    def _unwrap_protobuf_wrappers(obj):
-        if isinstance(obj, dict):
-            # unwrap google.protobuf.*Value wrappers
-            if "@type" in obj and "value" in obj:
-                return _unwrap_protobuf_wrappers(obj["value"])
-            return {k: _unwrap_protobuf_wrappers(v) for k, v in obj.items()}
-        if isinstance(obj, list):
-            return [_unwrap_protobuf_wrappers(v) for v in obj]
-        if isinstance(obj, str):
-            s = obj.strip()
-            if _INT_RE.match(s):
-                try:
-                    return int(s)
-                except Exception:
-                    return obj
-            if _FLOAT_RE.match(s):
-                try:
-                    return float(s)
-                except Exception:
-                    return obj
-            return obj
-        return obj
-
-    processed_lifts = _unwrap_protobuf_wrappers(lifts)
+    processed_lifts = unwrap_protobuf_wrappers(lifts)
     logger.info(f"processed_lifts: {processed_lifts}")
 
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
@@ -120,7 +94,7 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
     training_split_section = ""
     training_split_directions = ""
     if training_split is not None:
-        processed_training_split = _unwrap_protobuf_wrappers(training_split)
+        processed_training_split = unwrap_protobuf_wrappers(training_split)
         logger.info(f"processed_training_split: {processed_training_split}")
         training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
         training_split_directions = """
@@ -154,7 +128,7 @@ Historical Training Split:
     # Process movementTypeRecommendation if provided
     movement_type_focus_section = ""
     if movement_type_recommendation is not None:
-        processed_movement_type_recommendation = _unwrap_protobuf_wrappers(movement_type_recommendation)
+        processed_movement_type_recommendation = unwrap_protobuf_wrappers(movement_type_recommendation)
         logger.info(f"processed_movement_type_recommendation: {processed_movement_type_recommendation}")
         movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
         movement_type_focus_section = f"""
