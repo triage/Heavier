@@ -1,0 +1,194 @@
+//
+//  PlanService.swift
+//  Heavier
+//
+
+import Foundation
+import CoreData
+#if canImport(FirebaseFunctions)
+import FirebaseFunctions
+#endif
+
+@MainActor
+@Observable
+public class PlanService {
+
+    private(set) var isLoading = false
+    private(set) var errorMessage: String? = nil
+
+    private enum Constants {
+        static let recentLiftsFetchLimit = 20
+    }
+
+    // MARK: - Fetch
+
+    func fetchPlan(for movementType: MovementType) async -> [ExercisePlan] {
+        if let cached = loadCached(movementType: movementType) {
+            return cached
+        }
+
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+
+        // Capture main-actor values before crossing into background
+        let isImperial = Settings.shared.units == .imperial
+        let conversionFactor = Constants.Measurement.Conversion.MetricImperialConversion.factor
+        let fetchLimit = Constants.recentLiftsFetchLimit
+        let movementTypeRaw = movementType.rawValue
+
+        let moc = PersistenceController.shared.container.newBackgroundContext()
+
+        do {
+            let exercisesPayload: [[String: Any]] = try await moc.perform {
+                let request = NSFetchRequest<Exercise>(entityName: Exercise.entity().name!)
+                request.predicate = NSPredicate(format: "movementType == %@", movementTypeRaw)
+                request.sortDescriptors = [NSSortDescriptor(keyPath: \Exercise.name, ascending: true)]
+                let exercises = try moc.fetch(request)
+
+                var payload: [[String: Any]] = []
+                for exercise in exercises {
+                    let liftRequest = Lift.CoreData.fetchRequest(exercise: exercise, ascending: false)
+                    liftRequest.fetchLimit = fetchLimit
+                    let lifts = (try? moc.fetch(liftRequest)) ?? []
+                    let sessions = Self.groupLiftsByDate(
+                        lifts: lifts,
+                        isImperial: isImperial,
+                        conversionFactor: conversionFactor
+                    )
+                    payload.append([
+                        "name": exercise.name ?? "",
+                        "movementType": exercise.movementType ?? movementTypeRaw,
+                        "recentLifts": sessions
+                    ])
+                }
+                return payload
+            }
+
+            guard !exercisesPayload.isEmpty else { return [] }
+
+            #if canImport(FirebaseFunctions)
+            let goal = Settings.shared.goal.jsonDescription
+            let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+            let response = try await Functions.functions().httpsCallable("workout_plan").call([
+                "movementTypes": [movementTypeRaw],
+                "exercises": exercisesPayload,
+                "goal": goal,
+                "preferredLanguage": preferredLanguage
+            ])
+
+            guard let array = response.data as? [[String: Any]] else {
+                errorMessage = "Unexpected response format"
+                return []
+            }
+
+            let plan = hydrate(array, movementType: movementType)
+            saveCached(array, movementType: movementType)
+            return plan
+            #else
+            return fetchExercisesFromViewContext(movementType: movementType)
+                .map { ExercisePlan(exercise: $0) }
+            #endif
+        } catch {
+            errorMessage = error.localizedDescription
+            return []
+        }
+    }
+
+    // MARK: - Hydration
+
+    private func hydrate(_ array: [[String: Any]], movementType: MovementType) -> [ExercisePlan] {
+        let exercises = fetchExercisesFromViewContext(movementType: movementType)
+        var nameToExercise: [String: Exercise] = [:]
+        for ex in exercises {
+            if let name = ex.name { nameToExercise[name] = ex }
+        }
+        return array.compactMap { item in
+            guard
+                let name = item["exerciseName"] as? String,
+                let exercise = nameToExercise[name],
+                let rlDict = item["recommendedLift"] as? [String: Any],
+                let jsonData = try? JSONSerialization.data(withJSONObject: rlDict),
+                let rl = try? JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
+            else { return nil }
+            return ExercisePlan(exercise: exercise, recommendedLift: rl)
+        }
+    }
+
+    private func fetchExercisesFromViewContext(movementType: MovementType) -> [Exercise] {
+        let viewContext = PersistenceController.shared.container.viewContext
+        let request = NSFetchRequest<Exercise>(entityName: Exercise.entity().name!)
+        request.predicate = NSPredicate(format: "movementType == %@", movementType.rawValue)
+        return (try? viewContext.fetch(request)) ?? []
+    }
+
+    // MARK: - Lift session grouping
+
+    private static func groupLiftsByDate(
+        lifts: [Lift],
+        isImperial: Bool,
+        conversionFactor: Float
+    ) -> [[String: Any]] {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+
+        var byDate: [String: [(weight: Float, reps: Int16, sets: Int16)]] = [:]
+        for lift in lifts {
+            guard let ts = lift.timestamp else { continue }
+            byDate[formatter.string(from: ts), default: []].append((lift.weight, lift.reps, lift.sets))
+        }
+
+        var sessions: [[String: Any]] = []
+        for (dateKey, dayLifts) in byDate {
+            var combined: [String: (weight: Float, reps: Int16, totalSets: Int16)] = [:]
+            for (w, r, s) in dayLifts {
+                let k = "\(w)_\(r)"
+                if let existing = combined[k] {
+                    combined[k] = (existing.weight, existing.reps, existing.totalSets + s)
+                } else {
+                    combined[k] = (w, r, s)
+                }
+            }
+            let liftsArray: [[String: Any]] = combined.values.map { entry in
+                let localizedWeight = isImperial ? entry.weight * conversionFactor : entry.weight
+                return [
+                    "weight": Double(localizedWeight),
+                    "reps": Int(entry.reps),
+                    "sets": Int(entry.totalSets)
+                ]
+            }
+            sessions.append(["date": dateKey, "lifts": liftsArray])
+        }
+        return sessions.sorted { ($0["date"] as? String ?? "") > ($1["date"] as? String ?? "") }
+    }
+
+    // MARK: - Cache (per movement type, goal, and calendar day)
+
+    private func cacheKey(movementType: MovementType) -> String {
+        let goal = Settings.shared.goal.jsonDescription
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        return "planService:\(movementType.rawValue):\(goal):\(formatter.string(from: Date()))"
+    }
+
+    private func loadCached(movementType: MovementType) -> [ExercisePlan]? {
+        let key = cacheKey(movementType: movementType)
+        guard
+            let data = UserDefaults.standard.data(forKey: key),
+            let array = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
+        else { return nil }
+        let plan = hydrate(array, movementType: movementType)
+        return plan.isEmpty ? nil : plan
+    }
+
+    private func saveCached(_ array: [[String: Any]], movementType: MovementType) {
+        let key = cacheKey(movementType: movementType)
+        if let data = try? JSONSerialization.data(withJSONObject: array) {
+            UserDefaults.standard.set(data, forKey: key)
+        }
+    }
+}

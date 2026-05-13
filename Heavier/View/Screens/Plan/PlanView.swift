@@ -7,9 +7,10 @@ import Foundation
 import SwiftUI
 
 struct PlanView: View {
-    @Binding var plan: [ExercisePlan]
     @Binding var movementType: MovementType
     @Environment(\.managedObjectContext) var context
+    @State private var service = PlanService()
+    @State private var plan: [ExercisePlan] = []
 
     private var completedCount: Int {
         plan.filter { $0.isCompleted }.count
@@ -57,14 +58,22 @@ struct PlanView: View {
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
                 .padding(.vertical, Theme.Spacing.medium)
 
-                List {
-                    ForEach(plan.indices, id: \.self) { index in
-                        if satisfiesFilter(plan[index]) {
-                            PlanCell(item: $plan[index])
+                ZStack {
+                    List {
+                        ForEach(plan.indices, id: \.self) { index in
+                            if satisfiesFilter(plan[index]) {
+                                PlanCell(item: $plan[index])
+                            }
                         }
                     }
+                    .listStyle(PlainListStyle())
+
+                    if service.isLoading {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(Color(UIColor.systemBackground).opacity(0.7))
+                    }
                 }
-                .listStyle(PlainListStyle())
 
                 WorkoutProgressBar(
                     progress: progress,
@@ -79,6 +88,12 @@ struct PlanView: View {
                     managedObjectContext: context,
                     recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
                 )
+            }
+            .task(id: movementType) {
+                plan = []
+                let result = await service.fetchPlan(for: movementType)
+                plan = result
+                refreshCompletion()
             }
             .onAppear {
                 refreshCompletion()
@@ -211,39 +226,12 @@ private struct WorkoutProgressBar: View {
 }
 
 struct PlanView_Previews: PreviewProvider {
-    @State static var plan: [ExercisePlan] = {
-        let moc = PersistenceController.preview.container.viewContext
-
-        let exercises: [(String, String?, RecommendedLiftResponse?, Bool)] = [
-            ("Romanian Deadlift", "pull",
-             RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: nil, reason: nil),
-             false),
-            ("Bench Press", "push",
-             RecommendedLiftResponse(weight: 185, reps: 5, sets: 5, change: nil, reason: nil),
-             true),
-            ("Pull-ups", "pull",
-             RecommendedLiftResponse(weight: 0, reps: 8, sets: 4, change: nil, reason: nil),
-             false),
-            ("Squat", "legs",
-             RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
-             true),
-        ]
-
-        return exercises.map { name, movementType, lift, completed in
-            let exercise = Exercise(context: moc)
-            exercise.name = name
-            exercise.id = UUID()
-            exercise.movementType = movementType
-            return ExercisePlan(exercise: exercise, recommendedLift: lift, isCompleted: completed)
-        }
-    }()
-
     @State static var movementType: MovementType = .pull
 
     static var previews: some View {
         Group {
-            PlanView(plan: $plan, movementType: $movementType)
-            PlanView(plan: $plan, movementType: $movementType)
+            PlanView(movementType: $movementType)
+            PlanView(movementType: $movementType)
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
         }
