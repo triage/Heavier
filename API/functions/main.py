@@ -12,5 +12,6 @@ from workout_summary_stream import workout_summary_stream
 from workout_trends_stream import workout_trends_stream
 from workout_progress_check import workout_progress_check
 from workout_plan import workout_plan
+from speech_parse_lifts import speech_parse_lifts
 
 initialize_app()
