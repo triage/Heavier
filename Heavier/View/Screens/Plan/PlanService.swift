@@ -122,7 +122,7 @@ public class PlanService {
 
     // MARK: - Lift session grouping
 
-    nonisolated(unsafe) static func groupLiftsByDate(
+    static func groupLiftsByDate(
         lifts: [Lift],
         isImperial: Bool,
         conversionFactor: Float
