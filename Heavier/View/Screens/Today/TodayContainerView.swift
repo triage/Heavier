@@ -1,20 +1,28 @@
 //
-//  PlanContainerView.swift
+//  TodayContainerView.swift
 //  Heavier
 //
 
 import SwiftUI
 
-/// Owns PlanService and drives PlanView with fetched data.
-/// Re-fetches whenever movementType changes.
-struct PlanContainerView: View {
-    @Binding var movementType: MovementType
+struct TodayContainerView: View {
+    let date: Date
+    let trendsText: String
+    var onSettingsChanged: (() -> Void)?
+
     @State private var service = PlanService()
     @State private var plan: [ExercisePlan] = []
+    @State private var movementType: MovementType = .push
 
     var body: some View {
         ZStack {
-            PlanView(plan: $plan, movementType: $movementType)
+            TodayView(
+                date: date,
+                trendsText: trendsText,
+                onSettingsChanged: onSettingsChanged,
+                plan: $plan,
+                movementType: $movementType
+            )
 
             if service.isLoading {
                 ProgressView()

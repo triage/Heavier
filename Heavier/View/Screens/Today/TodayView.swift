@@ -9,13 +9,13 @@ struct TodayView: View {
     let date: Date
     let trendsText: String
     var onSettingsChanged: (() -> Void)?
-
-    @State private var movementType: MovementType = .push
+    @Binding var plan: [ExercisePlan]
+    @Binding var movementType: MovementType
 
     var body: some View {
         VStack(spacing: 0) {
             WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-            PlanContainerView(movementType: $movementType)
+            PlanView(plan: $plan, movementType: $movementType)
         }
     }
 }
