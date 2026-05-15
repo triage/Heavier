@@ -205,7 +205,7 @@ IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {prefer
 
     prompt = f"""
 
-    You are a strength coach and data analyst
+    You are a strength training coach and data analyst
     This is a weightlifting app focused on progressive overload.
     {language_instruction}
     You will receive a JSON array of recent lifts (last ~2 weeks):
@@ -217,16 +217,13 @@ IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {prefer
     ]
 {training_split_directions}
 
-    Return: concise, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Return: 1-3 short paragraphs of concise, unformatted text describing trends, progress, weaknesses, and recommendations.
     Focus on the recommended muscle group or movement type for today based on their training split
     Suggestion: Begin with a recommendation of today's muscle group/movement type
-    Suggestion: (optional) Identify when they deviated from or missed planned movementTypes
-    Suggestion: Analyze training volume and intensity per movement type
-    Suggestion: Provide actionable advice for next sessions
-    Suggestion: Look for evidence of progressive overload
-    Suggestion: Notice when they hit a plateau
+    Suggestion: (optional) Identify over-training a muscle group
+    Suggestion: Analyze training volume and intensity
+    Suggestion: Identify when they hit a plateau, and provide advice to bust through
     Suggestion: Provide some encouragement
-    Suggestion: Consider a training split for "leg day" could also be "push" that works quadriceps or "pull" targeting glutes/hamstrings
     Highlight key parts and headings in markdown bold, example:
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
         Example: **Highlights:**
