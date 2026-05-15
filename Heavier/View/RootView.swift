@@ -191,7 +191,7 @@ struct RootView: View {
             if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
             } else if let trendsText = trendsService.trends {
-                WorkoutTrendsView(date: trendsModalDate, trendsText: trendsText, onSettingsChanged: {
+                TodayView(date: trendsModalDate, trendsText: trendsText, onSettingsChanged: {
                         // Clear cache and refetch trends
                         trendsService.clearCache()
                         Task {
