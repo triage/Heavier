@@ -1,7 +1,6 @@
 //
 //  TodayContainerView.swift
 //  Heavier
-//
 
 import SwiftUI
 

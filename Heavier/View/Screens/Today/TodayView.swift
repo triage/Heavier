@@ -1,7 +1,6 @@
 //
 //  TodayView.swift
 //  Heavier
-//
 
 import SwiftUI
 
@@ -22,11 +21,10 @@ struct TodayView: View {
                             .sfDisplay(.bold, size: Theme.Font.Size.large)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        //                    .padding(.horizontal)
                             .padding(.top)
                         Spacer()
                     }.padding(.horizontal, Theme.Spacing.edgesDefault)
-                    
+
                     HStack {
                         MovementTypeSelector(
                             movementTypesSelected: Binding<Set<MovementType>?>(
@@ -38,32 +36,26 @@ struct TodayView: View {
                     }
                     .padding(.horizontal, Theme.Spacing.edgesDefault)
                     .padding(.vertical, Theme.Spacing.large)
-                    
+
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
                         .padding(.bottom, Theme.Spacing.small)
-                    
-                    //                HStack {
-                    //                    Text("Today's plan:")
-                    //                        .sfDisplay(.bold, size: Theme.Font.Size.large)
-                    //                        .padding(.horizontal, Theme.Spacing.edgesDefault)
-                    //                    Spacer()
-                    //                }
-                    // TODO: PlanView and other downstream components need to be updated to support multiple movement types.
+
                     PlanView(plan: $plan, movementTypes: $movementTypes)
                     Spacer()
                 }
             }
-        }            .navigationDestination(for: Exercise.self) { exercise in
-            ExerciseView(
-                exercise: exercise,
-                managedObjectContext: context,
-                recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
-            )
+            .navigationDestination(for: Exercise.self) { exercise in
+                ExerciseView(
+                    exercise: exercise,
+                    managedObjectContext: context,
+                    recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                )
+            }
         }
-//        .background(.blue)
     }
 }
+
 #Preview {
     @Previewable @State var plan: [ExercisePlan] = {
         let moc = PersistenceController.preview.container.viewContext
@@ -91,25 +83,23 @@ struct TodayView: View {
             return ExercisePlan(exercise: exercise, recommendedLift: lift, isCompleted: completed)
         }
     }()
-    
+
     @Previewable @State var movementTypes: [MovementType] = [.legs, .core]
     let trendsText: String = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.
 
     *Highlights:*
-    
+
     • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
-    
+
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
-    NavigationStack {
-        TodayView(
-            date: Date(),
-            trendsText: trendsText,
-            onSettingsChanged: nil,
-            plan: $plan,
-            movementTypes: $movementTypes
-        )
-    }
+    TodayView(
+        date: Date(),
+        trendsText: trendsText,
+        onSettingsChanged: nil,
+        plan: $plan,
+        movementTypes: $movementTypes
+    )
+    .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }
-

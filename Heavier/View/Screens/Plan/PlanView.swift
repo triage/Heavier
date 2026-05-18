@@ -1,7 +1,6 @@
 //
 //  PlanView.swift
 //  Heavier
-//
 
 import Foundation
 import SwiftUI
@@ -46,7 +45,7 @@ struct PlanView: View {
                 }
             }
             .padding(.vertical, Theme.Spacing.medium)
-            
+
 //            WorkoutProgressBar(
 //                progress: progress,
 //                completed: completedCount,
@@ -215,12 +214,11 @@ struct PlanView_Previews: PreviewProvider {
 
     static var previews: some View {
         Group {
-            PlanView(plan: $plan, movementTypes: $movementTypes)
-            PlanView(plan: $plan, movementTypes: $movementTypes)
+            NavigationStack { PlanView(plan: $plan, movementTypes: $movementTypes) }
+            NavigationStack { PlanView(plan: $plan, movementTypes: $movementTypes) }
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
         }
         .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
 }
-
