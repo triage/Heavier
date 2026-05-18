@@ -211,7 +211,7 @@ struct PlanView_Previews: PreviewProvider {
         }
     }()
 
-    @State static var movementTypes: [MovementType] = [.pull]
+    @State static var movementTypes: [MovementType] = [.pull, .core]
 
     static var previews: some View {
         Group {

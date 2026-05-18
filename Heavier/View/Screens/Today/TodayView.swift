@@ -92,7 +92,7 @@ struct TodayView: View {
         }
     }()
     
-    @Previewable @State var movementTypes: [MovementType] = [.push]
+    @Previewable @State var movementTypes: [MovementType] = [.legs, .core]
     let trendsText: String = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.
 
@@ -102,12 +102,14 @@ struct TodayView: View {
     
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
-    TodayView(
-        date: Date(),
-        trendsText: trendsText,
-        onSettingsChanged: nil,
-        plan: $plan,
-        movementTypes: $movementTypes
-    )
+    NavigationStack {
+        TodayView(
+            date: Date(),
+            trendsText: trendsText,
+            onSettingsChanged: nil,
+            plan: $plan,
+            movementTypes: $movementTypes
+        )
+    }
 }
 
