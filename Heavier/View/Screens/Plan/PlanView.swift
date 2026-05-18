@@ -8,7 +8,7 @@ import SwiftUI
 
 struct PlanView: View {
     @Binding var plan: [ExercisePlan]
-    @Binding var movementType: MovementType
+    @Binding var movementTypes: [MovementType]
     @Environment(\.managedObjectContext) var context
 
     private var completedCount: Int {
@@ -18,10 +18,6 @@ struct PlanView: View {
     private var progress: Double {
         guard !plan.isEmpty else { return 0 }
         return Double(completedCount) / Double(plan.count)
-    }
-
-    private func satisfiesFilter(_ item: ExercisePlan) -> Bool {
-        return MovementType(rawValue: item.exercise.movementType ?? "") == movementType
     }
 
     func refreshCompletion() {
@@ -34,55 +30,31 @@ struct PlanView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
             VStack(spacing: 0) {
-                HStack {
-                    Text("Movement type:")
-                        .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
-                    Menu {
-                        ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { type in
-                            Button(type.localizedDescription ?? type.rawValue) {
-                                movementType = type
-                            }
+                ForEach(plan.indices, id: \.self) { index in
+                    PlanCell(item: Binding(
+                        get: { plan[index] },
+                        set: { newValue in
+                            plan[index] = newValue
                         }
-                    } label: {
-                        MovementTypeItem(movementTypeSelected: movementType, movementType: movementType) {
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
-                                .padding(.trailing, Theme.Spacing.large)
-                        }
-                    }
-                    Spacer()
-                }
-                .padding(.horizontal, Theme.Spacing.edgesDefault)
-                .padding(.vertical, Theme.Spacing.medium)
-
-                List {
-                    ForEach(plan.indices, id: \.self) { index in
-                        if satisfiesFilter(plan[index]) {
-                            PlanCell(item: $plan[index])
-                        }
+                    ))
+                    if index != plan.count - 1 {
+                        Divider()
+                            .background(Color.secondary.opacity(0.2))
                     }
                 }
-                .listStyle(PlainListStyle())
-
-                WorkoutProgressBar(
-                    progress: progress,
-                    completed: completedCount,
-                    total: plan.count
-                )
             }
-            .navigationTitle("Today's Plan")
-            .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseView(
-                    exercise: exercise,
-                    managedObjectContext: context,
-                    recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
-                )
-            }
-            .onAppear {
-                refreshCompletion()
-            }
+            .padding(.vertical, Theme.Spacing.medium)
+            
+            WorkoutProgressBar(
+                progress: progress,
+                completed: completedCount,
+                total: plan.count
+            )
+        }
+        .onAppear {
+            refreshCompletion()
         }
     }
 }
@@ -117,6 +89,7 @@ struct PlanCell: View {
                 Spacer()
             }
             .padding(.vertical, Theme.Spacing.medium)
+            .padding(.horizontal, Theme.Spacing.edgesDefault)
         }
         .buttonStyle(.plain)
     }
@@ -238,15 +211,16 @@ struct PlanView_Previews: PreviewProvider {
         }
     }()
 
-    @State static var movementType: MovementType = .pull
+    @State static var movementTypes: [MovementType] = [.pull]
 
     static var previews: some View {
         Group {
-            PlanView(plan: $plan, movementType: $movementType)
-            PlanView(plan: $plan, movementType: $movementType)
+            PlanView(plan: $plan, movementTypes: $movementTypes)
+            PlanView(plan: $plan, movementTypes: $movementTypes)
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
         }
         .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
 }
+

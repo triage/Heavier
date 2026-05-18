@@ -20,8 +20,8 @@ public class PlanService {
 
     // MARK: - Fetch
 
-    func fetchPlan(for movementType: MovementType) async -> [ExercisePlan] {
-        if let cached = loadCached(movementType: movementType) {
+    func fetchPlan(for movementTypes: [MovementType]) async -> [ExercisePlan] {
+        if let cached = loadCached(movementTypes: movementTypes) {
             return cached
         }
 
@@ -33,14 +33,14 @@ public class PlanService {
         let isImperial = Settings.shared.units == .imperial
         let conversionFactor = Constants.Measurement.Conversion.MetricImperialConversion.factor
         let fetchLimit = PlanService.recentLiftsFetchLimit
-        let movementTypeRaw = movementType.rawValue
+        let movementTypeRaws = movementTypes.map { $0.rawValue }
 
         let moc = PersistenceController.shared.container.newBackgroundContext()
 
         do {
             let exercisesPayload: [[String: Any]] = try await moc.perform {
                 let request = NSFetchRequest<Exercise>(entityName: Exercise.entity().name!)
-                request.predicate = NSPredicate(format: "movementType == %@", movementTypeRaw)
+                request.predicate = NSPredicate(format: "movementType IN %@", movementTypeRaws)
                 request.sortDescriptors = [NSSortDescriptor(keyPath: \Exercise.name, ascending: true)]
                 let exercises = try moc.fetch(request)
 
@@ -56,7 +56,7 @@ public class PlanService {
                     )
                     payload.append([
                         "name": exercise.name ?? "",
-                        "movementType": exercise.movementType ?? movementTypeRaw,
+                        "movementType": exercise.movementType ?? (movementTypeRaws.first ?? ""),
                         "recentLifts": sessions
                     ])
                 }
@@ -69,7 +69,7 @@ public class PlanService {
             let goal = Settings.shared.goal.jsonDescription
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             let response = try await Functions.functions().httpsCallable("workout_plan").call([
-                "movementTypes": [movementTypeRaw],
+                "movementTypes": movementTypeRaws,
                 "exercises": exercisesPayload,
                 "goal": goal,
                 "preferredLanguage": preferredLanguage
@@ -80,11 +80,11 @@ public class PlanService {
                 return []
             }
 
-            let plan = hydrate(array, movementType: movementType)
-            saveCached(array, movementType: movementType)
+            let plan = hydrate(array, movementTypes: movementTypes)
+            saveCached(array, movementTypes: movementTypes)
             return plan
             #else
-            return fetchExercisesFromViewContext(movementType: movementType)
+            return fetchExercisesFromViewContext(movementTypes: movementTypes)
                 .map { ExercisePlan(exercise: $0) }
             #endif
         } catch {
@@ -95,8 +95,8 @@ public class PlanService {
 
     // MARK: - Hydration
 
-    private func hydrate(_ array: [[String: Any]], movementType: MovementType) -> [ExercisePlan] {
-        let exercises = fetchExercisesFromViewContext(movementType: movementType)
+    private func hydrate(_ array: [[String: Any]], movementTypes: [MovementType]) -> [ExercisePlan] {
+        let exercises = fetchExercisesFromViewContext(movementTypes: movementTypes)
         var nameToExercise: [String: Exercise] = [:]
         for ex in exercises {
             if let name = ex.name { nameToExercise[name] = ex }
@@ -113,10 +113,11 @@ public class PlanService {
         }
     }
 
-    private func fetchExercisesFromViewContext(movementType: MovementType) -> [Exercise] {
+    private func fetchExercisesFromViewContext(movementTypes: [MovementType]) -> [Exercise] {
         let viewContext = PersistenceController.shared.container.viewContext
         let request = NSFetchRequest<Exercise>(entityName: Exercise.entity().name!)
-        request.predicate = NSPredicate(format: "movementType == %@", movementType.rawValue)
+        let movementTypeRaws = movementTypes.map { $0.rawValue }
+        request.predicate = NSPredicate(format: "movementType IN %@", movementTypeRaws)
         return (try? viewContext.fetch(request)) ?? []
     }
 
@@ -162,7 +163,7 @@ public class PlanService {
         return sessions.sorted { ($0["date"] as? String ?? "") > ($1["date"] as? String ?? "") }
     }
 
-    // MARK: - Cache (per movement type, goal, and calendar day)
+    // MARK: - Cache (per movement types, goal, and calendar day)
 
     private enum CacheKeys {
         static let prefix = "planService:"
@@ -177,9 +178,10 @@ public class PlanService {
         return formatter.string(from: Date())
     }
 
-    private func cacheKey(movementType: MovementType) -> String {
+    private func cacheKey(movementTypes: [MovementType]) -> String {
         let goal = Settings.shared.goal.jsonDescription
-        return "\(CacheKeys.prefix)\(movementType.rawValue):\(goal):\(todayString())"
+        let movementTypeRawsJoined = movementTypes.map { $0.rawValue }.joined(separator: ",")
+        return "\(CacheKeys.prefix)\(movementTypeRawsJoined):\(goal):\(todayString())"
     }
 
     /// Removes all planService cache entries written on a previous day.
@@ -192,19 +194,19 @@ public class PlanService {
         UserDefaults.standard.set(today, forKey: CacheKeys.lastSaveDate)
     }
 
-    private func loadCached(movementType: MovementType) -> [ExercisePlan]? {
+    private func loadCached(movementTypes: [MovementType]) -> [ExercisePlan]? {
         clearStaleCache()
-        let key = cacheKey(movementType: movementType)
+        let key = cacheKey(movementTypes: movementTypes)
         guard
             let data = UserDefaults.standard.data(forKey: key),
             let array = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]]
         else { return nil }
-        let plan = hydrate(array, movementType: movementType)
+        let plan = hydrate(array, movementTypes: movementTypes)
         return plan.isEmpty ? nil : plan
     }
 
-    private func saveCached(_ array: [[String: Any]], movementType: MovementType) {
-        let key = cacheKey(movementType: movementType)
+    private func saveCached(_ array: [[String: Any]], movementTypes: [MovementType]) {
+        let key = cacheKey(movementTypes: movementTypes)
         if let data = try? JSONSerialization.data(withJSONObject: array) {
             UserDefaults.standard.set(data, forKey: key)
             UserDefaults.standard.set(todayString(), forKey: CacheKeys.lastSaveDate)

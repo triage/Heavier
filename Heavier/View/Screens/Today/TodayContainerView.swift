@@ -12,7 +12,7 @@ struct TodayContainerView: View {
 
     @State private var service = PlanService()
     @State private var plan: [ExercisePlan] = []
-    @State private var movementType: MovementType = .push
+    @State private var movementTypes: [MovementType] = [.push]
 
     var body: some View {
         ZStack {
@@ -21,7 +21,7 @@ struct TodayContainerView: View {
                 trendsText: trendsText,
                 onSettingsChanged: onSettingsChanged,
                 plan: $plan,
-                movementType: $movementType
+                movementTypes: $movementTypes
             )
 
             if service.isLoading {
@@ -31,9 +31,9 @@ struct TodayContainerView: View {
                     .ignoresSafeArea()
             }
         }
-        .task(id: movementType) {
+        .task(id: movementTypes) {
             plan = []
-            plan = await service.fetchPlan(for: movementType)
+            plan = await service.fetchPlan(for: movementTypes)
             applyCompletion()
         }
     }

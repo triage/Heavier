@@ -27,25 +27,35 @@ extension MovementType {
 
 struct MovementTypeItem<Accessory: View>: View {
     let movementTypeSelected: MovementType?
+    let movementTypesSelected: Set<MovementType>?
     let movementType: MovementType
     let accessoryView: Accessory
 
     init(
         movementTypeSelected: MovementType?,
+        movementTypesSelected: Set<MovementType>?,
         movementType: MovementType,
         @ViewBuilder accessoryView: () -> Accessory
     ) {
         self.movementTypeSelected = movementTypeSelected
+        self.movementTypesSelected = movementTypesSelected
         self.movementType = movementType
         self.accessoryView = accessoryView()
     }
 
+    var isSelected: Bool {
+        if let selected = movementTypeSelected {
+            return selected == movementType
+        } else if let selectedSet = movementTypesSelected {
+            return selectedSet.contains(movementType)
+        } else {
+            return false
+        }
+    }
+
     var color: Color {
-        if let movementTypeSelected = movementTypeSelected {
-            if movementTypeSelected == movementType {
-                return movementType.color
-            }
-            return Color(.groupUnselected)
+        if movementTypeSelected != nil || movementTypesSelected != nil {
+            return isSelected ? movementType.color : Color(.groupUnselected)
         } else {
             // nothing selected
             return movementType.color
@@ -55,7 +65,7 @@ struct MovementTypeItem<Accessory: View>: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(movementType.localizedDescription ?? "")
-                .sfCompactDisplay(movementTypeSelected == movementType ? .bold : .regular, size: 15.0)
+                .sfCompactDisplay(isSelected ? .bold : .regular, size: 15.0)
                 .padding(9.0)
                 .padding([.trailing, .leading], 8.0)
             accessoryView
@@ -64,7 +74,7 @@ struct MovementTypeItem<Accessory: View>: View {
                 .foregroundStyle(color)
                 .overlay(
                     RoundedRectangle(cornerRadius: 18.0)
-                        .stroke(.white.opacity(0.8), lineWidth: movementTypeSelected == movementType ? 2.0 : 0.0)
+                        .stroke(.white.opacity(0.8), lineWidth: isSelected ? 2.0 : 0.0)
                         .padding(3.0)
                 )
         )
@@ -72,27 +82,61 @@ struct MovementTypeItem<Accessory: View>: View {
 }
 
 extension MovementTypeItem where Accessory == EmptyView {
-    init(movementTypeSelected: MovementType?, movementType: MovementType) {
-        self.init(movementTypeSelected: movementTypeSelected, movementType: movementType) { EmptyView() }
+    init(
+        movementTypeSelected: MovementType?,
+        movementTypesSelected: Set<MovementType>?,
+        movementType: MovementType
+    ) {
+        self.init(movementTypeSelected: movementTypeSelected, movementTypesSelected: movementTypesSelected, movementType: movementType) { EmptyView() }
     }
 }
 
 struct MovementTypeSelector: View {
-    @Binding var movementTypeSelected: MovementType?
-    
+    @Binding private var movementTypeSelected: MovementType?
+    @Binding private var movementTypesSelected: Set<MovementType>?
+    private let isMultiSelect: Bool
+
+    // Single selection initializer
+    init(movementTypeSelected: Binding<MovementType?>) {
+        self._movementTypeSelected = movementTypeSelected
+        self._movementTypesSelected = .constant(nil)
+        self.isMultiSelect = false
+    }
+
+    // Multi selection initializer
+    init(movementTypesSelected: Binding<Set<MovementType>?>) {
+        self._movementTypesSelected = movementTypesSelected
+        self._movementTypeSelected = .constant(nil)
+        self.isMultiSelect = true
+    }
+
     var body: some View {
         HStack {
             ForEach(MovementType.allCases.filter { $0 != .unknown }, id: \.rawValue) { movementType in
                 MovementTypeItem(
-                    movementTypeSelected: movementTypeSelected,
+                    movementTypeSelected: isMultiSelect ? nil : movementTypeSelected,
+                    movementTypesSelected: isMultiSelect ? movementTypesSelected : nil,
                     movementType: movementType
                 )
                 .onTapGesture {
                     withAnimation {
-                        if movementTypeSelected == movementType {
-                            movementTypeSelected = nil
+                        if isMultiSelect {
+                            if var selectedSet = movementTypesSelected {
+                                if selectedSet.contains(movementType) {
+                                    selectedSet.remove(movementType)
+                                } else {
+                                    selectedSet.insert(movementType)
+                                }
+                                movementTypesSelected = selectedSet
+                            } else {
+                                movementTypesSelected = [movementType]
+                            }
                         } else {
-                            movementTypeSelected = movementType
+                            if movementTypeSelected == movementType {
+                                movementTypeSelected = nil
+                            } else {
+                                movementTypeSelected = movementType
+                            }
                         }
                     }
                 }
@@ -105,9 +149,13 @@ struct MovementTypeSelectorPreview: PreviewProvider {
     static var previews: some View {
         Group {
             MovementTypeSelector(movementTypeSelected: .constant(.legs))
-                .previewDisplayName("Legs")
+                .previewDisplayName("Single Select - Legs")
             MovementTypeSelector(movementTypeSelected: .constant(.core))
-                .previewDisplayName("Core")
+                .previewDisplayName("Single Select - Core")
+            MovementTypeSelector(movementTypesSelected: .constant([.push, .pull]))
+                .previewDisplayName("Multi Select - Push & Pull")
+            MovementTypeSelector(movementTypesSelected: .constant([]))
+                .previewDisplayName("Multi Select - None")
         }
     }
 }

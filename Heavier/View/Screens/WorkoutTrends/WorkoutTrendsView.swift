@@ -20,16 +20,16 @@ public struct WorkoutTrendsView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(date, format: .dateTime.month(.wide).day().year())
-                .sfDisplay(.bold, size: Theme.Font.Size.large)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .padding(.horizontal)
-                .padding(.top)
+//            Text(date, format: .dateTime.month(.wide).day().year())
+//                .sfDisplay(.bold, size: Theme.Font.Size.large)
+//                .lineLimit(1)
+//                .minimumScaleFactor(0.8)
+//                .padding(.horizontal)
+//                .padding(.top)
 
-            ScrollView {
+//            ScrollView {
                 Markdown(trendsText)
-                    .padding(.horizontal)
+//                    .padding(.horizontal)
                     .markdownTextStyle(\.emphasis) {
                         FontFamilyVariant(.normal)
                         FontWeight(.bold)
@@ -42,26 +42,26 @@ public struct WorkoutTrendsView: View {
                         BackgroundColor(Color(.textInverseBackground))
                         ForegroundColor(Color(.textInverse))
                     }
-            }
-
-            // Improve Analysis button
-            Button(action: {
-                initialGoal = Settings.shared.goal
-                initialUserNotes = Settings.shared.userNotes
-                showSettings = true
-            }) {
-                HStack {
-                    Image(systemName: "wand.and.sparkles")
-                    Text("Improve Analysis", comment: "Button to open settings to improve analysis")
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, Theme.Spacing.medium)
-                .background(Color(.systemGray6))
-                .foregroundColor(.primary)
-                .cornerRadius(Theme.Spacing.medium)
-            }
-            .padding(.horizontal)
-            .padding(.bottom)
+//            }
+//
+//            // Improve Analysis button
+//            Button(action: {
+//                initialGoal = Settings.shared.goal
+//                initialUserNotes = Settings.shared.userNotes
+//                showSettings = true
+//            }) {
+//                HStack {
+//                    Image(systemName: "wand.and.sparkles")
+//                    Text("Improve Analysis", comment: "Button to open settings to improve analysis")
+//                }
+//                .frame(maxWidth: .infinity)
+//                .padding(.vertical, Theme.Spacing.medium)
+//                .background(Color(.systemGray6))
+//                .foregroundColor(.primary)
+//                .cornerRadius(Theme.Spacing.medium)
+//            }
+//            .padding(.horizontal)
+//            .padding(.bottom)
         }
         .background(Color(.systemBackground))
         .accessibilityElement(children: .contain)
