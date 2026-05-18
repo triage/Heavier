@@ -15,42 +15,44 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                HStack {
-                    Text(date, format: .dateTime.month(.wide).day().year())
-                        .sfDisplay(.bold, size: Theme.Font.Size.large)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    //                    .padding(.horizontal)
-                        .padding(.top)
-                    Spacer()
-                }.padding(.horizontal, Theme.Spacing.edgesDefault)
-                
-                HStack {
-                    MovementTypeSelector(
-                        movementTypesSelected: Binding<Set<MovementType>?>(
-                            get: { Set(movementTypes) },
-                            set: { movementTypes = Array($0 ?? []) }
+            ScrollView {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(date, format: .dateTime.month(.wide).day().year())
+                            .sfDisplay(.bold, size: Theme.Font.Size.large)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        //                    .padding(.horizontal)
+                            .padding(.top)
+                        Spacer()
+                    }.padding(.horizontal, Theme.Spacing.edgesDefault)
+                    
+                    HStack {
+                        MovementTypeSelector(
+                            movementTypesSelected: Binding<Set<MovementType>?>(
+                                get: { Set(movementTypes) },
+                                set: { movementTypes = Array($0 ?? []) }
+                            )
                         )
-                    )
+                        Spacer()
+                    }
+                    .padding(.horizontal, Theme.Spacing.edgesDefault)
+                    .padding(.vertical, Theme.Spacing.large)
+                    
+                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                        .padding(.horizontal, Theme.Spacing.edgesDefault)
+                        .padding(.bottom, Theme.Spacing.small)
+                    
+                    //                HStack {
+                    //                    Text("Today's plan:")
+                    //                        .sfDisplay(.bold, size: Theme.Font.Size.large)
+                    //                        .padding(.horizontal, Theme.Spacing.edgesDefault)
+                    //                    Spacer()
+                    //                }
+                    // TODO: PlanView and other downstream components need to be updated to support multiple movement types.
+                    PlanView(plan: $plan, movementTypes: $movementTypes)
                     Spacer()
                 }
-                .padding(.horizontal, Theme.Spacing.edgesDefault)
-                .padding(.vertical, Theme.Spacing.large)
-                
-                WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                    .padding(.horizontal, Theme.Spacing.edgesDefault)
-                    .padding(.bottom, Theme.Spacing.small)
-                
-//                HStack {
-//                    Text("Today's plan:")
-//                        .sfDisplay(.bold, size: Theme.Font.Size.large)
-//                        .padding(.horizontal, Theme.Spacing.edgesDefault)
-//                    Spacer()
-//                }
-                // TODO: PlanView and other downstream components need to be updated to support multiple movement types.
-                 PlanView(plan: $plan, movementTypes: $movementTypes)
-                Spacer()
             }
         }            .navigationDestination(for: Exercise.self) { exercise in
             ExerciseView(

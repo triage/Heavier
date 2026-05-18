@@ -47,11 +47,11 @@ struct PlanView: View {
             }
             .padding(.vertical, Theme.Spacing.medium)
             
-            WorkoutProgressBar(
-                progress: progress,
-                completed: completedCount,
-                total: plan.count
-            )
+//            WorkoutProgressBar(
+//                progress: progress,
+//                completed: completedCount,
+//                total: plan.count
+//            )
         }
         .onAppear {
             refreshCompletion()
