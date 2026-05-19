@@ -159,3 +159,41 @@ struct MovementTypeSelectorPreview: PreviewProvider {
         }
     }
 }
+// MARK: - Display Only Component
+
+/// A read-only display of movement types (no interaction)
+struct MovementTypeBadges: View {
+    let movementTypes: [MovementType]
+    
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(movementTypes.filter { $0 != .unknown }, id: \.rawValue) { movementType in
+                HStack(spacing: 0) {
+                    Text(movementType.localizedDescription ?? "")
+                        .sfCompactDisplay(.bold, size: 15.0)
+                        .padding(9.0)
+                        .padding([.trailing, .leading], 8.0)
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 18.0)
+                        .foregroundStyle(movementType.color)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18.0)
+                                .stroke(.white.opacity(0.8), lineWidth: 2.0)
+                                .padding(3.0)
+                        )
+                )
+            }
+        }
+    }
+}
+
+#Preview("Movement Type Badges") {
+    VStack(spacing: 20) {
+        MovementTypeBadges(movementTypes: [.push, .pull])
+        MovementTypeBadges(movementTypes: [.legs])
+        MovementTypeBadges(movementTypes: [.core, .push, .legs])
+    }
+    .padding()
+}
+

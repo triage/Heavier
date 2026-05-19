@@ -26,12 +26,7 @@ struct TodayView: View {
                     }.padding(.horizontal, Theme.Spacing.edgesDefault)
 
                     HStack {
-                        MovementTypeSelector(
-                            movementTypesSelected: Binding<Set<MovementType>?>(
-                                get: { Set(movementTypes) },
-                                set: { movementTypes = Array($0 ?? []) }
-                            )
-                        )
+                        MovementTypeBadges(movementTypes: movementTypes)
                         Spacer()
                     }
                     .padding(.horizontal, Theme.Spacing.edgesDefault)

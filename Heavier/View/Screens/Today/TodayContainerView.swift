@@ -7,32 +7,30 @@ import SwiftUI
 struct TodayContainerView: View {
     let date: Date
     let trendsText: String
+    let trendsService: WorkoutTrendsService
+    let planService: PlanService
     var onSettingsChanged: (() -> Void)?
 
-    @State private var service = PlanService()
     @State private var plan: [ExercisePlan] = []
-    @State private var movementTypes: [MovementType] = [.push]
+    @State private var movementTypes: [MovementType] = []
 
     var body: some View {
-        ZStack {
-            TodayView(
-                date: date,
-                trendsText: trendsText,
-                onSettingsChanged: onSettingsChanged,
-                plan: $plan,
-                movementTypes: $movementTypes
-            )
-
-            if service.isLoading {
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Color(UIColor.systemBackground).opacity(0.7))
-                    .ignoresSafeArea()
+        TodayView(
+            date: date,
+            trendsText: trendsText,
+            onSettingsChanged: onSettingsChanged,
+            plan: $plan,
+            movementTypes: $movementTypes
+        )
+        .onAppear {
+            // Initialize movementTypes from trendsService
+            if let recommendation = trendsService.movementTypeRecommendation {
+                movementTypes = recommendation.compactMap { MovementType(rawValue: $0) }
             }
         }
         .task(id: movementTypes) {
             plan = []
-            plan = await service.fetchPlan(for: movementTypes)
+            plan = await planService.fetchPlan(for: movementTypes)
             applyCompletion()
         }
     }

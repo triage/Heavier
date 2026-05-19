@@ -72,6 +72,7 @@ struct RootView: View {
     @State var settingsVisible: Bool = false
 
     @StateObject private var trendsService = WorkoutTrendsService()
+    @State private var planService = PlanService()
     @StateObject private var notificationCoordinator = NotificationCoordinator.shared
     @State private var showTrendsModal: Bool = false
     @State private var trendsModalDate: Date = Date()
@@ -191,7 +192,12 @@ struct RootView: View {
             if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
             } else if let trendsText = trendsService.trends {
-                TodayContainerView(date: trendsModalDate, trendsText: trendsText, onSettingsChanged: {
+                TodayContainerView(
+                    date: trendsModalDate, 
+                    trendsText: trendsText, 
+                    trendsService: trendsService,
+                    planService: planService,
+                    onSettingsChanged: {
                         // Clear cache and refetch trends
                         trendsService.clearCache()
                         Task {

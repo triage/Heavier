@@ -33,11 +33,13 @@ public class WorkoutTrendsService: ObservableObject {
 
     // Publicly observable trends payload returned by the cloud function
     @Published public var trends: String?
+    @Published public var movementTypeRecommendation: [String]?
     @Published public var state: WorkoutTrendsServiceState = .idle
 
     private enum Constants {
         /// Look back this many days when selecting lifts (used to compute payload)
-        static let lookbackDays = 14
+//        static let lookbackDays = 14
+        static let lookbackDays = 1000
         /// Require at least this many distinct days with lifts before calling the cloud function
         static let minDistinctLiftDaysForCloudCall = 3
         /// Firebase Functions region used to build the streaming endpoint URL
@@ -94,11 +96,11 @@ public class WorkoutTrendsService: ObservableObject {
     /// then streams trends from workout_trends_stream. Transitions to .ready
     /// on the first token so the UI renders progressively.
     public func fetchTrends() async throws {
-        if let cached = loadCached() {
-            state = .dismissed
-            self.trends = cached
-            return
-        }
+//        if let cached = loadCached() {
+//            state = .dismissed
+//            self.trends = cached
+//            return
+//        }
 
         let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -Constants.lookbackDays, to: Date()) ?? Date()
         let ymdFormatter = DateFormatter()
@@ -173,8 +175,12 @@ public class WorkoutTrendsService: ObservableObject {
               !movementTypeRecommendation.isEmpty else {
             state = .idle
             self.trends = nil
+            self.movementTypeRecommendation = nil
             return
         }
+        
+        // Store the recommendation
+        self.movementTypeRecommendation = movementTypeRecommendation
 
         var params: [String: Any] = [
             "lifts": result.liftData,
