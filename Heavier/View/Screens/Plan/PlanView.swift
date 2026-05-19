@@ -29,31 +29,42 @@ struct PlanView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        ScrollView {
             VStack(spacing: 0) {
-                ForEach(plan.indices, id: \.self) { index in
-                    PlanCell(item: Binding(
-                        get: { plan[index] },
-                        set: { newValue in
-                            plan[index] = newValue
+                // Movement type badges at the top
+                HStack {
+                    MovementTypeBadges(movementTypes: movementTypes)
+                    Spacer()
+                }
+                .padding(.horizontal, Theme.Spacing.edgesDefault)
+                .padding(.top, Theme.Spacing.large)
+                .padding(.bottom, Theme.Spacing.small)
+                
+                VStack(spacing: 0) {
+                    ForEach(plan.indices, id: \.self) { index in
+                        PlanCell(item: Binding(
+                            get: { plan[index] },
+                            set: { newValue in
+                                plan[index] = newValue
+                            }
+                        ))
+                        if index != plan.count - 1 {
+                            Divider()
+                                .background(Color.secondary.opacity(0.2))
                         }
-                    ))
-                    if index != plan.count - 1 {
-                        Divider()
-                            .background(Color.secondary.opacity(0.2))
                     }
                 }
+                .padding(.vertical, Theme.Spacing.medium)
+                
+                //            WorkoutProgressBar(
+                //                progress: progress,
+                //                completed: completedCount,
+                //                total: plan.count
+                //            )
             }
-            .padding(.vertical, Theme.Spacing.medium)
-
-//            WorkoutProgressBar(
-//                progress: progress,
-//                completed: completedCount,
-//                total: plan.count
-//            )
-        }
-        .onAppear {
-            refreshCompletion()
+            .onAppear {
+                refreshCompletion()
+            }
         }
     }
 }

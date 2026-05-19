@@ -11,6 +11,8 @@ struct TodayView: View {
     @Binding var plan: [ExercisePlan]
     @Binding var movementTypes: [MovementType]
     @Environment(\.managedObjectContext) var context
+    
+    @State private var showPlanSheet = true
 
     var body: some View {
         NavigationStack {
@@ -25,18 +27,11 @@ struct TodayView: View {
                         Spacer()
                     }.padding(.horizontal, Theme.Spacing.edgesDefault)
 
-                    HStack {
-                        MovementTypeBadges(movementTypes: movementTypes)
-                        Spacer()
-                    }
-                    .padding(.horizontal, Theme.Spacing.edgesDefault)
-                    .padding(.vertical, Theme.Spacing.large)
-
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
-                        .padding(.bottom, Theme.Spacing.small)
-
-                    PlanView(plan: $plan, movementTypes: $movementTypes)
+                        .padding(.top, Theme.Spacing.large)
+                        .padding(.bottom, Theme.Spacing.large)
+                    
                     Spacer()
                 }
             }
@@ -46,6 +41,19 @@ struct TodayView: View {
                     managedObjectContext: context,
                     recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
                 )
+            }
+            .sheet(isPresented: $showPlanSheet) {
+                NavigationStack {
+                    VStack(spacing: 0) {
+                        PlanView(plan: $plan, movementTypes: $movementTypes)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+                .presentationDetents([.height(60), .medium, .large], selection: .constant(.medium))
+                .presentationDragIndicator(.visible)
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+                .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: -3)
             }
         }
     }
