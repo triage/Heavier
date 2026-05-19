@@ -8,6 +8,7 @@ import SwiftUI
 struct PlanView: View {
     @Binding var plan: [ExercisePlan]
     @Binding var movementTypes: [MovementType]
+    var bottomPadding: CGFloat = 0
     @Environment(\.managedObjectContext) var context
 
     private var completedCount: Int {
@@ -39,8 +40,6 @@ struct PlanView: View {
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
                 .padding(.top, Theme.Spacing.large)
                 .padding(.bottom, Theme.Spacing.small)
-                .background(Color(UIColor.systemBackground))
-                .shadow(color: Color.black.opacity(0.2), radius: 12, x: 0, y: -4)
                 
                 VStack(spacing: 0) {
                     ForEach(plan.indices, id: \.self) { index in
@@ -57,13 +56,16 @@ struct PlanView: View {
                     }
                 }
                 .padding(.vertical, Theme.Spacing.medium)
-                .background(Color(UIColor.systemBackground))
                 
                 //            WorkoutProgressBar(
                 //                progress: progress,
                 //                completed: completedCount,
                 //                total: plan.count
                 //            )
+                
+                // Bottom safe area padding
+                Color.clear
+                    .frame(height: bottomPadding)
             }
             .onAppear {
                 refreshCompletion()
@@ -74,6 +76,7 @@ struct PlanView: View {
 
 struct PlanCell: View {
     @Binding var item: ExercisePlan
+    @State private var isPressed = false
 
     var settings = Settings.shared
 
@@ -93,6 +96,7 @@ struct PlanCell: View {
                     Text(item.exercise.name ?? "")
                         .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
                         .strikethrough(item.isCompleted)
+                        .foregroundColor(.primary)
 
                     if let recommended = item.recommendedLift {
                         PlanRecommendedLiftSummary(recommended: recommended, settings: settings)
@@ -100,11 +104,30 @@ struct PlanCell: View {
                 }
 
                 Spacer()
+                
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(Color(.systemGray3))
             }
+            .contentShape(Rectangle())
             .padding(.vertical, Theme.Spacing.medium)
             .padding(.horizontal, Theme.Spacing.edgesDefault)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PlainButtonStyle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    isPressed = true
+                }
+                .onEnded { gesture in
+                    // Only allow navigation if it was a clean tap (minimal movement)
+                    if abs(gesture.translation.height) < 10 && abs(gesture.translation.width) < 10 {
+                        isPressed = false
+                    } else {
+                        isPressed = false
+                    }
+                }
+        )
     }
 
     private var completionIndicator: some View {
