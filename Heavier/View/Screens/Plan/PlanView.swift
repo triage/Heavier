@@ -39,6 +39,8 @@ struct PlanView: View {
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
                 .padding(.top, Theme.Spacing.large)
                 .padding(.bottom, Theme.Spacing.small)
+                .background(Color(UIColor.systemBackground))
+                .shadow(color: Color.black.opacity(0.2), radius: 12, x: 0, y: -4)
                 
                 VStack(spacing: 0) {
                     ForEach(plan.indices, id: \.self) { index in
@@ -55,6 +57,7 @@ struct PlanView: View {
                     }
                 }
                 .padding(.vertical, Theme.Spacing.medium)
+                .background(Color(UIColor.systemBackground))
                 
                 //            WorkoutProgressBar(
                 //                progress: progress,

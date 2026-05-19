@@ -29,18 +29,10 @@ struct TodayView: View {
 
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
-                        .padding(.top, Theme.Spacing.large)
                         .padding(.bottom, Theme.Spacing.large)
                     
                     Spacer()
                 }
-            }
-            .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseView(
-                    exercise: exercise,
-                    managedObjectContext: context,
-                    recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
-                )
             }
             .sheet(isPresented: $showPlanSheet) {
                 NavigationStack {
@@ -49,11 +41,17 @@ struct TodayView: View {
                         Spacer(minLength: 0)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .navigationDestination(for: Exercise.self) { exercise in
+                        ExerciseView(
+                            exercise: exercise,
+                            managedObjectContext: context,
+                            recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                        )
+                    }
                 }
                 .presentationDetents([.height(60), .medium, .large], selection: .constant(.medium))
                 .presentationDragIndicator(.visible)
                 .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-                .shadow(color: Color.black.opacity(0.15), radius: 10, x: 0, y: -3)
             }
         }
     }
