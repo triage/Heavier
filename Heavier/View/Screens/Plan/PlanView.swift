@@ -76,7 +76,6 @@ struct PlanView: View {
 
 struct PlanCell: View {
     @Binding var item: ExercisePlan
-    @State private var isPressed = false
 
     var settings = Settings.shared
 
@@ -114,20 +113,6 @@ struct PlanCell: View {
             .padding(.horizontal, Theme.Spacing.edgesDefault)
         }
         .buttonStyle(PlainButtonStyle())
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    isPressed = true
-                }
-                .onEnded { gesture in
-                    // Only allow navigation if it was a clean tap (minimal movement)
-                    if abs(gesture.translation.height) < 10 && abs(gesture.translation.width) < 10 {
-                        isPressed = false
-                    } else {
-                        isPressed = false
-                    }
-                }
-        )
     }
 
     private var completionIndicator: some View {
