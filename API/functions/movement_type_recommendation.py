@@ -2,10 +2,10 @@ from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
-import re
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from movement_type_recommendation_core import get_movement_type_recommendation
+from utils import unwrap_protobuf_wrappers
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -38,7 +38,7 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
         )
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
-    training_split = _unwrap_protobuf_wrappers(training_split)
+    training_split = unwrap_protobuf_wrappers(training_split)
     logger.info(f"processed_training_split: {training_split}")
 
     # Optional `userNotes` parameter for additional context
@@ -69,30 +69,3 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
         )
 
 
-_INT_RE = re.compile(r"^-?\d+$")
-_FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
-
-
-def _unwrap_protobuf_wrappers(obj):
-    """Defensive unwrap for protobuf wrapper types and numeric strings."""
-    if isinstance(obj, dict):
-        # unwrap google.protobuf.*Value wrappers
-        if "@type" in obj and "value" in obj:
-            return _unwrap_protobuf_wrappers(obj["value"])
-        return {k: _unwrap_protobuf_wrappers(v) for k, v in obj.items()}
-    if isinstance(obj, list):
-        return [_unwrap_protobuf_wrappers(v) for v in obj]
-    if isinstance(obj, str):
-        s = obj.strip()
-        if _INT_RE.match(s):
-            try:
-                return int(s)
-            except Exception:
-                return obj
-        if _FLOAT_RE.match(s):
-            try:
-                return float(s)
-            except Exception:
-                return obj
-        return obj
-    return obj

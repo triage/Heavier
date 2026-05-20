@@ -2,10 +2,10 @@ from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
-import re
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from utils import unwrap_protobuf_wrappers
 
 
 @https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
@@ -91,32 +91,7 @@ def workout_summary_stream(req: https_fn.Request) -> https_fn.Response:
             )
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
-    _INT_RE = re.compile(r"^-?\d+$")
-    _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
-
-    def _unwrap_protobuf_wrappers(obj):
-        if isinstance(obj, dict):
-            if "@type" in obj and "value" in obj:
-                return _unwrap_protobuf_wrappers(obj["value"])
-            return {k: _unwrap_protobuf_wrappers(v) for k, v in obj.items()}
-        if isinstance(obj, list):
-            return [_unwrap_protobuf_wrappers(v) for v in obj]
-        if isinstance(obj, str):
-            s = obj.strip()
-            if _INT_RE.match(s):
-                try:
-                    return int(s)
-                except Exception:
-                    return obj
-            if _FLOAT_RE.match(s):
-                try:
-                    return float(s)
-                except Exception:
-                    return obj
-            return obj
-        return obj
-
-    processed_lifts = _unwrap_protobuf_wrappers(lifts)
+    processed_lifts = unwrap_protobuf_wrappers(lifts)
     processed_lifts = sorted(
         processed_lifts,
         key=lambda lift: lift.get("timestamp", ""),
@@ -128,7 +103,7 @@ def workout_summary_stream(req: https_fn.Request) -> https_fn.Response:
     # Process exercise history if provided
     exercise_history_section = ""
     if exercise_history is not None:
-        processed_history = _unwrap_protobuf_wrappers(exercise_history)
+        processed_history = unwrap_protobuf_wrappers(exercise_history)
         for exercise_name in processed_history:
             processed_history[exercise_name] = sorted(
                 processed_history[exercise_name],
