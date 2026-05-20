@@ -35,9 +35,19 @@ struct TodayContainerView: View {
         .task(id: movementTypes) {
             plan = []
             plan = await planService.fetchPlan(for: movementTypes)
+            applyCompletion()
             if !isPlanLoaded {
                 isPlanLoaded = true
             }
+        }
+    }
+
+    private func applyCompletion() {
+        for index in plan.indices {
+            guard let recommendedSets = plan[index].recommendedLift?.sets else { continue }
+            let liftsToday = plan[index].exercise.liftsToday() ?? []
+            let totalSetsToday = liftsToday.reduce(0) { $0 + Int($1.sets) }
+            plan[index].isCompleted = totalSetsToday >= recommendedSets
         }
     }
 }

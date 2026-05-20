@@ -11,6 +11,24 @@ struct PlanView: View {
     var bottomPadding: CGFloat = 0
     @Environment(\.managedObjectContext) var context
 
+    private var completedCount: Int {
+        plan.filter { $0.isCompleted }.count
+    }
+
+    private var progress: Double {
+        guard !plan.isEmpty else { return 0 }
+        return Double(completedCount) / Double(plan.count)
+    }
+
+    func refreshCompletion() {
+        for index in plan.indices {
+            guard let recommendedSets = plan[index].recommendedLift?.sets else { continue }
+            let liftsToday = plan[index].exercise.liftsToday() ?? []
+            let totalSetsToday = liftsToday.reduce(0) { $0 + Int($1.sets) }
+            plan[index].isCompleted = totalSetsToday >= recommendedSets
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -22,7 +40,7 @@ struct PlanView: View {
                 .padding(.horizontal, Theme.Spacing.edgesDefault)
                 .padding(.top, Theme.Spacing.large)
                 .padding(.bottom, Theme.Spacing.small)
-
+                
                 VStack(spacing: 0) {
                     ForEach(plan.indices, id: \.self) { index in
                         PlanCell(item: Binding(
@@ -38,10 +56,19 @@ struct PlanView: View {
                     }
                 }
                 .padding(.vertical, Theme.Spacing.medium)
-
+                
+                //            WorkoutProgressBar(
+                //                progress: progress,
+                //                completed: completedCount,
+                //                total: plan.count
+                //            )
+                
                 // Bottom safe area padding
                 Color.clear
                     .frame(height: bottomPadding)
+            }
+            .onAppear {
+                refreshCompletion()
             }
         }
     }
@@ -49,7 +76,6 @@ struct PlanView: View {
 
 struct PlanCell: View {
     @Binding var item: ExercisePlan
-    @State private var recommendedService: RecommendedLiftService
 
     var settings = Settings.shared
 
@@ -60,25 +86,6 @@ struct PlanCell: View {
         static let indicatorBorderWidth: CGFloat = 2.0
     }
 
-    init(item: Binding<ExercisePlan>) {
-        self._item = item
-        _recommendedService = State(
-            initialValue: RecommendedLiftService(
-                exercise: item.wrappedValue.exercise,
-                recommendedLift: nil
-            )
-        )
-    }
-
-    /// Derived from the per-cell RecommendedLiftService once it has a `sets` target.
-    /// While the recommendation is still loading, the cell is treated as incomplete.
-    private var isCompleted: Bool {
-        guard let recommendedSets = recommendedService.sets else { return false }
-        let liftsToday = item.exercise.liftsToday() ?? []
-        let totalSetsToday = liftsToday.reduce(0) { $0 + Int($1.sets) }
-        return totalSetsToday >= recommendedSets
-    }
-
     var body: some View {
         NavigationLink(value: item.exercise) {
             HStack(alignment: .center, spacing: Theme.Spacing.medium) {
@@ -87,14 +94,16 @@ struct PlanCell: View {
                 VStack(alignment: .leading, spacing: Theme.Spacing.small) {
                     Text(item.exercise.name ?? "")
                         .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                        .strikethrough(isCompleted)
+                        .strikethrough(item.isCompleted)
                         .foregroundColor(.primary)
 
-                    PlanRecommendedLiftSummary(service: recommendedService, settings: settings)
+                    if let recommended = item.recommendedLift {
+                        PlanRecommendedLiftSummary(recommended: recommended, settings: settings)
+                    }
                 }
 
                 Spacer()
-
+                
                 Image(systemName: "chevron.right")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(Color(.systemGray3))
@@ -104,14 +113,11 @@ struct PlanCell: View {
             .padding(.horizontal, Theme.Spacing.edgesDefault)
         }
         .buttonStyle(PlainButtonStyle())
-        .task {
-            try? await recommendedService.fetchRecommendation()
-        }
     }
 
     private var completionIndicator: some View {
         ZStack {
-            if isCompleted {
+            if item.isCompleted {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: Constants.indicatorSize))
                     .foregroundColor(.accentColor)
@@ -126,36 +132,35 @@ struct PlanCell: View {
 }
 
 private struct PlanRecommendedLiftSummary: View {
-    let service: RecommendedLiftService
+    let recommended: RecommendedLiftResponse
     let settings: Settings
 
     private var units: String {
         settings.units == .imperial ? String(localized: "lb") : String(localized: "kg")
     }
 
+    private var isBodyweight: Bool {
+        recommended.weight <= 0
+    }
+
     var body: some View {
-        if let sets = service.sets, let reps = service.reps, let weight = service.weight {
-            HStack(spacing: Theme.Spacing.small) {
-                Text("\(sets)")
+        HStack(spacing: Theme.Spacing.small) {
+            Text("\(recommended.sets)")
+                .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
+            Text("sets")
+                .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+            Text("\(recommended.reps)")
+                .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
+            Text("reps")
+                .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+            if !isBodyweight {
+                Text("\(Int(recommended.weight))")
                     .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                Text("sets")
+                Text(units)
                     .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
-                Text("\(reps)")
-                    .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                Text("reps")
-                    .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
-                if weight > 0 {
-                    Text("\(Int(weight))")
-                        .sfCompactDisplay(.bold, size: Theme.Font.Size.mediumPlus)
-                    Text(units)
-                        .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
-                }
             }
-            .foregroundColor(.secondary)
-        } else if service.state == .loading {
-            ProgressView()
-                .controlSize(.small)
         }
+        .foregroundColor(.secondary)
     }
 }
 

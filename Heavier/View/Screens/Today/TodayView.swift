@@ -120,7 +120,8 @@ struct TodayView: View {
             .navigationDestination(for: Exercise.self) { exercise in
                 ExerciseView(
                     exercise: exercise,
-                    managedObjectContext: context
+                    managedObjectContext: context,
+                    recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
                 )
             }
             .sheet(isPresented: $showFullTrends) {

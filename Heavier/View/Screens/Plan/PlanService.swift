@@ -95,9 +95,6 @@ public class PlanService {
 
     // MARK: - Hydration
 
-    /// Builds ExercisePlans from the cloud response, matching by exercise name.
-    /// Any `recommendedLift` payload in the response is ignored — recommendations are fetched
-    /// per-exercise on demand by `RecommendedLiftService`.
     private func hydrate(_ array: [[String: Any]], movementTypes: [MovementType]) -> [ExercisePlan] {
         let exercises = fetchExercisesFromViewContext(movementTypes: movementTypes)
         var nameToExercise: [String: Exercise] = [:]
@@ -107,9 +104,12 @@ public class PlanService {
         return array.compactMap { item in
             guard
                 let name = item["exerciseName"] as? String,
-                let exercise = nameToExercise[name]
+                let exercise = nameToExercise[name],
+                let rlDict = item["recommendedLift"] as? [String: Any],
+                let jsonData = try? JSONSerialization.data(withJSONObject: rlDict),
+                let rl = try? JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
             else { return nil }
-            return ExercisePlan(exercise: exercise)
+            return ExercisePlan(exercise: exercise, recommendedLift: rl)
         }
     }
 
