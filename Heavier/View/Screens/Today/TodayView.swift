@@ -106,7 +106,7 @@ struct TodayView: View {
                     .frame(height: sheetHeight)
                     .background(Color(UIColor.systemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: Constants.sheetCornerRadius))
-                    .shadow(color: Color.black.opacity(0.15), radius: 20, x: 0, y: -5)
+                    .shadow(color: Color.black.opacity(0.20), radius: 20, x: 0, y: -5)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .ignoresSafeArea(edges: .bottom)
                     // Hidden off-screen until the plan finishes loading, then animates up.
@@ -116,7 +116,7 @@ struct TodayView: View {
                 }
             }
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Exercise.self) { exercise in
                 ExerciseView(
                     exercise: exercise,

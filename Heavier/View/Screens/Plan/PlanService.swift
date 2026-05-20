@@ -123,7 +123,7 @@ public class PlanService {
 
     // MARK: - Lift session grouping
 
-    static func groupLiftsByDate(
+    nonisolated static func groupLiftsByDate(
         lifts: [Lift],
         isImperial: Bool,
         conversionFactor: Float
