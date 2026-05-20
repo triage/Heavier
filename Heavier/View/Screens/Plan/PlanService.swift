@@ -17,6 +17,9 @@ public class PlanService {
     private(set) var errorMessage: String? = nil
 
     private static let recentLiftsFetchLimit = 20
+    /// Maximum exercises sent to the cloud function per movement type.
+    /// Prioritises exercises with recent lift history; excess placeholders are dropped.
+    private static let maxExercisesPerMovementType = 15
 
     // MARK: - Fetch
 
@@ -60,7 +63,22 @@ public class PlanService {
                         "recentLifts": sessions
                     ])
                 }
-                return payload
+                // Sort exercises with recent lift history first, then cap per movement type
+                // so placeholder content doesn't crowd out exercises the user actually does.
+                let sorted = payload.sorted {
+                    (($0["recentLifts"] as? [[String: Any]])?.count ?? 0) >
+                    (($1["recentLifts"] as? [[String: Any]])?.count ?? 0)
+                }
+                var countPerType: [String: Int] = [:]
+                var capped: [[String: Any]] = []
+                for item in sorted {
+                    let mt = item["movementType"] as? String ?? ""
+                    let count = countPerType[mt, default: 0]
+                    guard count < PlanService.maxExercisesPerMovementType else { continue }
+                    capped.append(item)
+                    countPerType[mt] = count + 1
+                }
+                return capped
             }
 
             guard !exercisesPayload.isEmpty else { return [] }
