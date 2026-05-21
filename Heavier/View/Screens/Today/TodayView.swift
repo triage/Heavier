@@ -82,6 +82,7 @@ struct TodayView: View {
                             )
                         }
                 }
+                .presentationDragIndicator(.visible)
                 .navigationTransition(.zoom(sourceID: "planCard", in: planCardNamespace))
             }
         }
