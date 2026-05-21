@@ -20,7 +20,7 @@ struct TodayView: View {
 
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
-        static let planCardAspectRatio: CGFloat = 3.0 / 1.0
+        static let planCardAspectRatio: CGFloat = 3.0 / 2.0
         /// Corner radius of the inline plan card
         static let cardCornerRadius: CGFloat = 20
         /// Shadow radius giving the plan card its raised, card-like appearance
@@ -31,34 +31,33 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
-                PlanView(plan: $plan, movementTypes: $movementTypes)
-                    .allowsHitTesting(false)
-                    .aspectRatio(Constants.planCardAspectRatio, contentMode: .fit)
-                    .frame(maxWidth: .infinity)
-                    .background(Color(UIColor.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                    .shadow(
-                        color: Color.black.opacity(0.20),
-                        radius: Constants.cardShadowRadius,
-                        x: 0,
-                        y: Constants.cardShadowYOffset
-                    )
-                    .padding(Theme.Spacing.edgesDefault)
-                    .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                    .matchedTransitionSource(id: "planCard", in: planCardNamespace)
-                    .onTapGesture {
-                        showPlanSheet = true
-                    }
-
-                // Trends fill the remaining space below the card.
-                ScrollView {
+            ScrollView {
+                VStack(spacing: 0) {
+                    // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
+                    VStack {
+                        PlanView(plan: $plan, movementTypes: $movementTypes)
+                            .allowsHitTesting(false)
+                            .aspectRatio(Constants.planCardAspectRatio, contentMode: .fit)
+                            .frame(maxWidth: .infinity)
+                            .background(Color(UIColor.systemBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                            .shadow(
+                                color: Color.black.opacity(0.20),
+                                radius: Constants.cardShadowRadius,
+                                x: 0,
+                                y: Constants.cardShadowYOffset
+                            )
+                            .padding(Theme.Spacing.edgesDefault)
+                            .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                            .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+                            .onTapGesture {
+                                showPlanSheet = true
+                            }
+                    }.padding(.vertical, Theme.Spacing.edgesDefault)
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Exercise.self) { exercise in
