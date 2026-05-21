@@ -48,12 +48,14 @@ struct TodayView: View {
                                 y: Constants.cardShadowYOffset
                             )
                             .padding(Theme.Spacing.edgesDefault)
+                            .padding(.top, 0.0)
                             .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                             .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                             .onTapGesture {
                                 showPlanSheet = true
                             }
-                    }.padding(.vertical, Theme.Spacing.edgesDefault)
+                    }
+                    //.padding(.vertical, Theme.Spacing.edgesDefault)
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
                 }
