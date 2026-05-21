@@ -47,10 +47,12 @@ struct TodayView: View {
         static let trendsScrollMinimizeOffset: CGFloat = 20
         /// Corner radius of the floating plan sheet
         static let sheetCornerRadius: CGFloat = 20
-        /// Width of the drag handle
+        /// Width of the drag handle pill
         static let handleWidth: CGFloat = 36
-        /// Height of the drag handle
+        /// Height of the drag handle pill
         static let handleHeight: CGFloat = 5
+        /// Height of the tappable area containing the drag handle pill
+        static let handleTouchTargetHeight: CGFloat = 44
         /// Spring animation used when the sheet snaps between detents
         static let snapAnimation: Animation = .spring(response: 0.4, dampingFraction: 0.8)
         /// Spring animation used when the sheet first animates up after loading
@@ -93,12 +95,16 @@ struct TodayView: View {
 
                     // Floating PlanView sheet, always pinned to the bottom of the screen.
                     VStack(spacing: 0) {
-                        // Drag handle
-                        RoundedRectangle(cornerRadius: Constants.handleHeight / 2)
-                            .fill(Color.secondary.opacity(0.3))
-                            .frame(width: Constants.handleWidth, height: Constants.handleHeight)
-                            .padding(.top, 8)
-                            .padding(.bottom, 4)
+                        // Drag handle — pill is visually small but sits inside a tall touch target.
+                        ZStack {
+                            Color.clear
+                            RoundedRectangle(cornerRadius: Constants.handleHeight / 2)
+                                .fill(Color.secondary.opacity(0.3))
+                                .frame(width: Constants.handleWidth, height: Constants.handleHeight)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Constants.handleTouchTargetHeight)
+                        .contentShape(Rectangle())
 
                         PlanView(plan: $plan, movementTypes: $movementTypes, bottomPadding: safeAreaBottom)
                     }
