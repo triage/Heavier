@@ -15,6 +15,8 @@ struct TodayView: View {
 
     /// Whether the full plan is presented as a sheet (after tapping the inline card).
     @State private var showPlanSheet = false
+    /// Namespace tying the inline plan card to the presented sheet for the zoom transition.
+    @Namespace private var planCardNamespace
 
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
@@ -45,6 +47,7 @@ struct TodayView: View {
                     )
                     .padding(Theme.Spacing.edgesDefault)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                     .onTapGesture {
                         showPlanSheet = true
                     }
@@ -78,6 +81,7 @@ struct TodayView: View {
                             )
                         }
                 }
+                .navigationTransition(.zoom(sourceID: "planCard", in: planCardNamespace))
             }
         }
     }
