@@ -8,7 +8,6 @@ import SwiftUI
 struct PlanView: View {
     @Binding var plan: [ExercisePlan]
     @Binding var movementTypes: [MovementType]
-    var bottomPadding: CGFloat = 0
     @Environment(\.managedObjectContext) var context
 
     private var completedCount: Int {
@@ -56,10 +55,6 @@ struct PlanView: View {
                     }
                 }
                 .padding(.vertical, Theme.Spacing.medium)
-                
-                // Bottom safe area padding
-                Color.clear
-                    .frame(height: bottomPadding)
             }
         }.onAppear {
             refreshCompletion()

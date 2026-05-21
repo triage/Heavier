@@ -13,9 +13,6 @@ struct TodayContainerView: View {
 
     @State private var plan: [ExercisePlan] = []
     @State private var movementTypes: [MovementType] = []
-    /// Drives the plan sheet's reveal animation. Becomes true after the first plan fetch completes
-    /// and stays true thereafter so re-fetches don't slide the sheet off-screen again.
-    @State private var isPlanLoaded: Bool = false
 
     var body: some View {
         TodayView(
@@ -23,8 +20,7 @@ struct TodayContainerView: View {
             trendsText: trendsText,
             onSettingsChanged: onSettingsChanged,
             plan: $plan,
-            movementTypes: $movementTypes,
-            isPlanLoaded: $isPlanLoaded
+            movementTypes: $movementTypes
         )
         .onAppear {
             // Initialize movementTypes from trendsService
@@ -36,9 +32,6 @@ struct TodayContainerView: View {
             plan = []
             plan = await planService.fetchPlan(for: movementTypes)
             applyCompletion()
-            if !isPlanLoaded {
-                isPlanLoaded = true
-            }
         }
     }
 

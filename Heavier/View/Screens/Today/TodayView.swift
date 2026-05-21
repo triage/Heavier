@@ -11,115 +11,50 @@ struct TodayView: View {
     var onSettingsChanged: (() -> Void)?
     @Binding var plan: [ExercisePlan]
     @Binding var movementTypes: [MovementType]
-    @Binding var isPlanLoaded: Bool
     @Environment(\.managedObjectContext) var context
 
-    @State private var showFullTrends = false
-    /// Resting detent of the plan sheet. Snaps between minimized, collapsed, and expanded.
-    @State private var detent: Detent = .collapsed
-    /// Live drag translation while the user is dragging the sheet. Negative means dragging up.
-    @State private var dragOffset: CGFloat = 0
-
-    private enum Detent {
-        case minimized
-        case collapsed
-        case expanded
-
-        var fraction: CGFloat {
-            switch self {
-            case .minimized: return Constants.minimizedFraction
-            case .collapsed: return Constants.collapsedFraction
-            case .expanded: return Constants.expandedFraction
-            }
-        }
-    }
+    /// Whether the full plan is presented as a sheet (after tapping the inline card).
+    @State private var showPlanSheet = false
 
     private enum Constants {
-        /// Sheet height fraction when minimized (just a peek at the bottom)
-        static let minimizedFraction: CGFloat = 0.1
-        /// Sheet height fraction in the default (collapsed) state
-        static let collapsedFraction: CGFloat = 0.5
-        /// Sheet height fraction when fully expanded
-        static let expandedFraction: CGFloat = 0.95
-        /// Drag distance, as a fraction of screen height, needed to snap to the adjacent detent
-        static let snapThresholdFraction: CGFloat = 0.1
-        /// Background-trends scroll offset (pts) past which the plan sheet auto-minimizes
-        static let trendsScrollMinimizeOffset: CGFloat = 20
-        /// Corner radius of the floating plan sheet
-        static let sheetCornerRadius: CGFloat = 20
-        /// Width of the drag handle pill
-        static let handleWidth: CGFloat = 36
-        /// Height of the drag handle pill
-        static let handleHeight: CGFloat = 5
-        /// Height of the tappable area containing the drag handle pill
-        static let handleTouchTargetHeight: CGFloat = 44
-        /// Spring animation used when the sheet snaps between detents
-        static let snapAnimation: Animation = .spring(response: 0.4, dampingFraction: 0.8)
-        /// Spring animation used when the sheet first animates up after loading
-        static let revealAnimation: Animation = .spring(response: 0.5, dampingFraction: 0.85)
+        /// Width-to-height ratio of the inline plan card preview
+        static let planCardAspectRatio: CGFloat = 3.0 / 1.0
+        /// Corner radius of the inline plan card
+        static let cardCornerRadius: CGFloat = 20
+        /// Shadow radius giving the plan card its raised, card-like appearance
+        static let cardShadowRadius: CGFloat = 12
+        /// Vertical shadow offset for the plan card
+        static let cardShadowYOffset: CGFloat = 4
     }
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                let safeAreaBottom = geometry.safeAreaInsets.bottom
-                // Total height including the bottom safe area so the sheet can extend into it.
-                let totalHeight = geometry.size.height + safeAreaBottom
-                let minHeight = totalHeight * Constants.minimizedFraction
-                let maxHeight = totalHeight * Constants.expandedFraction
-                let restingHeight = totalHeight * detent.fraction
-                // Sheet grows/shrinks live with the drag; clamped between the min/max detents.
-                let sheetHeight = min(max(restingHeight - dragOffset, minHeight), maxHeight)
-
-                ZStack(alignment: .top) {
-                    // Background: WorkoutTrendsView at 100% height, aligned to top
-                    ScrollView {
-                        WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                            .padding(.horizontal, Theme.Spacing.edgesDefault)
-                            .frame(minHeight: geometry.size.height, alignment: .top)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .onScrollGeometryChange(for: Bool.self) { scrollGeometry in
-                        scrollGeometry.contentOffset.y > Constants.trendsScrollMinimizeOffset
-                    } action: { _, isScrolledPastThreshold in
-                        if isScrolledPastThreshold && detent != .minimized {
-                            withAnimation(Constants.snapAnimation) {
-                                detent = .minimized
-                            }
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        showFullTrends = true
-                    }
-
-                    // Floating PlanView sheet, always pinned to the bottom of the screen.
-                    VStack(spacing: 0) {
-                        // Drag handle — pill is visually small but sits inside a tall touch target.
-                        ZStack {
-                            Color.clear
-                            RoundedRectangle(cornerRadius: Constants.handleHeight / 2)
-                                .fill(Color.secondary.opacity(0.3))
-                                .frame(width: Constants.handleWidth, height: Constants.handleHeight)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: Constants.handleTouchTargetHeight)
-                        .contentShape(Rectangle())
-
-                        PlanView(plan: $plan, movementTypes: $movementTypes, bottomPadding: safeAreaBottom)
-                    }
+            VStack(spacing: 0) {
+                // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
+                PlanView(plan: $plan, movementTypes: $movementTypes)
+                    .allowsHitTesting(false)
+                    .aspectRatio(Constants.planCardAspectRatio, contentMode: .fit)
                     .frame(maxWidth: .infinity)
-                    .frame(height: sheetHeight)
                     .background(Color(UIColor.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: Constants.sheetCornerRadius))
-                    .shadow(color: Color.black.opacity(0.30), radius: 15, x: 0, y: -5)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .ignoresSafeArea(edges: .bottom)
-                    // Hidden off-screen until the plan finishes loading, then animates up.
-                    .offset(y: isPlanLoaded ? 0 : sheetHeight)
-                    .animation(Constants.revealAnimation, value: isPlanLoaded)
-                    .gesture(planSheetDragGesture(totalHeight: totalHeight))
+                    .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .shadow(
+                        color: Color.black.opacity(0.20),
+                        radius: Constants.cardShadowRadius,
+                        x: 0,
+                        y: Constants.cardShadowYOffset
+                    )
+                    .padding(Theme.Spacing.edgesDefault)
+                    .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .onTapGesture {
+                        showPlanSheet = true
+                    }
+
+                // Trends fill the remaining space below the card.
+                ScrollView {
+                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                        .padding(.horizontal, Theme.Spacing.edgesDefault)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
             .navigationBarTitleDisplayMode(.inline)
@@ -130,46 +65,21 @@ struct TodayView: View {
                     recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
                 )
             }
-            .sheet(isPresented: $showFullTrends) {
+            .sheet(isPresented: $showPlanSheet) {
                 NavigationStack {
-                    ScrollView {
-                        WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                            .padding(.horizontal, Theme.Spacing.edgesDefault)
-                            .padding(.vertical, Theme.Spacing.large)
-                    }
-                    .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
-                    .navigationBarTitleDisplayMode(.inline)
+                    PlanView(plan: $plan, movementTypes: $movementTypes)
+                        .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
+                        .navigationBarTitleDisplayMode(.inline)
+                        .navigationDestination(for: Exercise.self) { exercise in
+                            ExerciseView(
+                                exercise: exercise,
+                                managedObjectContext: context,
+                                recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                            )
+                        }
                 }
             }
         }
-    }
-
-    private func planSheetDragGesture(totalHeight: CGFloat) -> some Gesture {
-        DragGesture()
-            .onChanged { value in
-                dragOffset = value.translation.height
-            }
-            .onEnded { value in
-                let snapThreshold = totalHeight * Constants.snapThresholdFraction
-                withAnimation(Constants.snapAnimation) {
-                    if value.translation.height < -snapThreshold {
-                        // Drag up → step to the next larger detent
-                        switch detent {
-                        case .minimized: detent = .collapsed
-                        case .collapsed: detent = .expanded
-                        case .expanded: break
-                        }
-                    } else if value.translation.height > snapThreshold {
-                        // Drag down → step to the next smaller detent
-                        switch detent {
-                        case .expanded: detent = .collapsed
-                        case .collapsed: detent = .minimized
-                        case .minimized: break
-                        }
-                    }
-                    dragOffset = 0
-                }
-            }
     }
 }
 
@@ -202,7 +112,6 @@ struct TodayView: View {
     }()
 
     @Previewable @State var movementTypes: [MovementType] = [.legs, .core]
-    @Previewable @State var isPlanLoaded: Bool = true
     let trendsText: String = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.
 
@@ -217,8 +126,7 @@ struct TodayView: View {
         trendsText: trendsText,
         onSettingsChanged: nil,
         plan: $plan,
-        movementTypes: $movementTypes,
-        isPlanLoaded: $isPlanLoaded
+        movementTypes: $movementTypes
     )
     .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }
