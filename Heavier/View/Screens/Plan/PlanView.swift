@@ -30,17 +30,17 @@ struct PlanView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            HStack {
+                MovementTypeBadges(movementTypes: movementTypes)
+                Spacer()
+            }
+            .padding(.horizontal, Theme.Spacing.edgesDefault)
+//            .padding(.top, Theme.Spacing.small)
+            .padding(.bottom, Theme.Spacing.small)
+            
+            ScrollView {
                 // Movement type badges at the top
-                HStack {
-                    MovementTypeBadges(movementTypes: movementTypes)
-                    Spacer()
-                }
-                .padding(.horizontal, Theme.Spacing.edgesDefault)
-                .padding(.top, Theme.Spacing.large)
-                .padding(.bottom, Theme.Spacing.small)
-                
                 VStack(spacing: 0) {
                     ForEach(plan.indices, id: \.self) { index in
                         PlanCell(item: Binding(
@@ -57,19 +57,12 @@ struct PlanView: View {
                 }
                 .padding(.vertical, Theme.Spacing.medium)
                 
-                //            WorkoutProgressBar(
-                //                progress: progress,
-                //                completed: completedCount,
-                //                total: plan.count
-                //            )
-                
                 // Bottom safe area padding
                 Color.clear
                     .frame(height: bottomPadding)
             }
-            .onAppear {
-                refreshCompletion()
-            }
+        }.onAppear {
+            refreshCompletion()
         }
     }
 }
