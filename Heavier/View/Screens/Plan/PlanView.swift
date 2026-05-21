@@ -35,7 +35,7 @@ struct PlanView: View {
                 Spacer()
             }
             .padding(.horizontal, Theme.Spacing.edgesDefault)
-//            .padding(.top, Theme.Spacing.small)
+            .padding(.top, Theme.Spacing.medium)
             .padding(.bottom, Theme.Spacing.small)
             
             ScrollView {
