@@ -74,6 +74,17 @@ struct TodayView: View {
                     PlanView(plan: $plan, movementTypes: $movementTypes)
                         .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
                         .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    showPlanSheet = false
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundStyle(.secondary)
+                                }
+                                .accessibilityLabel("Close")
+                            }
+                        }
                         .navigationDestination(for: Exercise.self) { exercise in
                             ExerciseView(
                                 exercise: exercise,
