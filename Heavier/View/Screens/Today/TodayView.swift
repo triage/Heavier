@@ -46,16 +46,14 @@ struct TodayView: View {
                             .onTapGesture {
                                 showTrendsSheet = true
                             }
-                            .frame(height: 300, alignment: .top)
+                            .frame(height: 350, alignment: .top)
                             .clipped()
                     }
-                    // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
                             .padding(.bottom, safeAreaInsets.bottom)
                     }
-                    
                     .frame(maxWidth: .infinity)
                     .background(Color(UIColor.systemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
@@ -65,7 +63,6 @@ struct TodayView: View {
                         x: 0,
                         y: Constants.cardShadowYOffset
                     )
-                    .padding(Theme.Spacing.edgesDefault)
                     .padding(.top, 0.0)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .matchedTransitionSource(id: "planCard", in: planCardNamespace)
@@ -74,8 +71,6 @@ struct TodayView: View {
                     }
                 }
             }
-//            .contentMargins(.bottom, 140, for: .scrollIndicators)
-//            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea(.container, edges: .bottom)
             .readSafeAreaInsets(into: $safeAreaInsets)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
