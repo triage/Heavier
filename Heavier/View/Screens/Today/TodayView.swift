@@ -15,8 +15,12 @@ struct TodayView: View {
 
     /// Whether the full plan is presented as a sheet (after tapping the inline card).
     @State private var showPlanSheet = false
+    /// Whether the trends view is presented as a sheet (after tapping the inline trends).
+    @State private var showTrendsSheet = false
     /// Namespace tying the inline plan card to the presented sheet for the zoom transition.
     @Namespace private var planCardNamespace
+    /// Namespace tying the inline trends view to the presented sheet for the zoom transition.
+    @Namespace private var trendsNamespace
     /// Safe area insets of TodayView's container, captured via the reusable preference reader.
     @State private var safeAreaInsets: EdgeInsets = .init()
 
@@ -38,6 +42,12 @@ struct TodayView: View {
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
                         .frame(height: 250)
+                        .contentShape(Rectangle())
+                        .matchedTransitionSource(id: "trends", in: trendsNamespace)
+                        .onTapGesture {
+                            showTrendsSheet = true
+                        }
+                    // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
@@ -101,6 +111,30 @@ struct TodayView: View {
                 }
                 .presentationDragIndicator(.visible)
                 .navigationTransition(.zoom(sourceID: "planCard", in: planCardNamespace))
+            }
+            .sheet(isPresented: $showTrendsSheet) {
+                NavigationStack {
+                    ScrollView {
+                        WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                            .padding(.horizontal, Theme.Spacing.edgesDefault)
+                            .padding(.vertical, Theme.Spacing.large)
+                    }
+                    .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                showTrendsSheet = false
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityLabel("Close")
+                        }
+                    }
+                }
+                .presentationDragIndicator(.visible)
+                .navigationTransition(.zoom(sourceID: "trends", in: trendsNamespace))
             }
         }
     }
