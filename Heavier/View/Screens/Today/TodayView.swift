@@ -28,6 +28,8 @@ struct TodayView: View {
         /// Vertical shadow offset for the plan card
         static let cardShadowYOffset: CGFloat = 4
     }
+    
+    private let safeAreaHeight: CGFloat = 80
 
     var body: some View {
         NavigationStack {
@@ -39,7 +41,7 @@ struct TodayView: View {
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
-                            .padding(.bottom, 40)
+                            .padding(.bottom, safeAreaHeight)
                     }
                     
                     .frame(maxWidth: .infinity)
@@ -53,14 +55,14 @@ struct TodayView: View {
                     )
                     .padding(Theme.Spacing.edgesDefault)
                     .padding(.top, 0.0)
-//                    .padding(.bottom, 50)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                     .onTapGesture {
                         showPlanSheet = true
                     }
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Exercise.self) { exercise in
