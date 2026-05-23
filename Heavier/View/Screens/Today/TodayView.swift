@@ -37,7 +37,7 @@ struct TodayView: View {
                 VStack(spacing: 0) {
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
-                    // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
+                        .frame(height: 250)
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
@@ -55,7 +55,6 @@ struct TodayView: View {
                     )
                     .padding(Theme.Spacing.edgesDefault)
                     .padding(.top, 0.0)
-                    .padding(.bottom, 50)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                     .onTapGesture {
@@ -65,7 +64,6 @@ struct TodayView: View {
             }
             .contentMargins(.bottom, 140, for: .scrollIndicators)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .padding(.bottom, -70)
             .ignoresSafeArea(.container, edges: .bottom)
             .readSafeAreaInsets(into: $safeAreaInsets)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
