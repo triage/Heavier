@@ -30,8 +30,6 @@ struct TodayView: View {
         /// Vertical shadow offset for the plan card
         static let cardShadowYOffset: CGFloat = 4
     }
-    
-    private let safeAreaHeight: CGFloat = 80
 
     var body: some View {
         NavigationStack {
@@ -43,7 +41,7 @@ struct TodayView: View {
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
-                            .padding(.bottom, safeAreaHeight)
+                            .padding(.bottom, safeAreaInsets.bottom)
                     }
                     
                     .frame(maxWidth: .infinity)
@@ -57,6 +55,7 @@ struct TodayView: View {
                     )
                     .padding(Theme.Spacing.edgesDefault)
                     .padding(.top, 0.0)
+                    .padding(.bottom, 50)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                     .onTapGesture {
@@ -64,10 +63,9 @@ struct TodayView: View {
                     }
                 }
             }
+            .contentMargins(.bottom, 140, for: .scrollIndicators)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            // Extend the ScrollView through the bottom safe area so content reaches the
-            // edge of the screen. The negative bottom padding grows the frame by the inset.
-            .padding(.bottom, -safeAreaInsets.bottom)
+            .padding(.bottom, -70)
             .ignoresSafeArea(.container, edges: .bottom)
             .readSafeAreaInsets(into: $safeAreaInsets)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
@@ -125,6 +123,9 @@ struct TodayView: View {
              RecommendedLiftResponse(weight: 0, reps: 8, sets: 4, change: nil, reason: nil),
              false),
             ("Squat", "legs",
+             RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
+             true),
+            ("Another Item", "legs",
              RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
              true),
             ("Another Item", "legs",
