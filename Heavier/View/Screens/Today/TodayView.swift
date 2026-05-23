@@ -17,6 +17,8 @@ struct TodayView: View {
     @State private var showPlanSheet = false
     /// Namespace tying the inline plan card to the presented sheet for the zoom transition.
     @Namespace private var planCardNamespace
+    /// Safe area insets of TodayView's container, captured via the reusable preference reader.
+    @State private var safeAreaInsets: EdgeInsets = .init()
 
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
@@ -63,6 +65,11 @@ struct TodayView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Extend the ScrollView through the bottom safe area so content reaches the
+            // edge of the screen. The negative bottom padding grows the frame by the inset.
+            .padding(.bottom, -safeAreaInsets.bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .readSafeAreaInsets(into: $safeAreaInsets)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Exercise.self) { exercise in

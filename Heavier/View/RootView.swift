@@ -12,43 +12,33 @@ import AppIntents
 import StoreKit
 import TipKit
 
-struct SafeAreaInsetsKey: PreferenceKey {
-    static var defaultValue: EdgeInsets = .init()
-    static func reduce(value: inout EdgeInsets, nextValue: () -> EdgeInsets) {
-        value = nextValue()
-    }
-}
-
 struct ContentView: View {
-    
+
     let viewType: RootView.ViewType
 
     private var searchHidden: Bool = true
-    
-    @Environment(\.managedObjectContext) var context
-    
-    @State var daySelected: DateComponents?
-    @State private var bottomInset: CGFloat = 0
 
-    
+    @Environment(\.managedObjectContext) var context
+
+    @State var daySelected: DateComponents?
+    @State private var safeAreaInsets: EdgeInsets = .init()
+
+
     init(viewType: RootView.ViewType) {
         self.viewType = viewType
         searchHidden = viewType == .calendar
     }
-    
+
     var body: some View {
-        GeometryReader { geo in
-            VStack {
-                if viewType == .calendar {
-                    RootCalendarView(context: context)
-                } else {
-                    ListView()
-                        .navigationTitle("Exercises")
-                }
-            }.preference(key: SafeAreaInsetsKey.self, value: geo.safeAreaInsets)
-        }.onPreferenceChange(SafeAreaInsetsKey.self) { insets in
-            bottomInset = insets.bottom
+        VStack {
+            if viewType == .calendar {
+                RootCalendarView(context: context)
+            } else {
+                ListView()
+                    .navigationTitle("Exercises")
+            }
         }
+        .readSafeAreaInsets(into: $safeAreaInsets)
     }
 }
 
