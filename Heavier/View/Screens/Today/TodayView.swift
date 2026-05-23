@@ -32,7 +32,7 @@ struct TodayView: View {
         /// Shadow radius giving the plan card its raised, card-like appearance
         static let cardShadowRadius: CGFloat = 12
         /// Vertical shadow offset for the plan card
-        static let cardShadowYOffset: CGFloat = 4
+        static let cardShadowYOffset: CGFloat = 3
     }
 
     var body: some View {
@@ -58,12 +58,13 @@ struct TodayView: View {
                     .background(Color(UIColor.systemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .shadow(
-                        color: Color.black.opacity(0.20),
+                        color: Color.black.opacity(0.40),
                         radius: Constants.cardShadowRadius,
                         x: 0,
                         y: Constants.cardShadowYOffset
                     )
                     .padding(.top, 0.0)
+                    .padding(.horizontal, 10)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                     .onTapGesture {
@@ -113,21 +114,8 @@ struct TodayView: View {
                 NavigationStack {
                     ScrollView {
                         WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                            .padding(.top, 40)
                             .padding(.horizontal, Theme.Spacing.edgesDefault)
-                            .padding(.vertical, Theme.Spacing.large)
-                    }
-                    .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                showTrendsSheet = false
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityLabel("Close")
-                        }
                     }
                 }
                 .presentationDragIndicator(.visible)
