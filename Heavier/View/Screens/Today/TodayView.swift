@@ -20,7 +20,7 @@ struct TodayView: View {
 
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
-        static let planCardAspectRatio: CGFloat = 3.0 / 2.0
+        static let planCardAspectRatio: CGFloat = 3.0 / 2.5
         /// Corner radius of the inline plan card
         static let cardCornerRadius: CGFloat = 20
         /// Shadow radius giving the plan card its raised, card-like appearance
@@ -33,11 +33,12 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
+                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                        .padding(.horizontal, Theme.Spacing.edgesDefault)
                     // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
-                    VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
-                            .aspectRatio(Constants.planCardAspectRatio, contentMode: .fit)
+//                            .aspectRatio(Constants.planCardAspectRatio, contentMode: .fit)
                             .frame(maxWidth: .infinity)
                             .background(Color(UIColor.systemBackground))
                             .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
@@ -54,10 +55,6 @@ struct TodayView: View {
                             .onTapGesture {
                                 showPlanSheet = true
                             }
-                    }
-                    //.padding(.vertical, Theme.Spacing.edgesDefault)
-                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                        .padding(.horizontal, Theme.Spacing.edgesDefault)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
@@ -115,6 +112,9 @@ struct TodayView: View {
              RecommendedLiftResponse(weight: 0, reps: 8, sets: 4, change: nil, reason: nil),
              false),
             ("Squat", "legs",
+             RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
+             true),
+            ("Another Item", "legs",
              RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
              true),
         ]

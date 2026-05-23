@@ -87,7 +87,7 @@ struct WorkoutTrendsView_Previews: PreviewProvider {
     *Highlights:*
     
     • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
-    
+    p
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
 
