@@ -36,25 +36,29 @@ struct TodayView: View {
                     WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                         .padding(.horizontal, Theme.Spacing.edgesDefault)
                     // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
+                    VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
-//                            .aspectRatio(Constants.planCardAspectRatio, contentMode: .fit)
-                            .frame(maxWidth: .infinity)
-                            .background(Color(UIColor.systemBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                            .shadow(
-                                color: Color.black.opacity(0.20),
-                                radius: Constants.cardShadowRadius,
-                                x: 0,
-                                y: Constants.cardShadowYOffset
-                            )
-                            .padding(Theme.Spacing.edgesDefault)
-                            .padding(.top, 0.0)
-                            .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                            .matchedTransitionSource(id: "planCard", in: planCardNamespace)
-                            .onTapGesture {
-                                showPlanSheet = true
-                            }
+                            .padding(.bottom, 40)
+                    }
+                    
+                    .frame(maxWidth: .infinity)
+                    .background(Color(UIColor.systemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .shadow(
+                        color: Color.black.opacity(0.20),
+                        radius: Constants.cardShadowRadius,
+                        x: 0,
+                        y: Constants.cardShadowYOffset
+                    )
+                    .padding(Theme.Spacing.edgesDefault)
+                    .padding(.top, 0.0)
+//                    .padding(.bottom, 50)
+                    .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+                    .onTapGesture {
+                        showPlanSheet = true
+                    }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
