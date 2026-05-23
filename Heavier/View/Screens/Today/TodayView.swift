@@ -46,7 +46,7 @@ struct TodayView: View {
                             .onTapGesture {
                                 showTrendsSheet = true
                             }
-                            .frame(height: 300)
+                            .frame(height: 300, alignment: .top)
                             .clipped()
                     }
                     // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
