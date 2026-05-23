@@ -39,14 +39,16 @@ struct TodayView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                        .padding(.horizontal, Theme.Spacing.edgesDefault)
-                        .frame(height: 250)
-                        .contentShape(Rectangle())
-                        .matchedTransitionSource(id: "trends", in: trendsNamespace)
-                        .onTapGesture {
-                            showTrendsSheet = true
-                        }
+                    HStack(alignment: .top) {
+                        WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                            .padding(.horizontal, Theme.Spacing.edgesDefault)
+                            .matchedTransitionSource(id: "trends", in: trendsNamespace)
+                            .onTapGesture {
+                                showTrendsSheet = true
+                            }
+                            .frame(height: 300)
+                            .clipped()
+                    }
                     // Inline plan card: a clipped 3:1 preview that opens the full plan when tapped.
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
@@ -72,8 +74,8 @@ struct TodayView: View {
                     }
                 }
             }
-            .contentMargins(.bottom, 140, for: .scrollIndicators)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+//            .contentMargins(.bottom, 140, for: .scrollIndicators)
+//            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea(.container, edges: .bottom)
             .readSafeAreaInsets(into: $safeAreaInsets)
             .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
@@ -182,6 +184,10 @@ struct TodayView: View {
 
     • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
 
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
     TodayView(
