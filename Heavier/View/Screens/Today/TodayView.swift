@@ -113,7 +113,30 @@ struct TodayView: View {
 }
 
 #Preview {
-    @Previewable @State var plan: [ExercisePlan] = []
+    @Previewable @State var plan: [ExercisePlan] = {
+        let moc = PersistenceController.preview.container.viewContext
+        let exercises: [(String, String?, RecommendedLiftResponse?, Bool)] = [
+            ("Romanian Deadlift", "pull",
+             RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: nil, reason: nil),
+             false),
+            ("Bench Press", "push",
+             RecommendedLiftResponse(weight: 185, reps: 5, sets: 5, change: nil, reason: nil),
+             true),
+            ("Pull-ups", "pull",
+             RecommendedLiftResponse(weight: 0, reps: 8, sets: 4, change: nil, reason: nil),
+             false),
+            ("Squat", "legs",
+             RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
+             true),
+        ]
+        return exercises.map { name, movementType, lift, completed in
+            let exercise = Exercise(context: moc)
+            exercise.name = name
+            exercise.id = UUID()
+            exercise.movementType = movementType
+            return ExercisePlan(exercise: exercise, recommendedLift: lift, isCompleted: completed)
+        }
+    }()
     let trendsText: String = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.
 
