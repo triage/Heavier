@@ -102,20 +102,96 @@ public class WorkoutTrendsService: ObservableObject {
 //            return
 //        }
 
+        state = .loading
+
+        let result = try await loadLiftPayload()
+
+        guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
+            state = .idle
+            self.trends = nil
+            return
+        }
+
+        // Phase 2: Firebase calls — directly async on the calling actor (no nested Task needed).
+        // await releases the main actor while the network work happens on Firebase's internal queues.
+        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+        let userNotes = Settings.shared.userNotes
+
+        var movementTypeParams: [String: Any] = [
+            "trainingSplit": result.trainingSplitData,
+            "preferredLanguage": preferredLanguage
+        ]
+        if !userNotes.isEmpty {
+            movementTypeParams["userNotes"] = userNotes
+        }
+
+        let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
+        guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String],
+              !movementTypeRecommendation.isEmpty else {
+            state = .idle
+            self.trends = nil
+            self.movementTypeRecommendation = nil
+            return
+        }
+
+        // Store the recommendation
+        self.movementTypeRecommendation = movementTypeRecommendation
+
+        var params: [String: Any] = [
+            "lifts": result.liftData,
+            "movementTypeRecommendation": movementTypeRecommendation,
+            "preferredLanguage": preferredLanguage
+        ]
+        if !userNotes.isEmpty {
+            params["userNotes"] = userNotes
+        }
+
+        try await streamTrends(params: params)
+
+        if let completed = self.trends, !completed.isEmpty {
+            saveCached(completed)
+        }
+    }
+
+    /// Fetches the movement-type recommendation independently of the trends stream
+    /// so callers (e.g. loadTrendsIfNeeded) can warm the plan cache in parallel with
+    /// the longer-running trends streaming call. Returns an empty array when there
+    /// isn't enough lift history or the cloud function returns nothing.
+    public func fetchMovementTypeRecommendation() async throws -> [String] {
+        let result = try await loadLiftPayload()
+        guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
+            return []
+        }
+
+        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
+        let userNotes = Settings.shared.userNotes
+
+        var movementTypeParams: [String: Any] = [
+            "trainingSplit": result.trainingSplitData,
+            "preferredLanguage": preferredLanguage
+        ]
+        if !userNotes.isEmpty {
+            movementTypeParams["userNotes"] = userNotes
+        }
+
+        let response = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
+        guard let recommendation = response.data as? [String], !recommendation.isEmpty else {
+            return []
+        }
+        self.movementTypeRecommendation = recommendation
+        return recommendation
+    }
+
+    /// Loads the last `lookbackDays` of lifts from Core Data on a background context
+    /// and reshapes them into the JSON payloads expected by the trends + recommendation
+    /// cloud functions.
+    private func loadLiftPayload() async throws -> (liftData: [[String: Any]], trainingSplitData: [[String: Any]]) {
         let twoWeeksAgo = Calendar.current.date(byAdding: .day, value: -Constants.lookbackDays, to: Date()) ?? Date()
         let ymdFormatter = DateFormatter()
         ymdFormatter.dateFormat = "yyyy-MM-dd"
-
-        // Capture Settings on main actor before entering background context
         let unitsLabel = Settings.shared.units.label
 
-        state = .loading
-
-        // Phase 1: Core Data work on a background context — continuation resumes with plain value types only.
-        // No nested Task{} here: spawning an unstructured Task from inside performBackgroundTask runs it
-        // on a non-actor executor, which causes actor-isolation violations in Release builds.
-        typealias CoreDataResult = (liftData: [[String: Any]], trainingSplitData: [[String: Any]])
-        let result: CoreDataResult = try await withCheckedThrowingContinuation { continuation in
+        return try await withCheckedThrowingContinuation { continuation in
             PersistenceController.shared.container.performBackgroundTask { moc in
                 do {
                     let request: NSFetchRequest<Lift> = Lift.fetchRequest()
@@ -149,52 +225,6 @@ public class WorkoutTrendsService: ObservableObject {
                     continuation.resume(throwing: error)
                 }
             }
-        }
-
-        guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
-            state = .idle
-            self.trends = nil
-            return
-        }
-
-        // Phase 2: Firebase calls — directly async on the calling actor (no nested Task needed).
-        // await releases the main actor while the network work happens on Firebase's internal queues.
-        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-        let userNotes = Settings.shared.userNotes
-
-        var movementTypeParams: [String: Any] = [
-            "trainingSplit": result.trainingSplitData,
-            "preferredLanguage": preferredLanguage
-        ]
-        if !userNotes.isEmpty {
-            movementTypeParams["userNotes"] = userNotes
-        }
-
-        let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
-        guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String],
-              !movementTypeRecommendation.isEmpty else {
-            state = .idle
-            self.trends = nil
-            self.movementTypeRecommendation = nil
-            return
-        }
-        
-        // Store the recommendation
-        self.movementTypeRecommendation = movementTypeRecommendation
-
-        var params: [String: Any] = [
-            "lifts": result.liftData,
-            "movementTypeRecommendation": movementTypeRecommendation,
-            "preferredLanguage": preferredLanguage
-        ]
-        if !userNotes.isEmpty {
-            params["userNotes"] = userNotes
-        }
-
-        try await streamTrends(params: params)
-
-        if let completed = self.trends, !completed.isEmpty {
-            saveCached(completed)
         }
     }
 

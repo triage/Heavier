@@ -250,16 +250,26 @@ struct RootView: View {
 
     private func loadTrendsIfNeeded() async {
         Task {
-            do {
-                try await trendsService.fetchTrends()
-            } catch {
-                return
-            }
-            guard let recommendation = trendsService.movementTypeRecommendation else { return }
+            // Run the trends streaming and the recommendation→plan pipeline in parallel.
+            // fetchTrends internally re-fetches the movement-type recommendation, but the
+            // dedicated fetchMovementTypeRecommendation call returns much faster than the
+            // full trends stream, so the plan cache is ready well before the user opens
+            // the sheet.
+            async let trendsResult: Void = {
+                do { try await trendsService.fetchTrends() } catch {}
+            }()
+            async let planResult: Void = loadPlanForRecommendation()
+            _ = await (trendsResult, planResult)
+        }
+    }
+
+    private func loadPlanForRecommendation() async {
+        do {
+            let recommendation = try await trendsService.fetchMovementTypeRecommendation()
             let movementTypes = recommendation.compactMap { MovementType(rawValue: $0) }
             guard !movementTypes.isEmpty else { return }
             _ = await planService.fetchPlan(for: movementTypes)
-        }
+        } catch {}
     }
 }
 
