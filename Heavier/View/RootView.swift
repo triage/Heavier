@@ -195,9 +195,9 @@ struct RootView: View {
             if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
             } else if let trendsText = trendsService.trends {
-                TodayContainerView(
-                    date: trendsModalDate, 
-                    trendsText: trendsText, 
+                TodayView(
+                    date: trendsModalDate,
+                    trendsText: trendsText,
                     trendsService: trendsService,
                     planService: planService,
                     onSettingsChanged: {
