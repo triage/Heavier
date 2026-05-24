@@ -142,9 +142,9 @@ struct TodayView: View {
 
     *Highlights:*
 
-    • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
+    • Bench press: *good progressive overload* — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
 
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance. Rows: volume decreased last week; consider adding an extra back set to keep balance. Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
     TodayView(
         date: Date(),
