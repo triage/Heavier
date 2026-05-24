@@ -198,8 +198,12 @@ struct RootView: View {
                 TodayView(
                     date: trendsModalDate,
                     trendsText: trendsText,
-                    trendsService: trendsService,
-                    planService: planService,
+                    plan: Binding(
+                        get: { planService.plan },
+                        set: { planService.plan = $0 }
+                    ),
+                    movementTypes: (trendsService.movementTypeRecommendation ?? [])
+                        .compactMap { MovementType(rawValue: $0) },
                     onSettingsChanged: {
                         // Clear cache and refetch trends + plan via the parallel pipeline.
                         trendsService.clearCache()

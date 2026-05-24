@@ -8,8 +8,8 @@ import Foundation
 struct TodayView: View {
     let date: Date
     let trendsText: String
-    @ObservedObject var trendsService: WorkoutTrendsService
-    let planService: PlanService
+    @Binding var plan: [ExercisePlan]
+    let movementTypes: [MovementType]
     var onSettingsChanged: (() -> Void)?
     @Environment(\.managedObjectContext) var context
 
@@ -23,12 +23,6 @@ struct TodayView: View {
     @Namespace private var trendsNamespace
     /// Safe area insets of TodayView's container, captured via the reusable preference reader.
     @State private var safeAreaInsets: EdgeInsets = .init()
-
-    /// Movement types derived from the trends service's recommendation. Updates reactively
-    /// when fetchMovementTypeRecommendation/fetchTrends publishes a new value.
-    private var movementTypes: [MovementType] {
-        (trendsService.movementTypeRecommendation ?? []).compactMap { MovementType(rawValue: $0) }
-    }
     
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
@@ -42,7 +36,6 @@ struct TodayView: View {
     }
     
     var body: some View {
-        @Bindable var planService = planService
         NavigationStack {
             ScrollView {
                 WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
@@ -53,9 +46,9 @@ struct TodayView: View {
 //                    .onTapGesture {
 //                        showTrendsSheet = true
 //                    }
-                if !planService.plan.isEmpty {
+                if !plan.isEmpty {
                     VStack {
-                        PlanView(plan: $planService.plan, movementTypes: movementTypes)
+                        PlanView(plan: $plan, movementTypes: movementTypes)
                             .allowsHitTesting(false)
                             .padding(.bottom, safeAreaInsets.bottom)
                     }
@@ -86,19 +79,19 @@ struct TodayView: View {
             ExerciseView(
                 exercise: exercise,
                 managedObjectContext: context,
-                recommendedLift: planService.plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
             )
         }
         .sheet(isPresented: $showPlanSheet) {
             NavigationStack {
-                PlanView(plan: $planService.plan, movementTypes: movementTypes)
+                PlanView(plan: $plan, movementTypes: movementTypes)
                     .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
                     .navigationBarTitleDisplayMode(.inline)
                     .navigationDestination(for: Exercise.self) { exercise in
                         ExerciseView(
                             exercise: exercise,
                             managedObjectContext: context,
-                            recommendedLift: planService.plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                            recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
                         )
                     }
             }
@@ -120,6 +113,7 @@ struct TodayView: View {
 }
 
 #Preview {
+    @Previewable @State var plan: [ExercisePlan] = []
     let trendsText: String = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.
 
@@ -132,8 +126,8 @@ struct TodayView: View {
     TodayView(
         date: Date(),
         trendsText: trendsText,
-        trendsService: WorkoutTrendsService(),
-        planService: PlanService(),
+        plan: $plan,
+        movementTypes: [.legs, .core],
         onSettingsChanged: nil
     )
     .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
