@@ -38,23 +38,25 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 0) {
+                ZStack(alignment: .bottom) {
                     HStack(alignment: .top) {
                         WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                             .padding(.horizontal, Theme.Spacing.edgesDefault)
+                            .padding(.bottom, safeAreaInsets.bottom)
                             .matchedTransitionSource(id: "trends", in: trendsNamespace)
                             .onTapGesture {
                                 showTrendsSheet = true
                             }
-                            .frame(height: 350, alignment: .top)
-                            .clipped()
+                            .frame(maxHeight: .infinity)
                     }
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
                             .allowsHitTesting(false)
                             .padding(.bottom, safeAreaInsets.bottom)
+                            .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                     }
                     .frame(maxWidth: .infinity)
+                    .frame(maxHeight: 200)
                     .background(Color(UIColor.systemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                     .shadow(
@@ -65,8 +67,9 @@ struct TodayView: View {
                     )
                     .padding(.top, 0.0)
                     .padding(.horizontal, 10)
+                    .padding(.bottom, 30)
                     .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                    .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+
                     .onTapGesture {
                         showPlanSheet = true
                     }
@@ -165,6 +168,22 @@ struct TodayView: View {
 
     *Highlights:*
 
+    • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
+
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
+    • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
+
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
+    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
+    
     • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
 
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
