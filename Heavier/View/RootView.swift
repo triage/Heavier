@@ -13,20 +13,22 @@ import StoreKit
 import TipKit
 
 struct ContentView: View {
-    
+
     let viewType: RootView.ViewType
 
     private var searchHidden: Bool = true
-    
+
     @Environment(\.managedObjectContext) var context
-    
+
     @State var daySelected: DateComponents?
-    
+    @State private var safeAreaInsets: EdgeInsets = .init()
+
+
     init(viewType: RootView.ViewType) {
         self.viewType = viewType
         searchHidden = viewType == .calendar
     }
-    
+
     var body: some View {
         VStack {
             if viewType == .calendar {
@@ -36,6 +38,7 @@ struct ContentView: View {
                     .navigationTitle("Exercises")
             }
         }
+        .readSafeAreaInsets(into: $safeAreaInsets)
     }
 }
 
@@ -72,6 +75,7 @@ struct RootView: View {
     @State var settingsVisible: Bool = false
 
     @StateObject private var trendsService = WorkoutTrendsService()
+    @State private var planService = PlanService()
     @StateObject private var notificationCoordinator = NotificationCoordinator.shared
     @State private var showTrendsModal: Bool = false
     @State private var trendsModalDate: Date = Date()
@@ -191,11 +195,20 @@ struct RootView: View {
             if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
             } else if let trendsText = trendsService.trends {
-                WorkoutTrendsView(date: trendsModalDate, trendsText: trendsText, onSettingsChanged: {
-                        // Clear cache and refetch trends
+                TodayView(
+                    date: trendsModalDate,
+                    trendsText: trendsText,
+                    plan: Binding(
+                        get: { planService.plan },
+                        set: { planService.plan = $0 }
+                    ),
+                    movementTypes: (trendsService.movementTypeRecommendation ?? [])
+                        .compactMap { MovementType(rawValue: $0) },
+                    onSettingsChanged: {
+                        // Clear cache and refetch trends + plan via the parallel pipeline.
                         trendsService.clearCache()
                         Task {
-                            try? await trendsService.fetchTrends()
+                            await loadTrendsIfNeeded()
                         }
                     })
                     .onAppear {
@@ -241,10 +254,26 @@ struct RootView: View {
 
     private func loadTrendsIfNeeded() async {
         Task {
-            do {
-                try await trendsService.fetchTrends()
-            } catch {}
+            // Run the trends streaming and the recommendation→plan pipeline in parallel.
+            // fetchTrends internally re-fetches the movement-type recommendation, but the
+            // dedicated fetchMovementTypeRecommendation call returns much faster than the
+            // full trends stream, so the plan cache is ready well before the user opens
+            // the sheet.
+            async let trendsResult: Void = {
+                do { try await trendsService.fetchTrends() } catch {}
+            }()
+            async let planResult: Void = loadPlanForRecommendation()
+            _ = await (trendsResult, planResult)
         }
+    }
+
+    private func loadPlanForRecommendation() async {
+        do {
+            let recommendation = try await trendsService.fetchMovementTypeRecommendation()
+            let movementTypes = recommendation.compactMap { MovementType(rawValue: $0) }
+            guard !movementTypes.isEmpty else { return }
+            _ = await planService.fetchPlan(for: movementTypes)
+        } catch {}
     }
 }
 
