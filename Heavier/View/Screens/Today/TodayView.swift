@@ -12,7 +12,7 @@ struct TodayView: View {
     @Binding var plan: [ExercisePlan]
     @Binding var movementTypes: [MovementType]
     @Environment(\.managedObjectContext) var context
-
+    
     /// Whether the full plan is presented as a sheet (after tapping the inline card).
     @State private var showPlanSheet = false
     /// Whether the trends view is presented as a sheet (after tapping the inline trends).
@@ -23,7 +23,7 @@ struct TodayView: View {
     @Namespace private var trendsNamespace
     /// Safe area insets of TodayView's container, captured via the reusable preference reader.
     @State private var safeAreaInsets: EdgeInsets = .init()
-
+    
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
         static let planCardAspectRatio: CGFloat = 3.0 / 2.5
@@ -34,31 +34,24 @@ struct TodayView: View {
         /// Vertical shadow offset for the plan card
         static let cardShadowYOffset: CGFloat = 3
     }
-
+    
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottom) {
-                // WorkoutTrends fills the available height, inset by the bottom safe area
-                // so it never draws underneath the home indicator.
-                ScrollView {
-                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                        .padding(.horizontal, Theme.Spacing.edgesDefault)
-                        .matchedTransitionSource(id: "trends", in: trendsNamespace)
-                        .onTapGesture {
-                            showTrendsSheet = true
-                        }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.bottom, safeAreaInsets.bottom)
-
-                // Plan card pinned to the bottom of the safe area.
+            ScrollView {
+                WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                    .padding(.horizontal, Theme.Spacing.edgesDefault)
+                    .padding(.bottom, Theme.Spacing.edgesDefault)
+                    .matchedTransitionSource(id: "trends", in: trendsNamespace)
+//                    .onTapGesture {
+//                        showTrendsSheet = true
+//                    }
+                    .frame(minHeight: 300)
                 VStack {
                     PlanView(plan: $plan, movementTypes: $movementTypes)
                         .allowsHitTesting(false)
-                        .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+                        .padding(.bottom, safeAreaInsets.bottom)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(maxHeight: 200)
                 .background(Color(UIColor.systemBackground))
                 .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                 .shadow(
@@ -68,61 +61,62 @@ struct TodayView: View {
                     y: Constants.cardShadowYOffset
                 )
                 .padding(.horizontal, 10)
-                .padding(.bottom, safeAreaInsets.bottom)
                 .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
                 .onTapGesture {
                     showPlanSheet = true
                 }
+                .matchedTransitionSource(id: "planCard", in: planCardNamespace)
             }
             .ignoresSafeArea(.container, edges: .bottom)
-            .readSafeAreaInsets(into: $safeAreaInsets)
-            .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(for: Exercise.self) { exercise in
-                ExerciseView(
-                    exercise: exercise,
-                    managedObjectContext: context,
-                    recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
-                )
-            }
-            .sheet(isPresented: $showPlanSheet) {
-                NavigationStack {
-                    PlanView(plan: $plan, movementTypes: $movementTypes)
-                        .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button {
-                                    showPlanSheet = false
-                                } label: {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .foregroundStyle(.secondary)
-                                }
-                                .accessibilityLabel("Close")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .readSafeAreaInsets(into: $safeAreaInsets)
+        .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: Exercise.self) { exercise in
+            ExerciseView(
+                exercise: exercise,
+                managedObjectContext: context,
+                recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+            )
+        }
+        .sheet(isPresented: $showPlanSheet) {
+            NavigationStack {
+                PlanView(plan: $plan, movementTypes: $movementTypes)
+                    .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button {
+                                showPlanSheet = false
+                            } label: {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundStyle(.secondary)
                             }
+                            .accessibilityLabel("Close")
                         }
-                        .navigationDestination(for: Exercise.self) { exercise in
-                            ExerciseView(
-                                exercise: exercise,
-                                managedObjectContext: context,
-                                recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
-                            )
-                        }
-                }
-                .presentationDragIndicator(.visible)
-                .navigationTransition(.zoom(sourceID: "planCard", in: planCardNamespace))
-            }
-            .sheet(isPresented: $showTrendsSheet) {
-                NavigationStack {
-                    ScrollView {
-                        WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                            .padding(.top, 40)
-                            .padding(.horizontal, Theme.Spacing.edgesDefault)
                     }
-                }
-                .presentationDragIndicator(.visible)
-                .navigationTransition(.zoom(sourceID: "trends", in: trendsNamespace))
+                    .navigationDestination(for: Exercise.self) { exercise in
+                        ExerciseView(
+                            exercise: exercise,
+                            managedObjectContext: context,
+                            recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                        )
+                    }
             }
+            .presentationDragIndicator(.visible)
+            .navigationTransition(.zoom(sourceID: "planCard", in: planCardNamespace))
+        }
+        .sheet(isPresented: $showTrendsSheet) {
+            NavigationStack {
+                ScrollView {
+                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                        .padding(.top, 40)
+                        .padding(.horizontal, Theme.Spacing.edgesDefault)
+                }
+            }
+            .presentationDragIndicator(.visible)
+            .navigationTransition(.zoom(sourceID: "trends", in: trendsNamespace))
         }
     }
 }
@@ -130,7 +124,7 @@ struct TodayView: View {
 #Preview {
     @Previewable @State var plan: [ExercisePlan] = {
         let moc = PersistenceController.preview.container.viewContext
-
+        
         let exercises: [(String, String?, RecommendedLiftResponse?, Bool)] = [
             ("Romanian Deadlift", "pull",
              RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: nil, reason: nil),
@@ -151,7 +145,7 @@ struct TodayView: View {
              RecommendedLiftResponse(weight: 225, reps: 5, sets: 3, change: nil, reason: nil),
              true),
         ]
-
+        
         return exercises.map { name, movementType, lift, completed in
             let exercise = Exercise(context: moc)
             exercise.name = name
@@ -160,43 +154,29 @@ struct TodayView: View {
             return ExercisePlan(exercise: exercise, recommendedLift: lift, isCompleted: completed)
         }
     }()
-
+    
     @Previewable @State var movementTypes: [MovementType] = [.legs, .core]
     let trendsText: String = """
     Over the past two weeks you've steadily increased volume on pressing movements, but *horizontal pulling has lagged behind*.
-
+    
     *Highlights:*
-
-    • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
-
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
-    
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
-    
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     
     • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
-
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
-    
-    • Rows: volume decreased last week; consider adding an extra back set to keep balance.
-    
-    • Bench press: good progressive overload — you hit 3 sets of 8 at 185 lbs two sessions ago and maintained volume since.
-
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
-    TodayView(
-        date: Date(),
-        trendsText: trendsText,
-        onSettingsChanged: nil,
-        plan: $plan,
-        movementTypes: $movementTypes
-    )
+    Group {
+        TodayView(
+            date: Date(),
+            trendsText: trendsText,
+            onSettingsChanged: nil,
+            plan: $plan,
+            movementTypes: $movementTypes
+        )
+    }
     .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }
