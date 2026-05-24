@@ -70,6 +70,7 @@ struct TodayView: View {
                 }
             }
             .ignoresSafeArea(.container, edges: .bottom)
+            .scrollClipDisabled()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .readSafeAreaInsets(into: $safeAreaInsets)
