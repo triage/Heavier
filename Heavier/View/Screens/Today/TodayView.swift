@@ -46,26 +46,28 @@ struct TodayView: View {
 //                        showTrendsSheet = true
 //                    }
                     .frame(minHeight: 300)
-                VStack {
-                    PlanView(plan: $plan, movementTypes: $movementTypes)
-                        .allowsHitTesting(false)
-                        .padding(.bottom, safeAreaInsets.bottom)
+                if !plan.isEmpty {
+                    VStack {
+                        PlanView(plan: $plan, movementTypes: $movementTypes)
+                            .allowsHitTesting(false)
+                            .padding(.bottom, safeAreaInsets.bottom)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .background(Color(UIColor.systemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .shadow(
+                        color: Color.black.opacity(0.40),
+                        radius: Constants.cardShadowRadius,
+                        x: 0,
+                        y: Constants.cardShadowYOffset
+                    )
+                    .padding(.horizontal, 10)
+                    .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .onTapGesture {
+                        showPlanSheet = true
+                    }
+                    .matchedTransitionSource(id: "planCard", in: planCardNamespace)
                 }
-                .frame(maxWidth: .infinity)
-                .background(Color(UIColor.systemBackground))
-                .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                .shadow(
-                    color: Color.black.opacity(0.40),
-                    radius: Constants.cardShadowRadius,
-                    x: 0,
-                    y: Constants.cardShadowYOffset
-                )
-                .padding(.horizontal, 10)
-                .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                .onTapGesture {
-                    showPlanSheet = true
-                }
-                .matchedTransitionSource(id: "planCard", in: planCardNamespace)
             }
             .ignoresSafeArea(.container, edges: .bottom)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
