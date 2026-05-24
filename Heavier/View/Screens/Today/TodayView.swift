@@ -55,6 +55,7 @@ struct TodayView: View {
                     .frame(maxWidth: .infinity)
                     .background(Color(UIColor.systemBackground))
                     .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                    .compositingGroup()
                     .shadow(
                         color: Color.black.opacity(0.40),
                         radius: Constants.cardShadowRadius,
@@ -67,6 +68,7 @@ struct TodayView: View {
                         showPlanSheet = true
                     }
                     .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+                    .zIndex(1)
                 }
             }
             .ignoresSafeArea(.container, edges: .bottom)
