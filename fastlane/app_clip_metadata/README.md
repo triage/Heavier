@@ -38,16 +38,16 @@ app_clip_metadata/
 
 | Language | Locale | Subtitle |
 |----------|--------|----------|
-| English | en-US | Track your lifts instantly |
-| German | de-DE | Trainingsfortschritte sofort erfassen |
-| Spanish | es-ES | Registra tus levantamientos al instante |
-| French | fr-FR | Suivez vos séances instantanément |
-| Italian | it | Registra i tuoi allenamenti all'istante |
-| Japanese | ja | トレーニングを即座に記録 |
-| Korean | ko | 운동을 즉시 기록하세요 |
-| Portuguese | pt-PT | Regista os teus treinos instantaneamente |
-| Romanian | ro | Înregistrează-ți antrenamentele instant |
-| Swedish | sv | Registrera dina lyft direkt |
+| English | en-US | AI-Assisted Weightlifting Coach |
+| German | de-DE | KI-gestützter Krafttraining-Coach |
+| Spanish | es-ES | Entrenador de pesas asistido por IA |
+| French | fr-FR | Coach de musculation assisté par IA |
+| Italian | it | Coach di sollevamento pesi con IA |
+| Japanese | ja | AI搭載のウェイトリフティングコーチ |
+| Korean | ko | AI 기반 웨이트리프팅 코치 |
+| Portuguese | pt-PT | Treinador de musculação com IA |
+| Romanian | ro | Antrenor de haltere asistat de IA |
+| Swedish | sv | AI-assisterad tyngdlyftningscoach |
 
 ## Usage
 
