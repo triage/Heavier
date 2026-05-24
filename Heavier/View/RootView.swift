@@ -252,7 +252,13 @@ struct RootView: View {
         Task {
             do {
                 try await trendsService.fetchTrends()
-            } catch {}
+            } catch {
+                return
+            }
+            guard let recommendation = trendsService.movementTypeRecommendation else { return }
+            let movementTypes = recommendation.compactMap { MovementType(rawValue: $0) }
+            guard !movementTypes.isEmpty else { return }
+            _ = await planService.fetchPlan(for: movementTypes)
         }
     }
 }
