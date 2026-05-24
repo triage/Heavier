@@ -13,6 +13,9 @@ import FirebaseFunctions
 @Observable
 public class PlanService {
 
+    /// The most recently fetched plan. Views observing this service render whatever is here;
+    /// callers don't need to wire up their own state.
+    public var plan: [ExercisePlan] = []
     private(set) var isLoading = false
     private(set) var errorMessage: String? = nil
 
@@ -23,8 +26,10 @@ public class PlanService {
 
     // MARK: - Fetch
 
+    @discardableResult
     func fetchPlan(for movementTypes: [MovementType]) async -> [ExercisePlan] {
         if let cached = loadCached(movementTypes: movementTypes) {
+            self.plan = cached
             return cached
         }
 
@@ -100,6 +105,7 @@ public class PlanService {
 
             let plan = hydrate(array, movementTypes: movementTypes)
             saveCached(array, movementTypes: movementTypes)
+            self.plan = plan
             return plan
             #else
             return fetchExercisesFromViewContext(movementTypes: movementTypes)

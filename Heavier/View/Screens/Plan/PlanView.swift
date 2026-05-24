@@ -7,7 +7,7 @@ import SwiftUI
 
 struct PlanView: View {
     @Binding var plan: [ExercisePlan]
-    @Binding var movementTypes: [MovementType]
+    let movementTypes: [MovementType]
     @Environment(\.managedObjectContext) var context
 
     private var completedCount: Int {
@@ -220,12 +220,12 @@ struct PlanView_Previews: PreviewProvider {
         }
     }()
 
-    @State static var movementTypes: [MovementType] = [.pull, .core]
+    static let movementTypes: [MovementType] = [.pull, .core]
 
     static var previews: some View {
         Group {
-            NavigationStack { PlanView(plan: $plan, movementTypes: $movementTypes) }
-            NavigationStack { PlanView(plan: $plan, movementTypes: $movementTypes) }
+            NavigationStack { PlanView(plan: $plan, movementTypes: movementTypes) }
+            NavigationStack { PlanView(plan: $plan, movementTypes: movementTypes) }
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
         }

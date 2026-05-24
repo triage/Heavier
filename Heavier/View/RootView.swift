@@ -201,10 +201,10 @@ struct RootView: View {
                     trendsService: trendsService,
                     planService: planService,
                     onSettingsChanged: {
-                        // Clear cache and refetch trends
+                        // Clear cache and refetch trends + plan via the parallel pipeline.
                         trendsService.clearCache()
                         Task {
-                            try? await trendsService.fetchTrends()
+                            await loadTrendsIfNeeded()
                         }
                     })
                     .onAppear {

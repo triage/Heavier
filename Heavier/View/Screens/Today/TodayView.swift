@@ -8,13 +8,11 @@ import Foundation
 struct TodayView: View {
     let date: Date
     let trendsText: String
-    let trendsService: WorkoutTrendsService
+    @ObservedObject var trendsService: WorkoutTrendsService
     let planService: PlanService
     var onSettingsChanged: (() -> Void)?
     @Environment(\.managedObjectContext) var context
 
-    @State private var plan: [ExercisePlan] = []
-    @State private var movementTypes: [MovementType] = []
     /// Whether the full plan is presented as a sheet (after tapping the inline card).
     @State private var showPlanSheet = false
     /// Whether the trends view is presented as a sheet (after tapping the inline trends).
@@ -25,6 +23,12 @@ struct TodayView: View {
     @Namespace private var trendsNamespace
     /// Safe area insets of TodayView's container, captured via the reusable preference reader.
     @State private var safeAreaInsets: EdgeInsets = .init()
+
+    /// Movement types derived from the trends service's recommendation. Updates reactively
+    /// when fetchMovementTypeRecommendation/fetchTrends publishes a new value.
+    private var movementTypes: [MovementType] {
+        (trendsService.movementTypeRecommendation ?? []).compactMap { MovementType(rawValue: $0) }
+    }
     
     private enum Constants {
         /// Width-to-height ratio of the inline plan card preview
@@ -38,6 +42,7 @@ struct TodayView: View {
     }
     
     var body: some View {
+        @Bindable var planService = planService
         NavigationStack {
             ScrollView {
                 WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
@@ -48,9 +53,9 @@ struct TodayView: View {
 //                    .onTapGesture {
 //                        showTrendsSheet = true
 //                    }
-                if !plan.isEmpty {
+                if !planService.plan.isEmpty {
                     VStack {
-                        PlanView(plan: $plan, movementTypes: $movementTypes)
+                        PlanView(plan: $planService.plan, movementTypes: movementTypes)
                             .allowsHitTesting(false)
                             .padding(.bottom, safeAreaInsets.bottom)
                     }
@@ -81,19 +86,19 @@ struct TodayView: View {
             ExerciseView(
                 exercise: exercise,
                 managedObjectContext: context,
-                recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                recommendedLift: planService.plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
             )
         }
         .sheet(isPresented: $showPlanSheet) {
             NavigationStack {
-                PlanView(plan: $plan, movementTypes: $movementTypes)
+                PlanView(plan: $planService.plan, movementTypes: movementTypes)
                     .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
                     .navigationBarTitleDisplayMode(.inline)
                     .navigationDestination(for: Exercise.self) { exercise in
                         ExerciseView(
                             exercise: exercise,
                             managedObjectContext: context,
-                            recommendedLift: plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
+                            recommendedLift: planService.plan.first { $0.exercise.objectID == exercise.objectID }?.recommendedLift
                         )
                     }
             }
@@ -110,15 +115,6 @@ struct TodayView: View {
             }
             .presentationDragIndicator(.visible)
             .navigationTransition(.zoom(sourceID: "trends", in: trendsNamespace))
-        }
-        .onAppear {
-            if let recommendation = trendsService.movementTypeRecommendation {
-                movementTypes = recommendation.compactMap { MovementType(rawValue: $0) }
-            }
-        }
-        .task(id: movementTypes) {
-            plan = []
-            plan = await planService.fetchPlan(for: movementTypes)
         }
     }
 }
