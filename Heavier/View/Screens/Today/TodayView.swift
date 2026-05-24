@@ -37,42 +37,41 @@ struct TodayView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                ZStack(alignment: .bottom) {
-                    HStack(alignment: .top) {
-                        WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
-                            .padding(.horizontal, Theme.Spacing.edgesDefault)
-                            .padding(.bottom, safeAreaInsets.bottom)
-                            .matchedTransitionSource(id: "trends", in: trendsNamespace)
-                            .onTapGesture {
-                                showTrendsSheet = true
-                            }
-                            .frame(maxHeight: .infinity)
-                    }
-                    VStack {
-                        PlanView(plan: $plan, movementTypes: $movementTypes)
-                            .allowsHitTesting(false)
-                            .padding(.bottom, safeAreaInsets.bottom)
-                            .matchedTransitionSource(id: "planCard", in: planCardNamespace)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(maxHeight: 200)
-                    .background(Color(UIColor.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                    .shadow(
-                        color: Color.black.opacity(0.40),
-                        radius: Constants.cardShadowRadius,
-                        x: 0,
-                        y: Constants.cardShadowYOffset
-                    )
-                    .padding(.top, 0.0)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 30)
-                    .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+            ZStack(alignment: .bottom) {
+                // WorkoutTrends fills the available height, inset by the bottom safe area
+                // so it never draws underneath the home indicator.
+                ScrollView {
+                    WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
+                        .padding(.horizontal, Theme.Spacing.edgesDefault)
+                        .matchedTransitionSource(id: "trends", in: trendsNamespace)
+                        .onTapGesture {
+                            showTrendsSheet = true
+                        }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.bottom, safeAreaInsets.bottom)
 
-                    .onTapGesture {
-                        showPlanSheet = true
-                    }
+                // Plan card pinned to the bottom of the safe area.
+                VStack {
+                    PlanView(plan: $plan, movementTypes: $movementTypes)
+                        .allowsHitTesting(false)
+                        .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(maxHeight: 200)
+                .background(Color(UIColor.systemBackground))
+                .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                .shadow(
+                    color: Color.black.opacity(0.40),
+                    radius: Constants.cardShadowRadius,
+                    x: 0,
+                    y: Constants.cardShadowYOffset
+                )
+                .padding(.horizontal, 10)
+                .padding(.bottom, safeAreaInsets.bottom)
+                .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                .onTapGesture {
+                    showPlanSheet = true
                 }
             }
             .ignoresSafeArea(.container, edges: .bottom)
