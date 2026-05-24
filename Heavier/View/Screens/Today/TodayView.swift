@@ -40,12 +40,12 @@ struct TodayView: View {
             ScrollView {
                 WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                     .padding(.horizontal, Theme.Spacing.edgesDefault)
-                    .padding(.bottom, Theme.Spacing.edgesDefault)
+                    .padding(.vertical, Theme.Spacing.edgesDefault)
+                    .frame(minHeight: 300)
                     .matchedTransitionSource(id: "trends", in: trendsNamespace)
 //                    .onTapGesture {
 //                        showTrendsSheet = true
 //                    }
-                    .frame(minHeight: 300)
                 if !plan.isEmpty {
                     VStack {
                         PlanView(plan: $plan, movementTypes: $movementTypes)
@@ -87,17 +87,6 @@ struct TodayView: View {
                 PlanView(plan: $plan, movementTypes: $movementTypes)
                     .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
                     .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                showPlanSheet = false
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityLabel("Close")
-                        }
-                    }
                     .navigationDestination(for: Exercise.self) { exercise in
                         ExerciseView(
                             exercise: exercise,
@@ -171,14 +160,12 @@ struct TodayView: View {
     
     • Rows: volume decreased last week; consider adding an extra back set to keep balance.
     """
-    Group {
-        TodayView(
-            date: Date(),
-            trendsText: trendsText,
-            onSettingsChanged: nil,
-            plan: $plan,
-            movementTypes: $movementTypes
-        )
-    }
+    TodayView(
+        date: Date(),
+        trendsText: trendsText,
+        onSettingsChanged: nil,
+        plan: $plan,
+        movementTypes: $movementTypes
+    )
     .environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
 }
