@@ -1,1 +1,0 @@
-Release notes are written here by the /ios-release skill before each upload.
