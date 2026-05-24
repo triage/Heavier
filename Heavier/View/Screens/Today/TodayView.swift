@@ -40,7 +40,7 @@ struct TodayView: View {
             ScrollView {
                 WorkoutTrendsView(date: date, trendsText: trendsText, onSettingsChanged: onSettingsChanged)
                     .padding(.horizontal, Theme.Spacing.edgesDefault)
-                    .padding(.vertical, Theme.Spacing.edgesDefault)
+                    .padding(.top, Theme.Spacing.edgesDefault)
                     .frame(minHeight: 300)
                     .matchedTransitionSource(id: "trends", in: trendsNamespace)
 //                    .onTapGesture {
@@ -48,32 +48,36 @@ struct TodayView: View {
 //                    }
                 if !plan.isEmpty {
                     VStack {
-                        PlanView(plan: $plan, movementTypes: movementTypes)
-                            .allowsHitTesting(false)
-                            .padding(.bottom, safeAreaInsets.bottom)
+                        VStack {
+                            PlanView(plan: $plan, movementTypes: movementTypes)
+                                .allowsHitTesting(false)
+                                .padding(.bottom, safeAreaInsets.bottom)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .background(Color(UIColor.systemBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                        .shadow(
+                            color: Color.black.opacity(0.40),
+                            radius: Constants.cardShadowRadius,
+                            x: 0,
+                            y: Constants.cardShadowYOffset
+                        )
+                        .padding(.vertical, 25)
+                        .padding(.horizontal, 10)
+                        .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
+                        .onTapGesture {
+                            showPlanSheet = true
+                        }
+                        .matchedTransitionSource(id: "planCard", in: planCardNamespace)
+                        .zIndex(1)
                     }
-                    .frame(maxWidth: .infinity)
-                    .background(Color(UIColor.systemBackground))
-                    .clipShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                    .compositingGroup()
-                    .shadow(
-                        color: Color.black.opacity(0.40),
-                        radius: Constants.cardShadowRadius,
-                        x: 0,
-                        y: Constants.cardShadowYOffset
-                    )
-                    .padding(.horizontal, 10)
-                    .contentShape(RoundedRectangle(cornerRadius: Constants.cardCornerRadius))
-                    .onTapGesture {
-                        showPlanSheet = true
-                    }
-                    .matchedTransitionSource(id: "planCard", in: planCardNamespace)
-                    .zIndex(1)
                 }
             }
             .ignoresSafeArea(.container, edges: .bottom)
-            .scrollClipDisabled()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentMargins(.top, 20.0, for: .scrollIndicators)
+            .contentMargins(.bottom, 50, for: .scrollIndicators)
+            .contentMargins(.bottom, -25, for: .scrollContent)
         }
         .readSafeAreaInsets(into: $safeAreaInsets)
         .navigationTitle(date.formatted(.dateTime.month(.wide).day().year()))
