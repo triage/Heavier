@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavier를 사용해 주셔서 감사합니다! 버전 1.35.0에서는 오늘의 운동 추천에 권장 운동과 목표를 추가하여 업데이트했습니다!

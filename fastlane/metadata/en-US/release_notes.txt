@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Thank you for using Heavier! In 1.35.0, we updated our recommendations for today's workout, by adding recommended exercises and goals!

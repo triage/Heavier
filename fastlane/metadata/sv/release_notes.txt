@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Tack för att du använder Heavier! I version 1.35.0 uppdaterade vi våra rekommendationer för dagens träning genom att lägga till rekommenderade övningar och mål!
