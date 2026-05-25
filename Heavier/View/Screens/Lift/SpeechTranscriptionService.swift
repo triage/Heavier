@@ -6,6 +6,7 @@
 import Foundation
 import Speech
 import AVFoundation
+import Accelerate
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
 #endif
@@ -28,6 +29,7 @@ enum SpeechTranscriptionState {
 @MainActor
 class SpeechTranscriptionService: ObservableObject {
     @Published var state: SpeechTranscriptionState = .idle
+    @Published var audioLevel: Float = 0
 
     private let speechRecognizer = SFSpeechRecognizer()
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
@@ -39,6 +41,8 @@ class SpeechTranscriptionService: ObservableObject {
         static let functionName = "speech_parse_lifts"
         /// Nanoseconds of silence after the last partial result before auto-stopping
         static let silenceTimeoutNanoseconds: UInt64 = 2_000_000_000
+        /// Noise floor in dB for normalizing audio level (0 dB = full scale, -silenceFloorDB = silence)
+        static let silenceFloorDB: Float = 50
     }
 
     func requestPermissionsAndStart() async {
@@ -87,6 +91,13 @@ class SpeechTranscriptionService: ObservableObject {
         let format = inputNode.outputFormat(forBus: 0)
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.recognitionRequest?.append(buffer)
+            let frameCount = vDSP_Length(buffer.frameLength)
+            guard frameCount > 0, let channelData = buffer.floatChannelData?[0] else { return }
+            var meanSquare: Float = 0
+            vDSP_measqv(channelData, 1, &meanSquare, frameCount)
+            let db = 20 * log10(max(sqrt(meanSquare), 1e-7))
+            let normalized = max(0, min(1, (db + Constants.silenceFloorDB) / Constants.silenceFloorDB))
+            Task { @MainActor [weak self] in self?.audioLevel = normalized }
         }
 
         recognitionTask = speechRecognizer?.recognitionTask(with: recognitionRequest) { [weak self] result, _ in
@@ -131,6 +142,7 @@ class SpeechTranscriptionService: ObservableObject {
         recognitionTask = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
+        audioLevel = 0
         state = .processing(transcription: transcription)
         Task { await parseTranscription(transcription) }
     }
@@ -146,6 +158,7 @@ class SpeechTranscriptionService: ObservableObject {
         recognitionTask?.cancel()
         recognitionRequest = nil
         recognitionTask = nil
+        audioLevel = 0
         state = .idle
     }
 
