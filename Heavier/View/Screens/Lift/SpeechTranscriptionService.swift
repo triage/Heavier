@@ -59,6 +59,10 @@ class SpeechTranscriptionService: ObservableObject {
     }
 
     private func startRecording() {
+#if targetEnvironment(simulator)
+        state = .error("Speech recording is not supported on the iOS Simulator. Please test on a real device.")
+        return
+#else
         recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
         guard let recognitionRequest else {
             state = .error("Unable to create recognition request.")
@@ -103,6 +107,7 @@ class SpeechTranscriptionService: ObservableObject {
         }
 
         state = .recording(transcription: "")
+#endif
     }
 
     func stopRecording() {
