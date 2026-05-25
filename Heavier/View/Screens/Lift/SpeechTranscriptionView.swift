@@ -217,3 +217,28 @@ private struct SpeechErrorView: View {
         static let cornerRadiusMultiplier: CGFloat = 2
     }
 }
+#Preview("Recording - Empty") {
+    SpeechRecordingView(transcription: "") {
+        print("Stop recording")
+    }
+}
+
+#Preview("Recording - With Transcription") {
+    SpeechRecordingView(transcription: "3 sets of 10 reps at 135 pounds") {
+        print("Stop recording")
+    }
+}
+
+#Preview("Recording - Long Transcription") {
+    SpeechRecordingView(transcription: "I did 4 sets of 8 reps at 225 pounds for bench press and then 3 sets of 12 reps at 185 pounds") {
+        print("Stop recording")
+    }
+}
+
+#Preview("Recording - Dark Mode") {
+    SpeechRecordingView(transcription: "5 sets of 5 reps at 315 pounds") {
+        print("Stop recording")
+    }
+    .preferredColorScheme(.dark)
+}
+

@@ -340,7 +340,8 @@ struct LiftView: View {
 #if !APPCLIP
                 .blur(radius: showingSpeechTranscription ? Constants.speechOverlayBlurRadius : 0)
                 .allowsHitTesting(!showingSpeechTranscription)
-
+#endif
+#if !APPCLIP
                 if showingSpeechTranscription {
                     SpeechTranscriptionView(
                         onConfirm: { lifts in saveLifts(lifts) },
