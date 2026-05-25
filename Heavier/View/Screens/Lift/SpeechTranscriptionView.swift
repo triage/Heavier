@@ -210,14 +210,12 @@ struct SpeechResultsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: Theme.Spacing.small) {
                         Text("\(lift.sets) sets × \(lift.reps) reps")
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
                         Text("\(Lift.weightsFormatter.string(from: NSNumber(value: lift.weight))!) \(Settings.shared.units.label)")
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.medium)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
                             .foregroundColor(.secondary)
                     }
                     Spacer()
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
                 }
                 .padding(Theme.Spacing.medium)
                 .background(Color(.secondarySystemBackground))
