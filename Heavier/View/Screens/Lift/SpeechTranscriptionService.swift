@@ -38,7 +38,7 @@ class SpeechTranscriptionService: ObservableObject {
     private enum Constants {
         static let functionName = "speech_parse_lifts"
         /// Nanoseconds of silence after the last partial result before auto-stopping
-        static let silenceTimeoutNanoseconds: UInt64 = 1_500_000_000
+        static let silenceTimeoutNanoseconds: UInt64 = 2_000_000_000
     }
 
     func requestPermissionsAndStart() async {
