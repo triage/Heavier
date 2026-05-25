@@ -33,9 +33,12 @@ class SpeechTranscriptionService: ObservableObject {
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
     private var recognitionTask: SFSpeechRecognitionTask?
     private let audioEngine = AVAudioEngine()
+    private var silenceTimer: Task<Void, Never>?
 
     private enum Constants {
         static let functionName = "speech_parse_lifts"
+        /// Nanoseconds of silence after the last partial result before auto-stopping
+        static let silenceTimeoutNanoseconds: UInt64 = 1_500_000_000
     }
 
     func requestPermissionsAndStart() async {
@@ -90,8 +93,16 @@ class SpeechTranscriptionService: ObservableObject {
             guard let self, let result else { return }
             Task { @MainActor [weak self] in
                 guard let self else { return }
+                let transcription = result.bestTranscription.formattedString
                 if case .recording = self.state {
-                    self.state = .recording(transcription: result.bestTranscription.formattedString)
+                    self.state = .recording(transcription: transcription)
+                    if !transcription.isEmpty {
+                        self.resetSilenceTimer()
+                    }
+                }
+                if result.isFinal {
+                    self.cancelSilenceTimer()
+                    self.stopRecording()
                 }
             }
         }
@@ -111,6 +122,7 @@ class SpeechTranscriptionService: ObservableObject {
     func stopRecording() {
         guard case .recording(let transcription) = state else { return }
 
+        cancelSilenceTimer()
         audioEngine.stop()
         audioEngine.inputNode.removeTap(onBus: 0)
         recognitionRequest?.endAudio()
@@ -124,6 +136,7 @@ class SpeechTranscriptionService: ObservableObject {
     }
 
     func reset() {
+        cancelSilenceTimer()
         if audioEngine.isRunning {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)
@@ -134,6 +147,20 @@ class SpeechTranscriptionService: ObservableObject {
         recognitionRequest = nil
         recognitionTask = nil
         state = .idle
+    }
+
+    private func resetSilenceTimer() {
+        silenceTimer?.cancel()
+        silenceTimer = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Constants.silenceTimeoutNanoseconds)
+            guard !Task.isCancelled else { return }
+            await self?.stopRecording()
+        }
+    }
+
+    private func cancelSilenceTimer() {
+        silenceTimer?.cancel()
+        silenceTimer = nil
     }
 
     private func parseTranscription(_ transcription: String) async {
