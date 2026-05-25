@@ -77,21 +77,13 @@ private struct SpeechRecordingView: View {
                         .foregroundColor(.secondary)
                 } else {
                     Text(transcription)
+                        .sfDisplay(.bold, size: 40.0)
                         .multilineTextAlignment(.center)
                 }
             }
             .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
             .padding(.horizontal)
 
-            Button(action: onStop) {
-                Text("Done")
-                    .padding(Theme.Spacing.medium)
-                    .frame(maxWidth: .infinity)
-                    .foregroundColor(.white)
-                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-            }
-            .background(Color.red)
-            .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
             Spacer()
         }
     }
