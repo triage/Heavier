@@ -2,9 +2,10 @@ from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
+import re
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
-import re
+from utils import unwrap_protobuf_wrappers
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
 def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
@@ -58,34 +59,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         # return https_fn.Response("'lifts' must be an array of objects", status=400)
 
     # Include lifts in the prompt so the model can consider them when producing goals
-    _INT_RE = re.compile(r"^-?\d+$")
-    _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
-
-    def _unwrap_protobuf_wrappers(obj):
-        # Recursively unwrap protobuf wrapper objects like:
-        # {'@type': 'type.googleapis.com/google.protobuf.Int64Value', 'value': '45'}
-        if isinstance(obj, dict):
-            if "@type" in obj and "value" in obj:
-                return _unwrap_protobuf_wrappers(obj["value"])
-            return {k: _unwrap_protobuf_wrappers(v) for k, v in obj.items()}
-        if isinstance(obj, list):
-            return [_unwrap_protobuf_wrappers(v) for v in obj]
-        if isinstance(obj, str):
-            s = obj.strip()
-            if _INT_RE.match(s):
-                try:
-                    return int(s)
-                except Exception:
-                    return obj
-            if _FLOAT_RE.match(s):
-                try:
-                    return float(s)
-                except Exception:
-                    return obj
-            return obj
-        return obj
-
-    processed_lifts = _unwrap_protobuf_wrappers(lifts)
+    processed_lifts = unwrap_protobuf_wrappers(lifts)
     logger.info(f"processed lifts:${processed_lifts}")
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False)
 

@@ -2,10 +2,10 @@ from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
-import re
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from utils import unwrap_protobuf_wrappers
 
 
 @https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
@@ -115,32 +115,7 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
         preferred_language = str(preferred_language).strip()
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
-    _INT_RE = re.compile(r"^-?\d+$")
-    _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
-
-    def _unwrap_protobuf_wrappers(obj):
-        if isinstance(obj, dict):
-            if "@type" in obj and "value" in obj:
-                return _unwrap_protobuf_wrappers(obj["value"])
-            return {k: _unwrap_protobuf_wrappers(v) for k, v in obj.items()}
-        if isinstance(obj, list):
-            return [_unwrap_protobuf_wrappers(v) for v in obj]
-        if isinstance(obj, str):
-            s = obj.strip()
-            if _INT_RE.match(s):
-                try:
-                    return int(s)
-                except Exception:
-                    return obj
-            if _FLOAT_RE.match(s):
-                try:
-                    return float(s)
-                except Exception:
-                    return obj
-            return obj
-        return obj
-
-    processed_lifts = _unwrap_protobuf_wrappers(lifts)
+    processed_lifts = unwrap_protobuf_wrappers(lifts)
     logger.info(f"processed_lifts: {processed_lifts}")
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
@@ -148,7 +123,7 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
     training_split_section = ""
     training_split_directions = ""
     if training_split is not None:
-        processed_training_split = _unwrap_protobuf_wrappers(training_split)
+        processed_training_split = unwrap_protobuf_wrappers(training_split)
         logger.info(f"processed_training_split: {processed_training_split}")
         training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
         training_split_directions = """
@@ -178,7 +153,7 @@ Historical Training Split:
     # Process movementTypeRecommendation if provided
     movement_type_focus_section = ""
     if movement_type_recommendation is not None:
-        processed_movement_type_recommendation = _unwrap_protobuf_wrappers(movement_type_recommendation)
+        processed_movement_type_recommendation = unwrap_protobuf_wrappers(movement_type_recommendation)
         logger.info(f"processed_movement_type_recommendation: {processed_movement_type_recommendation}")
         movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
         movement_type_focus_section = f"""
@@ -205,7 +180,7 @@ IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {prefer
 
     prompt = f"""
 
-    You are a strength coach and data analyst
+    You are a strength training coach and data analyst
     This is a weightlifting app focused on progressive overload.
     {language_instruction}
     You will receive a JSON array of recent lifts (last ~2 weeks):
@@ -217,16 +192,13 @@ IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {prefer
     ]
 {training_split_directions}
 
-    Return: concise, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Return: 1-3 short paragraphs of concise, unformatted text describing trends, progress, weaknesses, and recommendations.
     Focus on the recommended muscle group or movement type for today based on their training split
     Suggestion: Begin with a recommendation of today's muscle group/movement type
-    Suggestion: (optional) Identify when they deviated from or missed planned movementTypes
-    Suggestion: Analyze training volume and intensity per movement type
-    Suggestion: Provide actionable advice for next sessions
-    Suggestion: Look for evidence of progressive overload
-    Suggestion: Notice when they hit a plateau
+    Suggestion: (optional) Identify over-training a muscle group
+    Suggestion: Analyze training volume and intensity
+    Suggestion: Identify when they hit a plateau, and provide advice to bust through
     Suggestion: Provide some encouragement
-    Suggestion: Consider a training split for "leg day" could also be "push" that works quadriceps or "pull" targeting glutes/hamstrings
     Highlight key parts and headings in markdown bold, example:
         Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
         Example: **Highlights:**

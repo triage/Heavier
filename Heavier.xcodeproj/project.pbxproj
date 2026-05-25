@@ -91,6 +91,14 @@
 		0784FF6E2F2E726A0037EECF /* Exercises.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0784FF6D2F2E726A0037EECF /* Exercises.xcstrings */; };
 		0784FF6F2F2E726A0037EECF /* Exercises.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0784FF6D2F2E726A0037EECF /* Exercises.xcstrings */; };
 		07899CEB252191EF006C85B1 /* ExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07899CEA252191EF006C85B1 /* ExerciseView.swift */; };
+		07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0125476ABC00D12301 /* PlanView.swift */; };
+		07CAFE0425476ABC00D12304 /* ExercisePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0225476ABC00D12302 /* ExercisePlan.swift */; };
+		07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0125476ABC00D12301 /* PlanView.swift */; };
+		07CAFE0725476ABC00D12307 /* ExercisePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0225476ABC00D12302 /* ExercisePlan.swift */; };
+		07CAFE0825476ABC00D12308 /* PlanService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0925476ABC00D12309 /* PlanService.swift */; };
+		07CAFE0A25476ABC00D1230A /* PlanService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0925476ABC00D12309 /* PlanService.swift */; };
+		07CAFE1025476ABC00D12310 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0F25476ABC00D1230F /* TodayView.swift */; };
+		07CAFE1125476ABC00D12311 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0F25476ABC00D1230F /* TodayView.swift */; };
 		078B4C742EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		078B4C752EEE055D004B48DA /* RecommendedLift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C732EEE055D004B48DA /* RecommendedLift.swift */; };
 		078B4C772EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */; };
@@ -161,6 +169,8 @@
 		798BB51D2597E6AE00171407 /* ObservableValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 798BB51C2597E6AE00171407 /* ObservableValue.swift */; };
 		7994F6D125A9E71F004C14A9 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7994F6D025A9E71F004C14A9 /* Screen.swift */; };
 		7994F6D825AA0970004C14A9 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7994F6D025A9E71F004C14A9 /* Screen.swift */; };
+		07A1B2C30000000000000002 /* SafeAreaInsets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A1B2C30000000000000001 /* SafeAreaInsets.swift */; };
+		07A1B2C30000000000000003 /* SafeAreaInsets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A1B2C30000000000000001 /* SafeAreaInsets.swift */; };
 		79968A7925AD365400E318BE /* BlackOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A7825AD365400E318BE /* BlackOverlay.swift */; };
 		79968A8025AD365E00E318BE /* BlackOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A7825AD365400E318BE /* BlackOverlay.swift */; };
 		79968A8825AD368900E318BE /* UIScrollViewDelegateObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A8725AD368900E318BE /* UIScrollViewDelegateObservable.swift */; };
@@ -393,6 +403,10 @@
 		07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListViewObservable.swift; sourceTree = "<group>"; };
 		07D435142547CD5900F16668 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
 		07D435392547D68B00F16668 /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
+		07CAFE0125476ABC00D12301 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
+		07CAFE0225476ABC00D12302 /* ExercisePlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePlan.swift; sourceTree = "<group>"; };
+		07CAFE0925476ABC00D12309 /* PlanService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanService.swift; sourceTree = "<group>"; };
+		07CAFE0F25476ABC00D1230F /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		07D4A3F426B726EE00C1F243 /* RootCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCalendarView.swift; sourceTree = "<group>"; };
 		07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 8.xcdatamodel"; sourceTree = "<group>"; };
 		07D69DDC2D230F9500AD86EB /* MovementTypeSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MovementTypeSelector.swift; sourceTree = "<group>"; };
@@ -419,6 +433,7 @@
 		798BB51A2597E62100171407 /* Overload 4.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 4.xcdatamodel"; sourceTree = "<group>"; };
 		798BB51C2597E6AE00171407 /* ObservableValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableValue.swift; sourceTree = "<group>"; };
 		7994F6D025A9E71F004C14A9 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
+		07A1B2C30000000000000001 /* SafeAreaInsets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeAreaInsets.swift; sourceTree = "<group>"; };
 		79968A7825AD365400E318BE /* BlackOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlackOverlay.swift; sourceTree = "<group>"; };
 		79968A8725AD368900E318BE /* UIScrollViewDelegateObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIScrollViewDelegateObservable.swift; sourceTree = "<group>"; };
 		79B687F9259A87B500845127 /* HeavierAppClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HeavierAppClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -648,14 +663,34 @@
 				0784FF602F2C5CA10037EECF /* Notifications */,
 				0784FF5A2F2C5C840037EECF /* WorkoutSummary */,
 				0725E24D2F094F1B001DAA93 /* WorkoutTrends */,
+				07CAFE0E25476ABC00D1230E /* Today */,
 				07D4A3F326B726DE00C1F243 /* Calendar */,
 				0781F2A1254E416100B9AE63 /* Lift */,
 				0798EAF025771CA200008A28 /* Settings */,
 				79F72E6C25AB5B1A00C38F2E /* Exercise */,
 				79F72E8D25AB5F0C00C38F2E /* LiftsOnDate */,
 				79F72E9425AB5F1500C38F2E /* List */,
+				07CAFE0525476ABC00D12305 /* Plan */,
 			);
 			path = Screens;
+			sourceTree = "<group>";
+		};
+		07CAFE0E25476ABC00D1230E /* Today */ = {
+			isa = PBXGroup;
+			children = (
+				07CAFE0F25476ABC00D1230F /* TodayView.swift */,
+			);
+			path = Today;
+			sourceTree = "<group>";
+		};
+		07CAFE0525476ABC00D12305 /* Plan */ = {
+			isa = PBXGroup;
+			children = (
+				07CAFE0125476ABC00D12301 /* PlanView.swift */,
+				07CAFE0225476ABC00D12302 /* ExercisePlan.swift */,
+				07CAFE0925476ABC00D12309 /* PlanService.swift */,
+			);
+			path = Plan;
 			sourceTree = "<group>";
 		};
 		0781F2A1254E416100B9AE63 /* Lift */ = {
@@ -818,6 +853,7 @@
 				07D435142547CD5900F16668 /* Fonts.swift */,
 				7994F6D025A9E71F004C14A9 /* Screen.swift */,
 				3A217D1F28B158C800E4EA29 /* NavigationDestination.swift */,
+				07A1B2C30000000000000001 /* SafeAreaInsets.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -1393,6 +1429,10 @@
 				79B6B9DB25AD43F9008EC2DC /* CalendarButton.swift in Sources */,
 				07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */,
 				07D4353A2547D68B00F16668 /* ListView.swift in Sources */,
+				07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */,
+				07CAFE0425476ABC00D12304 /* ExercisePlan.swift in Sources */,
+				07CAFE0825476ABC00D12308 /* PlanService.swift in Sources */,
+				07CAFE1025476ABC00D12310 /* TodayView.swift in Sources */,
 				076053E12F390BB90039B72A /* RecordLiftShortcutPhrases.swift in Sources */,
 				07BE0170254D16B7007E2BB7 /* MostRecentLift.swift in Sources */,
 				07FE35892F09F0AF00B44A2A /* BackgroundFetchManager.swift in Sources */,
@@ -1401,6 +1441,7 @@
 				79CAC6F8258F120400B32630 /* GroupedLiftsOnDay.swift in Sources */,
 				077F8F3C25697D3B0075B307 /* LiftsObservable.swift in Sources */,
 				7994F6D125A9E71F004C14A9 /* Screen.swift in Sources */,
+				07A1B2C30000000000000002 /* SafeAreaInsets.swift in Sources */,
 				077F8F4125697E060075B307 /* Lift+FetchRequest.swift in Sources */,
 				070221912572BA8800456C4C /* DateComponents+Range.swift in Sources */,
 				79B8B27125A26A410099D932 /* UIEdgeInsets+Edges.swift in Sources */,
@@ -1451,6 +1492,10 @@
 				0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				79B688C0259A89FB00845127 /* LiftsOnDateView.swift in Sources */,
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
+				07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */,
+				07CAFE0725476ABC00D12307 /* ExercisePlan.swift in Sources */,
+				07CAFE0A25476ABC00D1230A /* PlanService.swift in Sources */,
+				07CAFE1125476ABC00D12311 /* TodayView.swift in Sources */,
 				79F72E7925AB5CA600C38F2E /* OlderLifts.swift in Sources */,
 				79B688C2259A89FB00845127 /* RootView.swift in Sources */,
 				0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */,
@@ -1513,6 +1558,7 @@
 				0753DCAE2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */,
 				07D22D5328B9A39D003B9A62 /* ListViewObservable.swift in Sources */,
 				7994F6D825AA0970004C14A9 /* Screen.swift in Sources */,
+				07A1B2C30000000000000003 /* SafeAreaInsets.swift in Sources */,
 				79B688AC259A89CD00845127 /* TextView.swift in Sources */,
 				79B687FC259A87B500845127 /* HeavierAppClipApp.swift in Sources */,
 				79B8B27E25A26AA30099D932 /* UIEdgeInsets+Edges.swift in Sources */,
@@ -1693,7 +1739,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1722,7 +1768,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1789,7 +1835,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG APPCLIP";
@@ -1815,7 +1861,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPCLIP;
