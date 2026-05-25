@@ -351,6 +351,9 @@ struct LiftView: View {
                     SpeechTranscriptionView { lifts in
                         self.saveLifts(lifts)
                     }
+#else
+                default:
+                    EmptyView()
 #endif
                 }
             }
