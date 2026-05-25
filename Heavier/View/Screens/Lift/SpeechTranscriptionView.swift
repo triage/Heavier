@@ -7,52 +7,56 @@ import SwiftUI
 
 struct SpeechTranscriptionView: View {
     @StateObject private var service = SpeechTranscriptionService()
-    @Environment(\.dismiss) private var dismiss
 
     let onConfirm: ([TranscribedLift]) -> Void
+    let onDismiss: () -> Void
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: Theme.Spacing.large) {
-                switch service.state {
-                case .idle:
-                    SpeechIdleView {
-                        Task { await service.requestPermissionsAndStart() }
-                    }
-                case .recording(let transcription):
-                    SpeechRecordingView(transcription: transcription) {
-                        service.stopRecording()
-                    }
-                case .processing(let transcription):
-                    SpeechProcessingView(transcription: transcription)
-                case .results(let lifts):
-                    SpeechResultsView(
-                        lifts: lifts,
-                        onRetry: { service.reset() },
-                        onConfirm: {
-                            onConfirm(lifts)
-                            dismiss()
-                        }
-                    )
-                case .error(let message):
-                    SpeechErrorView(message: message) {
-                        service.reset()
-                    }
-                }
+        VStack(spacing: Theme.Spacing.large) {
+            HStack {
                 Spacer()
-            }
-            .padding(Theme.Spacing.large)
-            .navigationTitle("Record by Voice")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        service.reset()
-                        dismiss()
-                    }
+                Button(action: {
+                    service.reset()
+                    onDismiss()
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: Constants.dismissButtonSize))
+                        .foregroundStyle(.secondary)
                 }
             }
+
+            switch service.state {
+            case .idle:
+                SpeechIdleView {
+                    Task { await service.requestPermissionsAndStart() }
+                }
+            case .recording(let transcription):
+                SpeechRecordingView(transcription: transcription) {
+                    service.stopRecording()
+                }
+            case .processing(let transcription):
+                SpeechProcessingView(transcription: transcription)
+            case .results(let lifts):
+                SpeechResultsView(
+                    lifts: lifts,
+                    onRetry: { service.reset() },
+                    onConfirm: {
+                        onConfirm(lifts)
+                        onDismiss()
+                    }
+                )
+            case .error(let message):
+                SpeechErrorView(message: message) {
+                    service.reset()
+                }
+            }
+            Spacer()
         }
+        .padding(Theme.Spacing.large)
+    }
+
+    private enum Constants {
+        static let dismissButtonSize: CGFloat = 28
     }
 }
 

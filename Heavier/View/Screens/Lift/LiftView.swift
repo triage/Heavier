@@ -65,19 +65,26 @@ struct LiftView: View {
     enum SheetType: Identifiable {
         case calendar
         case notes
-        case speechTranscription
 
         // swiftlint:disable:next identifier_name
         var id: Int {
             hashValue
         }
     }
-    
+
+    private enum Constants {
+        /// Blur radius applied to the LiftView content when the speech overlay is visible
+        static let speechOverlayBlurRadius: CGFloat = 6
+    }
+
     @State var reps: Float
     @State var sets: Float
     @State var weight: Float
     @State var notes: String = ""
     @State var sheetType: SheetType?
+#if !APPCLIP
+    @State private var showingSpeechTranscription = false
+#endif
     
     @Binding var presented: Bool
     
@@ -240,95 +247,113 @@ struct LiftView: View {
 
     var body: some View {
         NavigationView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.large) {
-                ScrollView {
+            ZStack {
+                VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+                    ScrollView {
 #if !APPCLIP
-            TappableTipView(tip: RecordLiftSiriTip())
-                        .padding(.bottom, Theme.Spacing.medium)
+                        TappableTipView(tip: RecordLiftSiriTip())
+                            .padding(.bottom, Theme.Spacing.medium)
 #endif
-                    MostRecentLift(lift: lift)
-                    VStack(alignment: .leading, spacing: Theme.Spacing.large) {
-                        HStack {
-                            Button(action: {
-                                sheetType = .calendar
-                            }, label: {
-                                DateButton(date: $dateObserved.value)
-                            })
+                        MostRecentLift(lift: lift)
+                        VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+                            HStack {
+                                Button(action: {
+                                    sheetType = .calendar
+                                }, label: {
+                                    DateButton(date: $dateObserved.value)
+                                })
 
-                            Button(action: {
-                                sheetType = .notes
-                            }, label: {
-                                LiftButton(
-                                    text: String(localized: "Notes", comment: "Notes"),
-                                    imageName: "note.text",
-                                    selected: notes.count > 0,
-                                    imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
-                                )
-                            })
+                                Button(action: {
+                                    sheetType = .notes
+                                }, label: {
+                                    LiftButton(
+                                        text: String(localized: "Notes", comment: "Notes"),
+                                        imageName: "note.text",
+                                        selected: notes.count > 0,
+                                        imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
+                                    )
+                                })
 
 #if !APPCLIP
-                            Button(action: {
-                                sheetType = .speechTranscription
-                            }, label: {
-                                LiftButton(
-                                    text: String(localized: "Voice", comment: "Voice transcription"),
-                                    imageName: "mic.fill",
-                                    selected: false,
-                                    imageNameTrailing: nil
-                                )
-                            })
+                                Button(action: {
+                                    showingSpeechTranscription = true
+                                }, label: {
+                                    LiftButton(
+                                        text: String(localized: "Voice", comment: "Voice transcription"),
+                                        imageName: "mic.fill",
+                                        selected: false,
+                                        imageNameTrailing: nil
+                                    )
+                                })
 #endif
-                        }.zIndex(1)
-                        
-                        LiftPicker(
-                            label: "sets",
-                            range: 1...20,
-                            interval: 1,
-                            value: $sets,
-                            initialValue: Float(lift?.sets ?? 1)
-                        ).zIndex(0)
-                        
-                        LiftPicker(
-                            label: "reps",
-                            range: 1...50,
-                            interval: 1,
-                            value: $reps,
-                            initialValue: Float(lift?.reps ?? 1)
-                        ).zIndex(0)
-                        
-                        LiftPicker(
-                            label: Settings.shared.units.label,
-                            range: 0...Settings.shared.units.maxWeight,
-                            interval: Settings.shared.units.interval,
-                            value: $weight,
-                            initialValue: Float(lift?.weightLocalized.weight ?? 1),
-                            allowCustomInput: true
-                        ).zIndex(0)
-                        
-                        HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
-                            Text(volumeText)
-                                .sfCompactDisplay(.medium, size: Theme.Font.Size.giga)
-                                .minimumScaleFactor(0.4)
-                                .lineLimit(1)
+                            }.zIndex(1)
+
+                            LiftPicker(
+                                label: "sets",
+                                range: 1...20,
+                                interval: 1,
+                                value: $sets,
+                                initialValue: Float(lift?.sets ?? 1)
+                            ).zIndex(0)
+
+                            LiftPicker(
+                                label: "reps",
+                                range: 1...50,
+                                interval: 1,
+                                value: $reps,
+                                initialValue: Float(lift?.reps ?? 1)
+                            ).zIndex(0)
+
+                            LiftPicker(
+                                label: Settings.shared.units.label,
+                                range: 0...Settings.shared.units.maxWeight,
+                                interval: Settings.shared.units.interval,
+                                value: $weight,
+                                initialValue: Float(lift?.weightLocalized.weight ?? 1),
+                                allowCustomInput: true
+                            ).zIndex(0)
+
+                            HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
+                                Text(volumeText)
+                                    .sfCompactDisplay(.medium, size: Theme.Font.Size.giga)
+                                    .minimumScaleFactor(0.4)
+                                    .lineLimit(1)
+                            }
                         }
                     }
+
+                    Button(action: {
+                        save()
+                    }, label: {
+                        Text("Save", comment: "Save")
+                            .padding(Theme.Spacing.medium)
+                            .frame(maxWidth: .infinity)
+                            .foregroundColor(Color.white)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                    }).background(Color.blue)
+                    .cornerRadius(Theme.Spacing.medium * 2.0)
+                    .padding([.top], Theme.Spacing.large)
+
+                    Spacer()
                 }
+                .padding([.top, .leading, .trailing], Theme.Spacing.large)
+#if !APPCLIP
+                .blur(radius: showingSpeechTranscription ? Constants.speechOverlayBlurRadius : 0)
+                .allowsHitTesting(!showingSpeechTranscription)
 
-                Button(action: {
-                    save()
-                }, label: {
-                    Text("Save", comment: "Save")
-                        .padding(Theme.Spacing.medium)
-                        .frame(maxWidth: .infinity)
-                        .foregroundColor(Color.white)
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                }).background(Color.blue)
-                .cornerRadius(Theme.Spacing.medium * 2.0)
-                .padding([.top], Theme.Spacing.large)
-
-                Spacer()
+                if showingSpeechTranscription {
+                    SpeechTranscriptionView(
+                        onConfirm: { lifts in saveLifts(lifts) },
+                        onDismiss: { showingSpeechTranscription = false }
+                    )
+                    .zIndex(10)
+                    .transition(.opacity)
+                }
+#endif
             }
-            .padding([.top, .leading, .trailing], Theme.Spacing.large)
+#if !APPCLIP
+            .animation(.easeInOut(duration: 0.2), value: showingSpeechTranscription)
+#endif
             .navigationTitle(exercise.name!)
             .sheet(item: $sheetType) { sheetType in
                 switch sheetType {
@@ -346,15 +371,6 @@ struct LiftView: View {
                     NotesView(notes: $notes) {
                         self.sheetType = nil
                     }
-#if !APPCLIP
-                case .speechTranscription:
-                    SpeechTranscriptionView { lifts in
-                        self.saveLifts(lifts)
-                    }
-#else
-                default:
-                    EmptyView()
-#endif
                 }
             }
         }
