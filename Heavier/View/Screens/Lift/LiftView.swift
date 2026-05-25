@@ -15,17 +15,6 @@ import FirebaseFunctions
 import TipKit
 #endif
 
-struct LiftViewCloseButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: Theme.Font.Size.large, weight: .bold, design: .default))
-                .accentColor(Color(.highlight))
-        }
-    }
-}
-
 struct DateButton: View {
     @Binding var date: Date
     
