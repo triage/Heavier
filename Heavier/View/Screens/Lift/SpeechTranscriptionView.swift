@@ -27,16 +27,24 @@ struct SpeechTranscriptionView: View {
 
             switch service.state {
             case .idle:
-                SpeechProcessingView(transcription: "")
+                SpeechRecordingView(transcription: "", onStop: {})
             case .recording(let transcription):
                 SpeechRecordingView(transcription: transcription) {
                     service.stopRecording()
                 }
             case .processing(let transcription):
-                SpeechProcessingView(transcription: transcription)
+                SpeechResultsView(
+                    transcription: transcription,
+                    lifts: [],
+                    isProcessing: true,
+                    onRetry: { service.reset() },
+                    onConfirm: {}
+                )
             case .results(let lifts):
                 SpeechResultsView(
+                    transcription: "",
                     lifts: lifts,
+                    isProcessing: false,
                     onRetry: { service.reset() },
                     onConfirm: {
                         onConfirm(lifts)
@@ -174,75 +182,68 @@ private struct WordFlowLayout: Layout {
     }
 }
 
-private struct SpeechProcessingView: View {
-    let transcription: String
-
-    var body: some View {
-        VStack(spacing: Theme.Spacing.large) {
-            Spacer()
-            ProgressView()
-                .scaleEffect(Constants.spinnerScale)
-            Text("Parsing: \"\(transcription)\"")
-                .sfCompactDisplay(.medium, size: Theme.Font.Size.medium)
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            Spacer()
-        }
-    }
-
-    private enum Constants {
-        static let spinnerScale: CGFloat = 1.5
-    }
-}
-
 struct SpeechResultsView: View {
+    let transcription: String
     let lifts: [TranscribedLift]
+    let isProcessing: Bool
     let onRetry: () -> Void
     let onConfirm: () -> Void
 
+    private var words: [String] {
+        transcription.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
+    }
+
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
-            Text("Parsed Lifts")
-                .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
+            if isProcessing {
+                Spacer()
+                WordFlowView(words: words)
+                    .padding(.horizontal)
+                    .opacity(Constants.processingOpacity)
+                    .animation(.easeInOut, value: words.count)
+                Spacer()
+            } else {
+                Text("Parsed Lifts")
+                    .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
 
-            ForEach(lifts) { lift in
-                HStack {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-                        Text("\(lift.sets) sets × \(lift.reps) reps")
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                        Text("\(Lift.weightsFormatter.string(from: NSNumber(value: lift.weight))!) \(Settings.shared.units.label)")
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                            .foregroundColor(.secondary)
+                ForEach(lifts) { lift in
+                    HStack {
+                        VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                            Text("\(lift.sets) sets × \(lift.reps) reps")
+                                .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                            Text("\(Lift.weightsFormatter.string(from: NSNumber(value: lift.weight))!) \(Settings.shared.units.label)")
+                                .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
                     }
-                    Spacer()
+                    .padding(Theme.Spacing.medium)
+                    .background(Color(.secondarySystemBackground))
+                    .cornerRadius(Theme.Spacing.medium)
                 }
-                .padding(Theme.Spacing.medium)
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(Theme.Spacing.medium)
-            }
 
-            Spacer()
+                Spacer()
 
-            HStack(spacing: Theme.Spacing.medium) {
-                Button(action: onRetry) {
-                    Text("Retry")
-                        .padding(Theme.Spacing.medium)
-                        .frame(maxWidth: .infinity)
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                HStack(spacing: Theme.Spacing.medium) {
+                    Button(action: onRetry) {
+                        Text("Retry")
+                            .padding(Theme.Spacing.medium)
+                            .frame(maxWidth: .infinity)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                    }
+                    .background(Color(.secondarySystemBackground))
+                    .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
+
+                    Button(action: onConfirm) {
+                        Text("Confirm")
+                            .padding(Theme.Spacing.medium)
+                            .frame(maxWidth: .infinity)
+                            .foregroundColor(.white)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                    }
+                    .background(Color.blue)
+                    .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
                 }
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
-
-                Button(action: onConfirm) {
-                    Text("Confirm")
-                        .padding(Theme.Spacing.medium)
-                        .frame(maxWidth: .infinity)
-                        .foregroundColor(.white)
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                }
-                .background(Color.blue)
-                .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
             }
         }
     }
@@ -250,6 +251,8 @@ struct SpeechResultsView: View {
     private enum Constants {
         /// Multiplied by Theme.Spacing.medium to produce corner radius
         static let cornerRadiusMultiplier: CGFloat = 2
+        /// Opacity of transcription words while processing
+        static let processingOpacity: Double = 0.6
     }
 }
 
@@ -313,9 +316,11 @@ private struct SpeechErrorView: View {
 
 #Preview("Results - Single set") {
     SpeechResultsView(
+        transcription: "",
         lifts: [
             TranscribedLift(reps: 10, sets: 3, weight: 145)
         ],
+        isProcessing: false,
         onRetry: {},
         onConfirm: {}
     )
@@ -324,11 +329,13 @@ private struct SpeechErrorView: View {
 
 #Preview("Results - Drop set") {
     SpeechResultsView(
+        transcription: "",
         lifts: [
             TranscribedLift(reps: 20, sets: 1, weight: 100),
             TranscribedLift(reps: 20, sets: 1, weight: 50),
             TranscribedLift(reps: 20, sets: 1, weight: 20)
         ],
+        isProcessing: false,
         onRetry: {},
         onConfirm: {}
     )
@@ -337,14 +344,27 @@ private struct SpeechErrorView: View {
 
 #Preview("Results - Drop set (dark)") {
     SpeechResultsView(
+        transcription: "",
         lifts: [
             TranscribedLift(reps: 20, sets: 1, weight: 100),
             TranscribedLift(reps: 20, sets: 1, weight: 50),
             TranscribedLift(reps: 20, sets: 1, weight: 20)
         ],
+        isProcessing: false,
         onRetry: {},
         onConfirm: {}
     )
     .padding()
     .preferredColorScheme(.dark)
+}
+
+#Preview("Processing") {
+    SpeechResultsView(
+        transcription: "3 sets of 10 reps at 135 pounds",
+        lifts: [],
+        isProcessing: true,
+        onRetry: {},
+        onConfirm: {}
+    )
+    .padding()
 }
