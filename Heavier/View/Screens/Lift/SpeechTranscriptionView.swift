@@ -72,7 +72,6 @@ private struct SpeechRecordingView: View {
             Spacer()
             Image(systemName: "waveform")
                 .font(.system(size: Constants.waveformSize))
-                .foregroundColor(.red)
                 .symbolEffect(.variableColor.iterative)
 
             if transcription.isEmpty {
