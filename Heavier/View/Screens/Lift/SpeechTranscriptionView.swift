@@ -27,9 +27,7 @@ struct SpeechTranscriptionView: View {
 
             switch service.state {
             case .idle:
-                SpeechIdleView {
-                    Task { await service.requestPermissionsAndStart() }
-                }
+                SpeechProcessingView(transcription: "")
             case .recording(let transcription):
                 SpeechRecordingView(transcription: transcription) {
                     service.stopRecording()
@@ -53,35 +51,11 @@ struct SpeechTranscriptionView: View {
             Spacer()
         }
         .padding(Theme.Spacing.large)
+        .task { await service.requestPermissionsAndStart() }
     }
 
     private enum Constants {
         static let dismissButtonSize: CGFloat = 28
-    }
-}
-
-private struct SpeechIdleView: View {
-    let onStart: () -> Void
-
-    var body: some View {
-        VStack(spacing: Theme.Spacing.large) {
-            Spacer()
-            Text("Say something like:\n\"3 sets of 10 at 145 pounds\"\nor\n\"drop set, 20 reps at 100, 20 at 50, 20 at 20\"")
-                .sfCompactDisplay(.medium, size: Theme.Font.Size.medium)
-                .multilineTextAlignment(.center)
-                .foregroundColor(.secondary)
-
-            Button(action: onStart) {
-                Image(systemName: "mic.circle.fill")
-                    .font(.system(size: Constants.micButtonSize))
-                    .foregroundColor(Color(.highlight))
-            }
-            Spacer()
-        }
-    }
-
-    private enum Constants {
-        static let micButtonSize: CGFloat = 80
     }
 }
 
