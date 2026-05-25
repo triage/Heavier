@@ -128,13 +128,13 @@ private struct VoiceWaveformView: View {
     }
 
     private enum Constants {
-        static let barCount = 5
-        static let barWidth: CGFloat = 6
-        static let barSpacing: CGFloat = 5
-        static let minBarHeight: CGFloat = 4
-        static let maxBarHeight: CGFloat = 56
+        static let barCount = 7
+        static let barWidth: CGFloat = 4
+        static let barSpacing: CGFloat = 4
+        static let minBarHeight: CGFloat = 2
+        static let maxBarHeight: CGFloat = 70
         /// Amplitude of the idle sine ripple in points
-        static let idleAmplitude: CGFloat = 10
+        static let idleAmplitude: CGFloat = 3
         /// Base frequency (Hz) of the idle animation
         static let idleFreq: Double = 2.0
         /// Target frame rate for the TimelineView update
