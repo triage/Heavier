@@ -62,7 +62,7 @@ class SpeechTranscriptionService: ObservableObject {
 #if targetEnvironment(simulator)
         state = .error("Speech recording is not supported on the iOS Simulator. Please test on a real device.")
         return
-#else
+#endif
         recognitionRequest = SFSpeechAudioBufferRecognitionRequest()
         guard let recognitionRequest else {
             state = .error("Unable to create recognition request.")
@@ -81,7 +81,6 @@ class SpeechTranscriptionService: ObservableObject {
         }
 
         let inputNode = audioEngine.inputNode
-        // Query format after the session is active so sample rate and channel count are valid
         let format = inputNode.outputFormat(forBus: 0)
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.recognitionRequest?.append(buffer)
@@ -107,7 +106,6 @@ class SpeechTranscriptionService: ObservableObject {
         }
 
         state = .recording(transcription: "")
-#endif
     }
 
     func stopRecording() {
