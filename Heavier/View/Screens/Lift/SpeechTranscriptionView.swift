@@ -27,9 +27,9 @@ struct SpeechTranscriptionView: View {
 
             switch service.state {
             case .idle:
-                SpeechRecordingView(transcription: "", onStop: {})
+                SpeechRecordingView(transcription: "", audioLevel: 0, onStop: {})
             case .recording(let transcription):
-                SpeechRecordingView(transcription: transcription) {
+                SpeechRecordingView(transcription: transcription, audioLevel: service.audioLevel) {
                     service.stopRecording()
                 }
             case .processing(let transcription):
@@ -69,6 +69,7 @@ struct SpeechTranscriptionView: View {
 
 private struct SpeechRecordingView: View {
     let transcription: String
+    let audioLevel: Float
     let onStop: () -> Void
 
     private var words: [String] {
@@ -78,9 +79,7 @@ private struct SpeechRecordingView: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
             Spacer()
-            Image(systemName: "waveform")
-                .font(.system(size: Constants.waveformSize))
-                .symbolEffect(.variableColor.iterative)
+            VoiceWaveformView(level: audioLevel)
 
             if transcription.isEmpty {
                 Text("Listening...")
@@ -94,11 +93,52 @@ private struct SpeechRecordingView: View {
             Spacer()
         }
     }
+}
+
+/// Animated Siri-like bar waveform that reacts to audio input level.
+private struct VoiceWaveformView: View {
+    let level: Float
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: Constants.updateInterval)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: Constants.barSpacing) {
+                ForEach(0..<Constants.barCount, id: \.self) { index in
+                    Capsule()
+                        .fill(LinearGradient(
+                            colors: [.blue, .indigo],
+                            startPoint: .bottom,
+                            endPoint: .top
+                        ))
+                        .frame(width: Constants.barWidth, height: barHeight(index: index, time: t))
+                }
+            }
+        }
+        .frame(height: Constants.maxBarHeight)
+    }
+
+    private func barHeight(index: Int, time: TimeInterval) -> CGFloat {
+        let pos = Double(index) / Double(Constants.barCount - 1)
+        // Two overlapping sine waves at different frequencies for an organic idle ripple
+        let wave = sin(time * Constants.idleFreq + pos * .pi * 2.0)
+                 + sin(time * Constants.idleFreq * 1.6 + pos * .pi * 1.2) * 0.5
+        let idleHeight = Constants.minBarHeight + Constants.idleAmplitude * CGFloat((wave / 1.5 + 1) / 2)
+        let activeHeight = (Constants.maxBarHeight - Constants.minBarHeight) * CGFloat(level)
+        return idleHeight + activeHeight
+    }
 
     private enum Constants {
-        static let waveformSize: CGFloat = 48
-        /// Multiplied by Theme.Spacing.medium to produce corner radius
-        static let cornerRadiusMultiplier: CGFloat = 2
+        static let barCount = 5
+        static let barWidth: CGFloat = 6
+        static let barSpacing: CGFloat = 5
+        static let minBarHeight: CGFloat = 4
+        static let maxBarHeight: CGFloat = 56
+        /// Amplitude of the idle sine ripple in points
+        static let idleAmplitude: CGFloat = 10
+        /// Base frequency (Hz) of the idle animation
+        static let idleFreq: Double = 2.0
+        /// Target frame rate for the TimelineView update
+        static let updateInterval: Double = 1.0 / 30.0
     }
 }
 
@@ -197,10 +237,14 @@ struct SpeechResultsView: View {
         VStack(spacing: Theme.Spacing.large) {
             if isProcessing {
                 Spacer()
-                WordFlowView(words: words)
-                    .padding(.horizontal)
-                    .opacity(Constants.processingOpacity)
-                    .animation(.easeInOut, value: words.count)
+                ProgressView()
+                    .scaleEffect(Constants.spinnerScale)
+                if !words.isEmpty {
+                    WordFlowView(words: words)
+                        .padding(.horizontal)
+                        .opacity(Constants.processingOpacity)
+                        .animation(.easeInOut, value: words.count)
+                }
                 Spacer()
             } else {
                 Text("Parsed Lifts")
@@ -253,6 +297,8 @@ struct SpeechResultsView: View {
         static let cornerRadiusMultiplier: CGFloat = 2
         /// Opacity of transcription words while processing
         static let processingOpacity: Double = 0.6
+        /// Scale factor for the processing activity indicator
+        static let spinnerScale: CGFloat = 1.5
     }
 }
 
@@ -290,25 +336,25 @@ private struct SpeechErrorView: View {
     }
 }
 #Preview("Recording - Empty") {
-    SpeechRecordingView(transcription: "") {
+    SpeechRecordingView(transcription: "", audioLevel: 0) {
         print("Stop recording")
     }
 }
 
 #Preview("Recording - With Transcription") {
-    SpeechRecordingView(transcription: "3 sets of 10 reps at 135 pounds") {
+    SpeechRecordingView(transcription: "3 sets of 10 reps at 135 pounds", audioLevel: 0.6) {
         print("Stop recording")
     }
 }
 
 #Preview("Recording - Long Transcription") {
-    SpeechRecordingView(transcription: "I did 4 sets of 8 reps at 225 pounds for bench press and then 3 sets of 12 reps at 185 pounds") {
+    SpeechRecordingView(transcription: "I did 4 sets of 8 reps at 225 pounds for bench press and then 3 sets of 12 reps at 185 pounds", audioLevel: 0.4) {
         print("Stop recording")
     }
 }
 
 #Preview("Recording - Dark Mode") {
-    SpeechRecordingView(transcription: "5 sets of 5 reps at 315 pounds") {
+    SpeechRecordingView(transcription: "5 sets of 5 reps at 315 pounds", audioLevel: 0.8) {
         print("Stop recording")
     }
     .preferredColorScheme(.dark)
