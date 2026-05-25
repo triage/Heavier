@@ -246,7 +246,7 @@ struct LiftView: View {
 #endif
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             ZStack {
                 VStack(alignment: .leading, spacing: Theme.Spacing.large) {
                     ScrollView {
@@ -273,19 +273,6 @@ struct LiftView: View {
                                         imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
                                     )
                                 })
-
-#if !APPCLIP
-                                Button(action: {
-                                    showingSpeechTranscription = true
-                                }, label: {
-                                    LiftButton(
-                                        text: String(localized: "Voice", comment: "Voice transcription"),
-                                        imageName: "mic.fill",
-                                        selected: false,
-                                        imageNameTrailing: nil
-                                    )
-                                })
-#endif
                             }.zIndex(1)
 
                             LiftPicker(
@@ -356,6 +343,15 @@ struct LiftView: View {
             .animation(.easeInOut(duration: 0.2), value: showingSpeechTranscription)
 #endif
             .navigationTitle(exercise.name!)
+#if !APPCLIP
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(action: { showingSpeechTranscription = true }) {
+                        Image(systemName: "mic.fill")
+                    }
+                }
+            }
+#endif
             .sheet(item: $sheetType) { sheetType in
                 switch sheetType {
                 case .calendar:
