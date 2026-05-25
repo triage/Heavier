@@ -61,10 +61,6 @@ struct LiftView: View {
         }
     }
 
-    private enum Constants {
-        /// Blur radius applied to the LiftView content when the speech overlay is visible
-        static let speechOverlayBlurRadius: CGFloat = 6
-    }
 
     @State var reps: Float
     @State var sets: Float
@@ -314,11 +310,15 @@ struct LiftView: View {
                 }
                 .padding([.top, .leading, .trailing], Theme.Spacing.large)
 #if !APPCLIP
-                .blur(radius: showingSpeechTranscription ? Constants.speechOverlayBlurRadius : 0)
                 .allowsHitTesting(!showingSpeechTranscription)
 #endif
 #if !APPCLIP
                 if showingSpeechTranscription {
+                    Rectangle()
+                        .fill(.thickMaterial)
+                        .ignoresSafeArea()
+                        .zIndex(9)
+                        .transition(.opacity)
                     SpeechTranscriptionView(
                         onConfirm: { lifts in saveLifts(lifts) },
                         onDismiss: { showingSpeechTranscription = false }
