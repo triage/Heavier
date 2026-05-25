@@ -67,7 +67,17 @@ class SpeechTranscriptionService: ObservableObject {
 
         recognitionRequest.shouldReportPartialResults = true
 
+        do {
+            let audioSession = AVAudioSession.sharedInstance()
+            try audioSession.setCategory(.record, mode: .measurement, options: .duckOthers)
+            try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
+        } catch {
+            state = .error("Could not configure audio session: \(error.localizedDescription)")
+            return
+        }
+
         let inputNode = audioEngine.inputNode
+        // Query format after the session is active so sample rate and channel count are valid
         let format = inputNode.outputFormat(forBus: 0)
         inputNode.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             self?.recognitionRequest?.append(buffer)
@@ -104,6 +114,7 @@ class SpeechTranscriptionService: ObservableObject {
         recognitionTask?.cancel()
         recognitionRequest = nil
         recognitionTask = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
 
         state = .processing(transcription: transcription)
         Task { await parseTranscription(transcription) }
@@ -113,6 +124,7 @@ class SpeechTranscriptionService: ObservableObject {
         if audioEngine.isRunning {
             audioEngine.stop()
             audioEngine.inputNode.removeTap(onBus: 0)
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
         recognitionRequest?.endAudio()
         recognitionTask?.cancel()
