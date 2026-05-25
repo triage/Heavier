@@ -196,7 +196,7 @@ private struct SpeechProcessingView: View {
     }
 }
 
-private struct SpeechResultsView: View {
+struct SpeechResultsView: View {
     let lifts: [TranscribedLift]
     let onRetry: () -> Void
     let onConfirm: () -> Void
@@ -313,3 +313,40 @@ private struct SpeechErrorView: View {
     .preferredColorScheme(.dark)
 }
 
+#Preview("Results - Single set") {
+    SpeechResultsView(
+        lifts: [
+            TranscribedLift(reps: 10, sets: 3, weight: 145)
+        ],
+        onRetry: {},
+        onConfirm: {}
+    )
+    .padding()
+}
+
+#Preview("Results - Drop set") {
+    SpeechResultsView(
+        lifts: [
+            TranscribedLift(reps: 20, sets: 1, weight: 100),
+            TranscribedLift(reps: 20, sets: 1, weight: 50),
+            TranscribedLift(reps: 20, sets: 1, weight: 20)
+        ],
+        onRetry: {},
+        onConfirm: {}
+    )
+    .padding()
+}
+
+#Preview("Results - Drop set (dark)") {
+    SpeechResultsView(
+        lifts: [
+            TranscribedLift(reps: 20, sets: 1, weight: 100),
+            TranscribedLift(reps: 20, sets: 1, weight: 50),
+            TranscribedLift(reps: 20, sets: 1, weight: 20)
+        ],
+        onRetry: {},
+        onConfirm: {}
+    )
+    .padding()
+    .preferredColorScheme(.dark)
+}
