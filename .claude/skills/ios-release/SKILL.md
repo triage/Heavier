@@ -2,7 +2,7 @@
 name: ios-release
 description: Create complete iOS release with translated notes, branch, tag, and App Store Connect upload
 disable-model-invocation: true
-allowed-tools: Bash(git *) Bash(bundle exec fastlane *)
+allowed-tools: Bash(git *) Bash(bundle exec fastlane *) Bash(ruby fastlane/scripts/update_app_clip_experience.rb *) Bash(bundle exec ruby fastlane/scripts/update_app_clip_experience.rb *) Read
 argument-hint: "[release-notes-in-english]"
 ---
 
@@ -114,10 +114,31 @@ bundle exec fastlane upload_release_notes \
 
 **Note:** If credentials are not found in `~/.claude/settings.json`, inform the user that they need to set up their App Store Connect API credentials in that file.
 
-### 8. Confirm and summarise
+### 8. Update the default App Clip experience
+
+Push the localized App Clip subtitles in `fastlane/app_clip_metadata/{locale}/subtitle.txt` to App Store Connect using the same credentials. Read `app_identifier` from `fastlane/Appfile` and use it as `BUNDLE_ID`.
+
+First do a dry run so the user can see which locales will change:
+
+```bash
+ruby fastlane/scripts/update_app_clip_experience.rb \
+  --bundle-id {BUNDLE_ID} \
+  --version {RELEASE_VERSION} \
+  --key-id {ASC_KEY_ID from settings.json} \
+  --issuer-id {ASC_ISSUER_ID from settings.json} \
+  --key-filepath {ASC_KEY_FILEPATH from settings.json} \
+  --dry-run
+```
+
+If the dry run shows any changes, run it again without `--dry-run` to apply them. If it reports "unchanged" for every locale, skip the apply step.
+
+If the dry run warns that no default experience is tied to `{RELEASE_VERSION}`, stop and ask the user to verify the App Clip experience in App Store Connect before applying — do not write blind.
+
+### 9. Confirm and summarise
 
 Tell the user:
 - The release branch `release-{RELEASE_VERSION}` has been pushed
 - The tag `release-{RELEASE_VERSION}` was pushed, triggering the minor-version bump on `main`
 - Release notes in 10 languages have been uploaded to App Store Connect
+- The default App Clip experience subtitles have been synced (or were already up to date)
 - The App Store Connect version `{RELEASE_VERSION}` is ready to receive a build
