@@ -13,18 +13,9 @@ import FirebaseCore
 import FirebaseFunctions
 #if !APPCLIP
 import TipKit
+import Speech
+import AVFoundation
 #endif
-
-struct LiftViewCloseButton: View {
-    let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: Theme.Font.Size.large, weight: .bold, design: .default))
-                .accentColor(Color(.highlight))
-        }
-    }
-}
 
 struct DateButton: View {
     @Binding var date: Date
@@ -65,18 +56,24 @@ struct LiftView: View {
     enum SheetType: Identifiable {
         case calendar
         case notes
-        
+
         // swiftlint:disable:next identifier_name
         var id: Int {
             hashValue
         }
     }
-    
+
+
     @State var reps: Float
     @State var sets: Float
     @State var weight: Float
     @State var notes: String = ""
     @State var sheetType: SheetType?
+#if !APPCLIP
+    @State private var showingSpeechTranscription = false
+    @State private var speechPermissionDenied = false
+    @Environment(\.scenePhase) private var scenePhase
+#endif
     
     @Binding var presented: Bool
     
@@ -181,85 +178,179 @@ struct LiftView: View {
         }
     }
 
-    var body: some View {
-        NavigationView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.large) {
-                ScrollView {
 #if !APPCLIP
-            TappableTipView(tip: RecordLiftSiriTip())
-                        .padding(.bottom, Theme.Spacing.medium)
+    func saveLifts(_ transcribedLifts: [TranscribedLift]) {
+        for transcribedLift in transcribedLifts {
+            let lift = Lift(context: exercise.managedObjectContext!)
+            lift.id = UUID()
+            lift.exercise = exercise
+            lift.reps = Int16(transcribedLift.reps)
+            lift.sets = Int16(transcribedLift.sets)
+            lift.weight = Float(Lift.normalize(weight: transcribedLift.weight))
+            lift.timestamp = dateObserved.value
+            lift.notes = nil
+        }
+        exercise.timestamp = Date()
+
+        do {
+            try exercise.managedObjectContext!.save()
+            PersistenceController.shared.container.viewContext.performAndWait {
+                do {
+                    try PersistenceController.shared.container.viewContext.save()
+                } catch {
+                    print("Error saving viewContext: \(error)")
+                }
+            }
+#if canImport(FirebaseFunctions)
+            Task {
+                do {
+                    let _ = try await Functions.functions().httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                } catch { /* noop */ }
+
+                if exercise.movementType == nil {
+                    await ExerciseDataBackfillActor.shared.backfillMovementTypeIfNecessary(
+                        ExerciseSendable(exercise: exercise)
+                    )
+                }
+            }
 #endif
-                    MostRecentLift(lift: lift)
-                    VStack(alignment: .leading, spacing: Theme.Spacing.large) {
-                        HStack {
-                            Button(action: {
-                                sheetType = .calendar
-                            }, label: {
-                                DateButton(date: $dateObserved.value)
-                            })
-                            
-                            Button(action: {
-                                sheetType = .notes
-                            }, label: {
-                                LiftButton(
-                                    text: String(localized: "Notes", comment: "Notes"),
-                                    imageName: "note.text",
-                                    selected: notes.count > 0,
-                                    imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
-                                )
-                            })
-                        }.zIndex(1)
-                        
-                        LiftPicker(
-                            label: "sets",
-                            range: 1...20,
-                            interval: 1,
-                            value: $sets,
-                            initialValue: Float(lift?.sets ?? 1)
-                        ).zIndex(0)
-                        
-                        LiftPicker(
-                            label: "reps",
-                            range: 1...50,
-                            interval: 1,
-                            value: $reps,
-                            initialValue: Float(lift?.reps ?? 1)
-                        ).zIndex(0)
-                        
-                        LiftPicker(
-                            label: Settings.shared.units.label,
-                            range: 0...Settings.shared.units.maxWeight,
-                            interval: Settings.shared.units.interval,
-                            value: $weight,
-                            initialValue: Float(lift?.weightLocalized.weight ?? 1),
-                            allowCustomInput: true
-                        ).zIndex(0)
-                        
-                        HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
-                            Text(volumeText)
-                                .sfCompactDisplay(.medium, size: Theme.Font.Size.giga)
-                                .minimumScaleFactor(0.4)
-                                .lineLimit(1)
+
+            exercise.clearLastGroupShortDescriptionCache()
+
+            let hapticFeedback = UIImpactFeedbackGenerator(style: .medium)
+            hapticFeedback.impactOccurred()
+
+            presented.toggle()
+
+            NotificationManager.shared.scheduleWorkoutSummaryNotification()
+            UserFeatureMessaging.shared.userDidInteract()
+            HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "speech"])
+            Task {
+                await RecordLiftSiriTip.liftRecorded.donate()
+            }
+        } catch {
+            print("error saving lifts from speech transcription")
+        }
+    }
+#endif
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+                    ScrollView {
+#if !APPCLIP
+                        TappableTipView(tip: RecordLiftSiriTip())
+                            .padding(.bottom, Theme.Spacing.medium)
+#endif
+                        MostRecentLift(lift: lift)
+                        VStack(alignment: .leading, spacing: Theme.Spacing.large) {
+                            HStack {
+                                Button(action: {
+                                    sheetType = .calendar
+                                }, label: {
+                                    DateButton(date: $dateObserved.value)
+                                })
+
+                                Button(action: {
+                                    sheetType = .notes
+                                }, label: {
+                                    LiftButton(
+                                        text: String(localized: "Notes", comment: "Notes"),
+                                        imageName: "note.text",
+                                        selected: notes.count > 0,
+                                        imageNameTrailing: notes.count > 0 ? "checkmark.circle.fill" : nil
+                                    )
+                                })
+                            }.zIndex(1)
+
+                            LiftPicker(
+                                label: "sets",
+                                range: 1...20,
+                                interval: 1,
+                                value: $sets,
+                                initialValue: Float(lift?.sets ?? 1)
+                            ).zIndex(0)
+
+                            LiftPicker(
+                                label: "reps",
+                                range: 1...50,
+                                interval: 1,
+                                value: $reps,
+                                initialValue: Float(lift?.reps ?? 1)
+                            ).zIndex(0)
+
+                            LiftPicker(
+                                label: Settings.shared.units.label,
+                                range: 0...Settings.shared.units.maxWeight,
+                                interval: Settings.shared.units.interval,
+                                value: $weight,
+                                initialValue: Float(lift?.weightLocalized.weight ?? 1),
+                                allowCustomInput: true
+                            ).zIndex(0)
+
+                            HStack(alignment: .lastTextBaseline, spacing: Theme.Spacing.medium) {
+                                Text(volumeText)
+                                    .sfCompactDisplay(.medium, size: Theme.Font.Size.giga)
+                                    .minimumScaleFactor(0.4)
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
+
+                    Button(action: {
+                        save()
+                    }, label: {
+                        Text("Save", comment: "Save")
+                            .padding(Theme.Spacing.medium)
+                            .frame(maxWidth: .infinity)
+                            .foregroundColor(Color.white)
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                    }).background(Color.blue)
+                    .cornerRadius(Theme.Spacing.medium * 2.0)
+                    .padding([.top], Theme.Spacing.large)
+
+                    Spacer()
+                }
+                .padding([.top, .leading, .trailing], Theme.Spacing.large)
+#if !APPCLIP
+                .allowsHitTesting(!showingSpeechTranscription)
+#endif
+#if !APPCLIP
+                if showingSpeechTranscription {
+                    Rectangle()
+                        .fill(.thinMaterial)
+                        .ignoresSafeArea()
+                        .zIndex(9)
+                        .transition(.opacity)
+                    SpeechTranscriptionView(
+                        onConfirm: { lifts in saveLifts(lifts) },
+                        onDismiss: { showingSpeechTranscription = false }
+                    )
+                    .zIndex(10)
+                    .transition(.opacity)
+                }
+#endif
+            }
+#if !APPCLIP
+            .animation(.easeInOut(duration: 0.2), value: showingSpeechTranscription)
+#endif
+            .navigationTitle(exercise.name!)
+#if !APPCLIP
+            .toolbar {
+                if !showingSpeechTranscription && !speechPermissionDenied {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(action: { showingSpeechTranscription = true }) {
+                            Image(systemName: "mic.fill")
                         }
                     }
                 }
-
-                Button(action: {
-                    save()
-                }, label: {
-                    Text("Save", comment: "Save")
-                        .padding(Theme.Spacing.medium)
-                        .frame(maxWidth: .infinity)
-                        .foregroundColor(Color.white)
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                }).background(Color.blue)
-                .cornerRadius(Theme.Spacing.medium * 2.0)
-                .padding([.top], Theme.Spacing.large)
-
-                Spacer()
             }
-            .padding([.top, .leading, .trailing], Theme.Spacing.large)
-            .navigationTitle(exercise.name!)
+            .task { speechPermissionDenied = Self.isSpeechPermissionDenied }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { speechPermissionDenied = Self.isSpeechPermissionDenied }
+            }
+#endif
             .sheet(item: $sheetType) { sheetType in
                 switch sheetType {
                 case .calendar:
@@ -286,6 +377,14 @@ struct LiftView: View {
         }
         .analyticsScreen(name: "Lift")
     }
+
+#if !APPCLIP
+    private static var isSpeechPermissionDenied: Bool {
+        let speech = SFSpeechRecognizer.authorizationStatus()
+        let mic = AVAudioApplication.recordPermission
+        return speech == .denied || speech == .restricted || mic == .denied
+    }
+#endif
 }
 
 struct LiftView_ContentPreviews: PreviewProvider {
