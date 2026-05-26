@@ -27,7 +27,6 @@
 		0721F3192D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0721F3182D24F56900E4515B /* ExerciseDataBackfiller.swift */; };
 		0721F31A2D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0721F3182D24F56900E4515B /* ExerciseDataBackfiller.swift */; };
 		0723C32C2D1526A2002F5E22 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C32B2D1526A2002F5E22 /* ConfettiSwiftUI */; };
-		AA84FF0A2F2100000037EECA /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = AA84FF092F2100000037EEC9 /* Lottie */; };
 		0723C32E2D1526AC002F5E22 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C32D2D1526AC002F5E22 /* ConfettiSwiftUI */; };
 		0723C32F2D1610B7002F5E22 /* Lift+MostRecent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073150D92CFDFD080090F729 /* Lift+MostRecent.swift */; };
 		0723C3312D16110A002F5E22 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C3302D16110A002F5E22 /* Algorithms */; };
@@ -133,7 +132,6 @@
 		07CC43352CFEA8A20011691F /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 07CC43342CFEA8A20011691F /* Algorithms */; };
 		07CD00AD251C5027002FF127 /* Overload.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */; };
 		07CE55052FC5212D003F065F /* circle.json in Resources */ = {isa = PBXBuildFile; fileRef = 07CE55042FC5212D003F065F /* circle.json */; };
-		AA84FF0B2F2100000037EECB /* circle_dark.json in Resources */ = {isa = PBXBuildFile; fileRef = AA84FF0C2F2100000037EECC /* circle_dark.json */; };
 		07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */; };
 		07D22D5328B9A39D003B9A62 /* ListViewObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */; };
 		07D435152547CD5900F16668 /* Fonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D435142547CD5900F16668 /* Fonts.swift */; };
@@ -260,6 +258,8 @@
 		936722CB269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */; };
 		AA84FF012F2000000037EEC1 /* SpeechTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */; };
 		AA84FF022F2000000037EEC2 /* SpeechTranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */; };
+		AA84FF0A2F2100000037EECA /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = AA84FF092F2100000037EEC9 /* Lottie */; };
+		AA84FF0B2F2100000037EECB /* circle_dark.json in Resources */ = {isa = PBXBuildFile; fileRef = AA84FF0C2F2100000037EECC /* circle_dark.json */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -409,7 +409,6 @@
 		07CAFE0F25476ABC00D1230F /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		07CD00AC251C5027002FF127 /* Overload.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Overload.xcdatamodel; sourceTree = "<group>"; };
 		07CE55042FC5212D003F065F /* circle.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = circle.json; sourceTree = "<group>"; };
-		AA84FF0C2F2100000037EECC /* circle_dark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = circle_dark.json; sourceTree = "<group>"; };
 		07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListViewObservable.swift; sourceTree = "<group>"; };
 		07D435142547CD5900F16668 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
 		07D435392547D68B00F16668 /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
@@ -470,6 +469,7 @@
 		936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Bold.otf"; sourceTree = "<group>"; };
 		AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionService.swift; sourceTree = "<group>"; };
 		AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionView.swift; sourceTree = "<group>"; };
+		AA84FF0C2F2100000037EECC /* circle_dark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = circle_dark.json; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1751,7 +1751,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1780,7 +1780,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1847,7 +1847,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG APPCLIP";
@@ -1873,7 +1873,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.35.0;
+				MARKETING_VERSION = 1.36.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPCLIP;
@@ -1964,14 +1964,6 @@
 				minimumVersion = 2.4.1;
 			};
 		};
-		AA84FF082F2100000037EEC8 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/airbnb/lottie-ios";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 4.5.0;
-			};
-		};
 		796A43F02586CDF20066A2F3 /* XCRemoteSwiftPackageReference "SwiftlySearch" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/triage/SwiftlySearch";
@@ -2002,6 +1994,14 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 1.14.1;
+			};
+		};
+		AA84FF082F2100000037EEC8 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.5.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
