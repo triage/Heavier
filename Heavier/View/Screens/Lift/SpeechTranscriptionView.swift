@@ -13,18 +13,6 @@ struct SpeechTranscriptionView: View {
 
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
-            HStack {
-                Spacer()
-                Button(action: {
-                    service.reset()
-                    onDismiss()
-                }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: Constants.dismissButtonSize))
-                        .foregroundStyle(.secondary)
-                }
-            }
-
             switch service.state {
             case .idle:
                 SpeechRecordingView(transcription: "", audioLevel: 0, onStop: {})
@@ -57,6 +45,18 @@ struct SpeechTranscriptionView: View {
                 }
             }
             Spacer()
+            HStack {
+                Spacer()
+                Button(action: {
+                    service.reset()
+                    onDismiss()
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: Constants.dismissButtonSize))
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
         }
         .padding(Theme.Spacing.large)
         .task { await service.requestPermissionsAndStart() }
@@ -81,15 +81,14 @@ private struct SpeechRecordingView: View {
             Spacer()
             VoiceWaveformView(level: audioLevel)
 
-            if transcription.isEmpty {
-                Text("Listening...")
-                    .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
-                    .foregroundColor(.secondary)
-            } else {
+//            if transcription.isEmpty {
+//                Text("Example:\n\"10 reps at 135 pounds ...\"")
+//                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+////                    .foregroundColor(.secondary)
+//            } else {
                 WordFlowView(words: words)
                     .padding(.horizontal)
-            }
-
+//            }
             Spacer()
         }
     }
@@ -132,7 +131,7 @@ private struct VoiceWaveformView: View {
         static let barWidth: CGFloat = 4
         static let barSpacing: CGFloat = 4
         static let minBarHeight: CGFloat = 2
-        static let maxBarHeight: CGFloat = 70
+        static let maxBarHeight: CGFloat = 130
         /// Amplitude of the idle sine ripple in points
         static let idleAmplitude: CGFloat = 3
         /// Base frequency (Hz) of the idle animation
@@ -247,9 +246,6 @@ struct SpeechResultsView: View {
                 }
                 Spacer()
             } else {
-                Text("Parsed Lifts")
-                    .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
-
                 ForEach(lifts) { lift in
                     HStack {
                         VStack(alignment: .leading, spacing: Theme.Spacing.small) {

@@ -315,7 +315,7 @@ struct LiftView: View {
 #if !APPCLIP
                 if showingSpeechTranscription {
                     Rectangle()
-                        .fill(.thickMaterial)
+                        .fill(.thinMaterial)
                         .ignoresSafeArea()
                         .zIndex(9)
                         .transition(.opacity)
@@ -334,9 +334,11 @@ struct LiftView: View {
             .navigationTitle(exercise.name!)
 #if !APPCLIP
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: { showingSpeechTranscription = true }) {
-                        Image(systemName: "mic.fill")
+                if !showingSpeechTranscription {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(action: { showingSpeechTranscription = true }) {
+                            Image(systemName: "mic.fill")
+                        }
                     }
                 }
             }
