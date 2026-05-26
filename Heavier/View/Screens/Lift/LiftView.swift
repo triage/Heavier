@@ -381,7 +381,7 @@ struct LiftView: View {
 #if !APPCLIP
     private static var isSpeechPermissionDenied: Bool {
         let speech = SFSpeechRecognizer.authorizationStatus()
-        let mic = AVAudioApplication.recordPermission
+        let mic = AVAudioApplication.shared.recordPermission
         return speech == .denied || speech == .restricted || mic == .denied
     }
 #endif
