@@ -7,6 +7,7 @@ import Foundation
 import Speech
 import AVFoundation
 import Accelerate
+import UIKit
 #if canImport(FirebaseFunctions)
 import FirebaseFunctions
 #endif
@@ -24,6 +25,17 @@ enum SpeechTranscriptionState {
     case processing(transcription: String)
     case results([TranscribedLift])
     case error(String)
+
+    /// Stable integer per case — used as animation value for cross-state fades.
+    var caseIndex: Int {
+        switch self {
+        case .idle: return 0
+        case .recording: return 1
+        case .processing: return 2
+        case .results: return 3
+        case .error: return 4
+        }
+    }
 }
 
 @MainActor
@@ -128,6 +140,7 @@ class SpeechTranscriptionService: ObservableObject {
         }
 
         state = .recording(transcription: "")
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func stopRecording() {
@@ -200,9 +213,12 @@ class SpeechTranscriptionService: ObservableObject {
                 else { return nil }
                 return TranscribedLift(reps: reps, sets: sets, weight: Float(weight))
             }
-            state = lifts.isEmpty
-                ? .error("Could not parse any lifts. Please try again.")
-                : .results(lifts)
+            if lifts.isEmpty {
+                state = .error("Could not parse any lifts. Please try again.")
+            } else {
+                state = .results(lifts)
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            }
         } catch {
             state = .error(error.localizedDescription)
         }
