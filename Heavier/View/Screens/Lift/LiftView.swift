@@ -13,6 +13,8 @@ import FirebaseCore
 import FirebaseFunctions
 #if !APPCLIP
 import TipKit
+import Speech
+import AVFoundation
 #endif
 
 struct DateButton: View {
@@ -69,6 +71,8 @@ struct LiftView: View {
     @State var sheetType: SheetType?
 #if !APPCLIP
     @State private var showingSpeechTranscription = false
+    @State private var speechPermissionDenied = false
+    @Environment(\.scenePhase) private var scenePhase
 #endif
     
     @Binding var presented: Bool
@@ -334,13 +338,17 @@ struct LiftView: View {
             .navigationTitle(exercise.name!)
 #if !APPCLIP
             .toolbar {
-                if !showingSpeechTranscription {
+                if !showingSpeechTranscription && !speechPermissionDenied {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button(action: { showingSpeechTranscription = true }) {
                             Image(systemName: "mic.fill")
                         }
                     }
                 }
+            }
+            .task { speechPermissionDenied = Self.isSpeechPermissionDenied }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { speechPermissionDenied = Self.isSpeechPermissionDenied }
             }
 #endif
             .sheet(item: $sheetType) { sheetType in
@@ -369,6 +377,14 @@ struct LiftView: View {
         }
         .analyticsScreen(name: "Lift")
     }
+
+#if !APPCLIP
+    private static var isSpeechPermissionDenied: Bool {
+        let speech = SFSpeechRecognizer.authorizationStatus()
+        let mic = AVAudioApplication.recordPermission
+        return speech == .denied || speech == .restricted || mic == .denied
+    }
+#endif
 }
 
 struct LiftView_ContentPreviews: PreviewProvider {
