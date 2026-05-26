@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Dans la version 1.36.0, nous prenons désormais en charge la dictée vocale pour enregistrer vos séries ! « 3 séries de 10 répétitions à 61 kg » ou « série dégressif, 20 répétitions à 36 kg, 20 à 18 kg, 20 à 14 kg »

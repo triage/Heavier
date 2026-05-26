@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+In 1.36.0, we now support voice dictation for inputting your lifts! "3 sets of 10 reps at 135 pounds" or "drop set, 20 reps at 80, 20 reps at 40, 20 reps at 30"

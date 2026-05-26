@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+I version 1.36.0 stöder vi nu röstdiktering för att registrera dina lyft! "3 set med 10 repetitioner på 61 kg" eller "dropset, 20 repetitioner på 36 kg, 20 på 18 kg, 20 på 14 kg"

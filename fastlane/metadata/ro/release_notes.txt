@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+În versiunea 1.36.0, acum acceptăm dictare vocală pentru înregistrarea antrenamentelor! "3 serii de 10 repetări la 61 kg" sau "serie descendentă, 20 repetări la 36 kg, 20 la 18 kg, 20 la 14 kg"

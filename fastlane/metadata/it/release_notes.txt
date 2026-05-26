@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Nella versione 1.36.0, ora supportiamo la dettatura vocale per inserire i tuoi sollevamenti! "3 serie da 10 ripetizioni a 61 kg" o "serie a scalare, 20 ripetizioni a 36 kg, 20 a 18 kg, 20 a 14 kg"

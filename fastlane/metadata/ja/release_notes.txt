@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+バージョン1.36.0では、音声入力でトレーニングを記録できるようになりました！「61kgで10回を3セット」や「ドロップセット、36kgで20回、18kgで20回、14kgで20回」

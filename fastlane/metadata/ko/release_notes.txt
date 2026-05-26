@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+버전 1.36.0에서는 음성 인식으로 운동을 입력할 수 있습니다! "61kg로 10회씩 3세트" 또는 "드롭 세트, 36kg로 20회, 18kg로 20회, 14kg로 20회"

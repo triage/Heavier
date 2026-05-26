@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+En la versión 1.36.0, ahora admitimos dictado por voz para registrar tus levantamientos! "3 series de 10 repeticiones a 61 kg" o "serie descendente, 20 repeticiones a 36 kg, 20 a 18 kg, 20 a 14 kg"

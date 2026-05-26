@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+In Version 1.36.0 unterstützen wir jetzt Spracheingabe für deine Übungen! „3 Sätze mit 10 Wiederholungen bei 61 kg" oder „Drop-Set, 20 Wiederholungen bei 36 kg, 20 bei 18 kg, 20 bei 14 kg"
