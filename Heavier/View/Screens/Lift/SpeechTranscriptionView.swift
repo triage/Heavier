@@ -80,16 +80,16 @@ private struct SpeechRecordingView: View {
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
             Spacer()
-            VoiceWaveformView(level: audioLevel)
+//            VoiceWaveformView(level: audioLevel)
 
-//            if transcription.isEmpty {
-//                Text("Example:\n\"10 reps at 135 pounds ...\"")
-//                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-////                    .foregroundColor(.secondary)
-//            } else {
+            if transcription.isEmpty {
+                Text("\"10 reps at 135 pounds ...\"")
+                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+//                    .foregroundColor(.secondary)
+            } else {
                 WordFlowView(words: words)
                     .padding(.horizontal)
-//            }
+            }
             Spacer()
         }
     }
@@ -420,4 +420,16 @@ private struct SpeechErrorView: View {
         onConfirm: {}
     )
     .padding()
+}
+
+#Preview("Processing - dark") {
+    SpeechResultsView(
+        transcription: "3 sets of 10 reps at 135 pounds",
+        lifts: [],
+        isProcessing: true,
+        onRetry: {},
+        onConfirm: {}
+    )
+    .padding()
+    .preferredColorScheme(.dark)
 }
