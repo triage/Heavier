@@ -17,10 +17,12 @@ struct SpeechTranscriptionView: View {
             switch service.state {
             case .idle:
                 SpeechRecordingView(transcription: "", audioLevel: 0, onStop: {})
+                    .transition(.opacity)
             case .recording(let transcription):
                 SpeechRecordingView(transcription: transcription, audioLevel: service.audioLevel) {
                     service.stopRecording()
                 }
+                .transition(.opacity)
             case .processing(let transcription):
                 SpeechResultsView(
                     transcription: transcription,
@@ -29,6 +31,7 @@ struct SpeechTranscriptionView: View {
                     onRetry: { service.reset() },
                     onConfirm: {}
                 )
+                .transition(.opacity)
             case .results(let lifts):
                 SpeechResultsView(
                     transcription: "",
@@ -40,10 +43,12 @@ struct SpeechTranscriptionView: View {
                         onDismiss()
                     }
                 )
+                .transition(.opacity)
             case .error(let message):
                 SpeechErrorView(message: message) {
                     service.reset()
                 }
+                .transition(.opacity)
             }
             Spacer()
             HStack {
@@ -59,12 +64,14 @@ struct SpeechTranscriptionView: View {
                 Spacer()
             }
         }
+        .animation(.easeInOut(duration: Constants.transitionDuration), value: service.state.caseIndex)
         .padding(Theme.Spacing.large)
         .task { await service.requestPermissionsAndStart() }
     }
 
     private enum Constants {
         static let dismissButtonSize: CGFloat = 28
+        static let transitionDuration: Double = 0.2
     }
 }
 
@@ -252,6 +259,7 @@ struct SpeechResultsView: View {
                         .opacity(Constants.processingOpacity)
                         .animation(.easeInOut, value: words.count)
                 }
+                .transition(.opacity)
                 Spacer()
             } else {
                 VStack(spacing: Theme.Spacing.large) {
@@ -297,6 +305,7 @@ struct SpeechResultsView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .animation(.easeInOut(duration: Constants.transitionDuration), value: isProcessing)
     }
 
     private enum Constants {
@@ -304,6 +313,7 @@ struct SpeechResultsView: View {
         static let cornerRadiusMultiplier: CGFloat = 2
         /// Opacity of transcription words while processing
         static let processingOpacity: Double = 0.6
+        static let transitionDuration: Double = 0.2
         /// Size of the Lottie animation shown behind the transcription words while processing
         static let lottieSize: CGFloat = 200
     }
