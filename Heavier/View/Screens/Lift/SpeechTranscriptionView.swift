@@ -229,8 +229,14 @@ struct SpeechResultsView: View {
     let onRetry: () -> Void
     let onConfirm: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
+
     private var words: [String] {
         transcription.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
+    }
+
+    private var lottieAnimationName: String {
+        colorScheme == .dark ? "circle_dark" : "circle"
     }
 
     var body: some View {
@@ -238,7 +244,7 @@ struct SpeechResultsView: View {
             if isProcessing {
                 Spacer()
                 ZStack {
-                    LottieView(animation: .named("circle"))
+                    LottieView(animation: .named(lottieAnimationName))
                         .playing(loopMode: .loop)
                         .frame(width: Constants.lottieSize, height: Constants.lottieSize)
                     WordFlowView(words: words)
