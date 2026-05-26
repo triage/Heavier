@@ -27,6 +27,7 @@
 		0721F3192D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0721F3182D24F56900E4515B /* ExerciseDataBackfiller.swift */; };
 		0721F31A2D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0721F3182D24F56900E4515B /* ExerciseDataBackfiller.swift */; };
 		0723C32C2D1526A2002F5E22 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C32B2D1526A2002F5E22 /* ConfettiSwiftUI */; };
+		AA84FF0A2F2100000037EECA /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = AA84FF092F2100000037EEC9 /* Lottie */; };
 		0723C32E2D1526AC002F5E22 /* ConfettiSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C32D2D1526AC002F5E22 /* ConfettiSwiftUI */; };
 		0723C32F2D1610B7002F5E22 /* Lift+MostRecent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073150D92CFDFD080090F729 /* Lift+MostRecent.swift */; };
 		0723C3312D16110A002F5E22 /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 0723C3302D16110A002F5E22 /* Algorithms */; };
@@ -483,6 +484,7 @@
 				79B6BAB925B0A18D008EC2DC /* FirebaseCrashlytics in Frameworks */,
 				074A50692D151B9F0094A8E8 /* AlertToast in Frameworks */,
 				07FE35842F095A2400B44A2A /* MarkdownUI in Frameworks */,
+				AA84FF0A2F2100000037EECA /* Lottie in Frameworks */,
 				796A43F22586CDF20066A2F3 /* SwiftlySearch in Frameworks */,
 				79DF5E5225A16DE2000067E4 /* SwiftUIPager in Frameworks */,
 			);
@@ -1142,6 +1144,7 @@
 				0723C32B2D1526A2002F5E22 /* ConfettiSwiftUI */,
 				0753DCB02D1F4B2400507CDC /* FirebaseAnalyticsWithoutAdIdSupport */,
 				07FE35832F095A2400B44A2A /* MarkdownUI */,
+				AA84FF092F2100000037EEC9 /* Lottie */,
 			);
 			productName = Overload;
 			productReference = 071E38FF251AF3F800A35799 /* Heavier.app */;
@@ -1245,6 +1248,7 @@
 				074E025C2D120349003DE7DE /* XCRemoteSwiftPackageReference "AlertToast" */,
 				074A50742D15265D0094A8E8 /* XCRemoteSwiftPackageReference "ConfettiSwiftUI" */,
 				07FE35822F095A2400B44A2A /* XCRemoteSwiftPackageReference "swift-markdown-ui" */,
+				AA84FF082F2100000037EEC8 /* XCRemoteSwiftPackageReference "lottie-ios" */,
 			);
 			productRefGroup = 071E3900251AF3F800A35799 /* Products */;
 			projectDirPath = "";
@@ -1956,6 +1960,14 @@
 				minimumVersion = 2.4.1;
 			};
 		};
+		AA84FF082F2100000037EEC8 /* XCRemoteSwiftPackageReference "lottie-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/airbnb/lottie-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.5.0;
+			};
+		};
 		796A43F02586CDF20066A2F3 /* XCRemoteSwiftPackageReference "SwiftlySearch" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/triage/SwiftlySearch";
@@ -2099,6 +2111,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 79DF5E5025A16DE2000067E4 /* XCRemoteSwiftPackageReference "SwiftUIPager" */;
 			productName = SwiftUIPager;
+		};
+		AA84FF092F2100000037EEC9 /* Lottie */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA84FF082F2100000037EEC8 /* XCRemoteSwiftPackageReference "lottie-ios" */;
+			productName = Lottie;
 		};
 /* End XCSwiftPackageProductDependency section */
 

@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import Lottie
 
 struct SpeechTranscriptionView: View {
     @StateObject private var service = SpeechTranscriptionService()
@@ -236,9 +237,10 @@ struct SpeechResultsView: View {
         VStack(spacing: Theme.Spacing.large) {
             if isProcessing {
                 Spacer()
-                ProgressView()
-                    .scaleEffect(Constants.spinnerScale)
-                if !words.isEmpty {
+                ZStack {
+                    LottieView(animation: .named("circle"))
+                        .playing(loopMode: .loop)
+                        .frame(width: Constants.lottieSize, height: Constants.lottieSize)
                     WordFlowView(words: words)
                         .padding(.horizontal)
                         .opacity(Constants.processingOpacity)
@@ -246,44 +248,47 @@ struct SpeechResultsView: View {
                 }
                 Spacer()
             } else {
-                ForEach(lifts) { lift in
-                    HStack {
-                        VStack(alignment: .leading, spacing: Theme.Spacing.small) {
-                            Text("\(lift.sets) sets × \(lift.reps) reps")
-                                .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                            Text("\(Lift.weightsFormatter.string(from: NSNumber(value: lift.weight))!) \(Settings.shared.units.label)")
-                                .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                                .foregroundColor(.secondary)
+                VStack(spacing: Theme.Spacing.large) {
+                    ForEach(lifts) { lift in
+                        HStack {
+                            VStack(alignment: .leading, spacing: Theme.Spacing.small) {
+                                Text("\(lift.sets) sets × \(lift.reps) reps")
+                                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                                Text("\(Lift.weightsFormatter.string(from: NSNumber(value: lift.weight))!) \(Settings.shared.units.label)")
+                                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                                    .foregroundColor(.secondary)
+                            }
+                            Spacer()
                         }
-                        Spacer()
+                        .padding(Theme.Spacing.medium)
+                        .background(Color(.secondarySystemBackground))
+                        .cornerRadius(Theme.Spacing.medium)
                     }
-                    .padding(Theme.Spacing.medium)
-                    .background(Color(.secondarySystemBackground))
-                    .cornerRadius(Theme.Spacing.medium)
+
+                    Spacer()
+
+                    HStack(spacing: Theme.Spacing.medium) {
+                        Button(action: onRetry) {
+                            Text("Retry")
+                                .padding(Theme.Spacing.medium)
+                                .frame(maxWidth: .infinity)
+                                .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                        }
+                        .background(Color(.secondarySystemBackground))
+                        .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
+
+                        Button(action: onConfirm) {
+                            Text("Confirm")
+                                .padding(Theme.Spacing.medium)
+                                .frame(maxWidth: .infinity)
+                                .foregroundColor(.white)
+                                .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                        }
+                        .background(Color.blue)
+                        .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
+                    }
                 }
-
-                Spacer()
-
-                HStack(spacing: Theme.Spacing.medium) {
-                    Button(action: onRetry) {
-                        Text("Retry")
-                            .padding(Theme.Spacing.medium)
-                            .frame(maxWidth: .infinity)
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                    }
-                    .background(Color(.secondarySystemBackground))
-                    .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
-
-                    Button(action: onConfirm) {
-                        Text("Confirm")
-                            .padding(Theme.Spacing.medium)
-                            .frame(maxWidth: .infinity)
-                            .foregroundColor(.white)
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                    }
-                    .background(Color.blue)
-                    .cornerRadius(Theme.Spacing.medium * Constants.cornerRadiusMultiplier)
-                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
     }
@@ -293,8 +298,8 @@ struct SpeechResultsView: View {
         static let cornerRadiusMultiplier: CGFloat = 2
         /// Opacity of transcription words while processing
         static let processingOpacity: Double = 0.6
-        /// Scale factor for the processing activity indicator
-        static let spinnerScale: CGFloat = 1.5
+        /// Size of the Lottie animation shown behind the transcription words while processing
+        static let lottieSize: CGFloat = 200
     }
 }
 
