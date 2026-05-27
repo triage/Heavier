@@ -132,6 +132,10 @@
 		07CC43352CFEA8A20011691F /* Algorithms in Frameworks */ = {isa = PBXBuildFile; productRef = 07CC43342CFEA8A20011691F /* Algorithms */; };
 		07CD00AD251C5027002FF127 /* Overload.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */; };
 		07CE55052FC5212D003F065F /* circle.json in Resources */ = {isa = PBXBuildFile; fileRef = 07CE55042FC5212D003F065F /* circle.json */; };
+		07CE55072FC6729D003F065F /* Voice.json in Resources */ = {isa = PBXBuildFile; fileRef = 07CE55062FC6729D003F065F /* Voice.json */; };
+		07CE55082FC6729D003F065F /* Voice.json in Resources */ = {isa = PBXBuildFile; fileRef = 07CE55062FC6729D003F065F /* Voice.json */; };
+		AA84FF0D2F2100000037EECD /* Voice_dark.json in Resources */ = {isa = PBXBuildFile; fileRef = AA84FF0F2F2100000037EECF /* Voice_dark.json */; };
+		AA84FF0E2F2100000037EECE /* Voice_dark.json in Resources */ = {isa = PBXBuildFile; fileRef = AA84FF0F2F2100000037EECF /* Voice_dark.json */; };
 		07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */; };
 		07D22D5328B9A39D003B9A62 /* ListViewObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */; };
 		07D435152547CD5900F16668 /* Fonts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07D435142547CD5900F16668 /* Fonts.swift */; };
@@ -409,6 +413,8 @@
 		07CAFE0F25476ABC00D1230F /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		07CD00AC251C5027002FF127 /* Overload.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Overload.xcdatamodel; sourceTree = "<group>"; };
 		07CE55042FC5212D003F065F /* circle.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = circle.json; sourceTree = "<group>"; };
+		07CE55062FC6729D003F065F /* Voice.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Voice.json; sourceTree = "<group>"; };
+		AA84FF0F2F2100000037EECF /* Voice_dark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Voice_dark.json; sourceTree = "<group>"; };
 		07D22D5128B9A39D003B9A62 /* ListViewObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListViewObservable.swift; sourceTree = "<group>"; };
 		07D435142547CD5900F16668 /* Fonts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fonts.swift; sourceTree = "<group>"; };
 		07D435392547D68B00F16668 /* ListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListView.swift; sourceTree = "<group>"; };
@@ -820,6 +826,8 @@
 		07D435192547D4C900F16668 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				07CE55062FC6729D003F065F /* Voice.json */,
+				AA84FF0F2F2100000037EECF /* Voice_dark.json */,
 				07CE55042FC5212D003F065F /* circle.json */,
 				AA84FF0C2F2100000037EECC /* circle_dark.json */,
 				071E3910251AF3F900A35799 /* Info.plist */,
@@ -1277,6 +1285,8 @@
 				936722C7269D180A00C940C9 /* SF-Compact-Display-Medium.otf in Resources */,
 				936722C5269D180A00C940C9 /* SF-Compact-Display-Regular.otf in Resources */,
 				071E3907251AF3F900A35799 /* Assets.xcassets in Resources */,
+				07CE55082FC6729D003F065F /* Voice.json in Resources */,
+				AA84FF0D2F2100000037EECD /* Voice_dark.json in Resources */,
 				936722C3269D180A00C940C9 /* SF-Compact-Display-Black.otf in Resources */,
 				07CE55052FC5212D003F065F /* circle.json in Resources */,
 				AA84FF0B2F2100000037EECB /* circle_dark.json in Resources */,
@@ -1300,6 +1310,8 @@
 				936722C6269D180A00C940C9 /* SF-Compact-Display-Regular.otf in Resources */,
 				79B68803259A87B700845127 /* Preview Assets.xcassets in Resources */,
 				07D89DF82CEF7C3800334701 /* Localizable.xcstrings in Resources */,
+				07CE55072FC6729D003F065F /* Voice.json in Resources */,
+				AA84FF0E2F2100000037EECE /* Voice_dark.json in Resources */,
 				0784FF6B2F2E6E800037EECF /* exercises-default.json in Resources */,
 				79791D77259A9D9C005AAE8C /* Assets.xcassets in Resources */,
 				936722CB269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */,

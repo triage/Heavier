@@ -28,7 +28,12 @@ struct SpeechTranscriptionView: View {
                     transcription: transcription,
                     lifts: [],
                     isProcessing: true,
-                    onRetry: { service.reset() },
+                    onRetry: {
+                        service.reset()
+                        Task {
+                            await service.requestPermissionsAndStart()
+                        }
+                    },
                     onConfirm: {}
                 )
                 .transition(.opacity)
@@ -37,7 +42,12 @@ struct SpeechTranscriptionView: View {
                     transcription: "",
                     lifts: lifts,
                     isProcessing: false,
-                    onRetry: { service.reset() },
+                    onRetry: {
+                        service.reset()
+                        Task {
+                            await service.requestPermissionsAndStart()
+                        }
+                    },
                     onConfirm: {
                         onConfirm(lifts)
                         onDismiss()
@@ -47,6 +57,9 @@ struct SpeechTranscriptionView: View {
             case .error(let message):
                 SpeechErrorView(message: message) {
                     service.reset()
+                    Task {
+                        await service.requestPermissionsAndStart()
+                    }
                 }
                 .transition(.opacity)
             }
@@ -79,23 +92,34 @@ private struct SpeechRecordingView: View {
     let transcription: String
     let audioLevel: Float
     let onStop: () -> Void
+    @Environment(\.colorScheme) private var colorScheme
 
     private var words: [String] {
         transcription.components(separatedBy: .whitespaces).filter { !$0.isEmpty }
     }
+    
+    struct Constants {
+        static let lottieSize: CGFloat = 440
+        static let wordFlowViewMaxWidth = 300
+    }
 
+    private var recordingAnimationname: String {
+        colorScheme == .dark ? "Voice_dark" : "Voice"
+    }
+    
     var body: some View {
         VStack(spacing: Theme.Spacing.large) {
             Spacer()
-//            VoiceWaveformView(level: audioLevel)
-
-            if transcription.isEmpty {
-                Text("\"10 reps at 135 pounds ...\"")
-                    .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-//                    .foregroundColor(.secondary)
-            } else {
-                WordFlowView(words: words)
-                    .padding(.horizontal)
+            ZStack(alignment: .center) {
+                LottieView(animation: .named(recordingAnimationname))
+                    .playing(loopMode: .loop)
+                    .frame(width: Constants.lottieSize, height: Constants.lottieSize)
+                    .opacity(transcription.isEmpty ? 0.7 : 0.3)
+                    .animation(.easeInOut, value: transcription.isEmpty)
+                if !transcription.isEmpty {
+                    WordFlowView(words: words)
+                        .frame(maxWidth: 300)
+                }
             }
             Spacer()
         }
@@ -169,9 +193,9 @@ private struct WordFlowView: View {
 
     private enum Constants {
         static let wordSpacing: CGFloat = 6
-        static let wordFontSize: CGFloat = 40
+        static let wordFontSize: CGFloat = 25
         /// Vertical offset words slide up from when appearing
-        static let insertionOffsetY: CGFloat = 8
+        static let insertionOffsetY: CGFloat = 12
     }
 }
 
@@ -315,7 +339,8 @@ struct SpeechResultsView: View {
         static let processingOpacity: Double = 0.6
         static let transitionDuration: Double = 0.2
         /// Size of the Lottie animation shown behind the transcription words while processing
-        static let lottieSize: CGFloat = 200
+        static let lottieSize: CGFloat = 370
+        static let wordFlowViewMaxWidth = 300
     }
 }
 
