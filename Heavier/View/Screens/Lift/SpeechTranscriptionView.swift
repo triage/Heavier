@@ -28,7 +28,12 @@ struct SpeechTranscriptionView: View {
                     transcription: transcription,
                     lifts: [],
                     isProcessing: true,
-                    onRetry: { service.reset() },
+                    onRetry: {
+                        service.reset()
+                        Task {
+                            await service.requestPermissionsAndStart()
+                        }
+                    },
                     onConfirm: {}
                 )
                 .transition(.opacity)
@@ -37,7 +42,12 @@ struct SpeechTranscriptionView: View {
                     transcription: "",
                     lifts: lifts,
                     isProcessing: false,
-                    onRetry: { service.reset() },
+                    onRetry: {
+                        service.reset()
+                        Task {
+                            await service.requestPermissionsAndStart()
+                        }
+                    },
                     onConfirm: {
                         onConfirm(lifts)
                         onDismiss()
@@ -47,6 +57,9 @@ struct SpeechTranscriptionView: View {
             case .error(let message):
                 SpeechErrorView(message: message) {
                     service.reset()
+                    Task {
+                        await service.requestPermissionsAndStart()
+                    }
                 }
                 .transition(.opacity)
             }
@@ -101,10 +114,8 @@ private struct SpeechRecordingView: View {
                 LottieView(animation: .named(recordingAnimationname))
                     .playing(loopMode: .loop)
                     .frame(width: Constants.lottieSize, height: Constants.lottieSize)
-                Image(systemName: "waveform")
-                    .sfCompactDisplay(.medium, size: 80.0)
-                    .opacity(transcription.isEmpty ? 1.0 : 0.0)
-                    .animation(.linear(duration: 0.2), value: transcription.isEmpty)
+                    .opacity(transcription.isEmpty ? 0.7 : 0.3)
+                    .animation(.easeInOut, value: transcription.isEmpty)
                 if !transcription.isEmpty {
                     WordFlowView(words: words)
                         .frame(maxWidth: 300)

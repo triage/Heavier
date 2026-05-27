@@ -914,6 +914,7 @@
       }
     },
     "\"10 reps at 135 pounds ...\"" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
