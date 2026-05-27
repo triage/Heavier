@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+버전 1.37.0에서는 음성 인식 기능의 일부 버그를 수정했습니다.

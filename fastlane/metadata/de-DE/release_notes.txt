@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+In Version 1.37.0 haben wir einige Fehler in unserer Spracheingabe-Funktion behoben.

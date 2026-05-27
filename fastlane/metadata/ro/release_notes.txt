@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+În versiunea 1.37.0, am remediat unele erori în funcționalitatea noastră de dictare vocală.
