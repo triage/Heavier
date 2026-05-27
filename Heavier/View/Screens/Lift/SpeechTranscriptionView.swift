@@ -86,7 +86,8 @@ private struct SpeechRecordingView: View {
     }
     
     struct Constants {
-        static let lottieSize: CGFloat = 350
+        static let lottieSize: CGFloat = 440
+        static let wordFlowViewMaxWidth = 300
     }
 
     private var recordingAnimationname: String {
@@ -100,12 +101,13 @@ private struct SpeechRecordingView: View {
                 LottieView(animation: .named(recordingAnimationname))
                     .playing(loopMode: .loop)
                     .frame(width: Constants.lottieSize, height: Constants.lottieSize)
-                if transcription.isEmpty {
-                        Image(systemName: "microphone.fill")
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                } else {
+                Image(systemName: "waveform")
+                    .sfCompactDisplay(.medium, size: 80.0)
+                    .opacity(transcription.isEmpty ? 1.0 : 0.0)
+                    .animation(.linear(duration: 0.2), value: transcription.isEmpty)
+                if !transcription.isEmpty {
                     WordFlowView(words: words)
-                        .frame(maxWidth: Constants.lottieSize * 0.7)
+                        .frame(maxWidth: 300)
                 }
             }
             Spacer()
@@ -326,7 +328,8 @@ struct SpeechResultsView: View {
         static let processingOpacity: Double = 0.6
         static let transitionDuration: Double = 0.2
         /// Size of the Lottie animation shown behind the transcription words while processing
-        static let lottieSize: CGFloat = 200
+        static let lottieSize: CGFloat = 370
+        static let wordFlowViewMaxWidth = 300
     }
 }
 
