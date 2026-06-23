@@ -71,22 +71,25 @@ extension Exercise: AnyExercise {}
 /// Tokenization and the discriminating-token gate used by `fuzzyMatch`.
 /// Mirrors the cloud-side rule in `API/functions/vocabulary.py` so that
 /// "calf extensions" does not snap to "leg extensions" locally either.
-/// Language-neutral: relies on Unicode letter classification and a minimum
-/// token length rather than per-language stopword sets.
+/// Language-neutral: relies on Unicode letter classification with no
+/// minimum length so single-kana Japanese names (e.g. ス) are preserved.
 enum ExerciseNameTokens {
-    /// Tokens shorter than this are dropped before applying the gate. Filters
-    /// out language-agnostic function words ("of", "de", "の") without needing
-    /// a per-language stopword list — discriminating exercise words across
-    /// English / Spanish / German / Japanese are at least 3 characters.
-    static let minTokenLength = 3
+    /// Apostrophes (ASCII and curly) are stripped before splitting so that
+    /// contractions like "let's" become one token "lets" instead of leaving
+    /// a stray single-letter "s" that the gate cannot cover.
+    private static let apostrophes: Set<Character> = ["'", "\u{2019}"]
 
-    /// Lowercase, split on any non-letter (Unicode), drop short tokens.
+    /// Lowercase, strip apostrophes, then split on any non-letter (Unicode).
     /// `Character.isLetter` matches Latin, Cyrillic, Greek, Han, Kana, etc.
+    /// No minimum length — single-character CJK tokens are valid exercise names.
     static func tokenize(_ text: String) -> [String] {
         let lower = text.lowercased()
         var tokens: [String] = []
         var current = ""
         for char in lower {
+            if apostrophes.contains(char) {
+                continue
+            }
             if char.isLetter {
                 current.append(char)
             } else if !current.isEmpty {
@@ -95,7 +98,7 @@ enum ExerciseNameTokens {
             }
         }
         if !current.isEmpty { tokens.append(current) }
-        return tokens.filter { $0.count >= minTokenLength }
+        return tokens
     }
 
     /// Every query token must be covered by some candidate token:

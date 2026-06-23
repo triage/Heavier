@@ -16,17 +16,18 @@ final class FuzzyMatchTests: XCTestCase {
         var name: String?
     }
     
-    func testLatPulldown() {
-        // Given
+    func testLatPullDownHyphenNormalization() {
+        // The "Let's" → "lat" voice misrecognition is handled by the LLM
+        // upstream now; fuzzyMatch sees the cleaned form. This test covers
+        // the still-useful local responsibility: matching across hyphen vs
+        // whitespace.
         let exercises: [AnyExercise] = [
             MockExercise(name: "Lat pull-down"),
             MockExercise(name: "Pullups"),
         ]
-        
-        // When
-        let result = fuzzyMatch(query: "Let's pull down", list: exercises)
-        
-        // Then
+
+        let result = fuzzyMatch(query: "lat pull down", list: exercises)
+
         XCTAssertEqual(result?.name, "Lat pull-down")
     }
     
@@ -305,5 +306,42 @@ final class FuzzyMatchTests: XCTestCase {
             query: "calf extensions",
             candidate: "leg extension"
         ))
+    }
+
+    func testTokenCoverageDistinguishesPushUpFromPushPress() {
+        // "up" is a meaningful short token; dropping it would let "push up"
+        // incorrectly snap to "push press".
+        XCTAssertFalse(ExerciseNameTokens.hasTokenCoverage(
+            query: "push up",
+            candidate: "push press"
+        ))
+        XCTAssertTrue(ExerciseNameTokens.hasTokenCoverage(
+            query: "push up",
+            candidate: "push-up"
+        ))
+    }
+
+    func testTokenCoverageHandlesShortCJKNames() {
+        // 懸垂 (pull-up), 深蹲 (Chinese squat), and single-kana names like ス
+        // are all preserved because there is no minimum length filter.
+        XCTAssertTrue(ExerciseNameTokens.hasTokenCoverage(
+            query: "懸垂",
+            candidate: "懸垂"
+        ))
+        XCTAssertFalse(ExerciseNameTokens.hasTokenCoverage(
+            query: "懸垂",
+            candidate: "深蹲"
+        ))
+        XCTAssertTrue(ExerciseNameTokens.hasTokenCoverage(
+            query: "ス",
+            candidate: "ス"
+        ))
+    }
+
+    func testTokenizeStripsApostrophes() {
+        // "let's" becomes one token "lets" (not ["let", "s"]) so contractions
+        // don't leave a stray single-letter token the gate cannot cover.
+        XCTAssertEqual(ExerciseNameTokens.tokenize("let's"), ["lets"])
+        XCTAssertEqual(ExerciseNameTokens.tokenize("don\u{2019}t"), ["dont"])
     }
 }
