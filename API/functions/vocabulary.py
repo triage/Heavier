@@ -6,11 +6,12 @@ from rapidfuzz.distance import Levenshtein
 
 MINIMUM_FUZZY_SCORE = 70
 
-# Tokens shorter than this are dropped before applying the token-coverage
-# gate. This filters out language-agnostic function words ("of", "de", "の")
-# without needing a per-language stopword list, since exercise-discriminating
-# words across English / Spanish / German / Japanese are at least 3 characters.
-_MIN_TOKEN_LENGTH = 3
+# Tokens shorter than this are dropped before applying the gate. Length 2 keeps
+# meaningful short fitness words ("up" in "push up", "ab" in "ab roll") and
+# CJK 2-character exercise names (懸垂 pull-up, 深蹲 squat) while discarding
+# single letters. Function words like "of"/"de" survive but don't appear in
+# LLM-extracted exercise names in practice.
+_MIN_TOKEN_LENGTH = 2
 
 def vocabulary_document() -> firestore.DocumentReference:
     db = firestore.client()

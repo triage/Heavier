@@ -48,9 +48,9 @@ def test_resolve_name_returns_unresolved_source_when_no_match():
     assert source == "unresolved"
 
 
-def test_token_coverage_handles_spanish_function_words():
-    # "de" is shorter than the min-token length and is dropped — no English
-    # stopword list needed. "press de banca" tokenizes to ["press", "banca"].
+def test_token_coverage_handles_spanish_with_function_words():
+    # "de" is kept (min length 2) but appears in both query and candidate, so
+    # the gate is satisfied either way. No per-language stopword list needed.
     assert has_token_coverage("press de banca", "press de banca") is True
     assert has_token_coverage("press de banca", "barbell press de banca") is True
 
@@ -64,3 +64,17 @@ def test_token_coverage_handles_japanese():
     # No whitespace boundaries; whole word is one token.
     assert has_token_coverage("ベンチプレス", "ベンチプレス") is True
     assert has_token_coverage("ベンチプレス", "デッドリフト") is False
+
+
+def test_token_coverage_handles_short_cjk_names():
+    # 懸垂 (pull-up) and 深蹲 (Chinese squat) are 2-character exercise names —
+    # min-length 2 keeps them so the gate still discriminates.
+    assert has_token_coverage("懸垂", "懸垂") is True
+    assert has_token_coverage("懸垂", "深蹲") is False
+
+
+def test_token_coverage_distinguishes_push_up_from_push_press():
+    # "up" is a meaningful short token; dropping it would let "push up"
+    # incorrectly snap to "push press".
+    assert has_token_coverage("push up", "push press") is False
+    assert has_token_coverage("push up", "push-up") is True
