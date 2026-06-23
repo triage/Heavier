@@ -49,8 +49,8 @@ def test_resolve_name_returns_unresolved_source_when_no_match():
 
 
 def test_token_coverage_handles_spanish_with_function_words():
-    # "de" is kept (min length 2) but appears in both query and candidate, so
-    # the gate is satisfied either way. No per-language stopword list needed.
+    # "de" is kept (no length filter) and appears in both sides → gate passes.
+    # No per-language stopword list needed.
     assert has_token_coverage("press de banca", "press de banca") is True
     assert has_token_coverage("press de banca", "barbell press de banca") is True
 
@@ -67,10 +67,11 @@ def test_token_coverage_handles_japanese():
 
 
 def test_token_coverage_handles_short_cjk_names():
-    # 懸垂 (pull-up) and 深蹲 (Chinese squat) are 2-character exercise names —
-    # min-length 2 keeps them so the gate still discriminates.
+    # 懸垂 (pull-up), 深蹲 (Chinese squat), and single-kana names like ス
+    # are all preserved because there is no minimum length filter.
     assert has_token_coverage("懸垂", "懸垂") is True
     assert has_token_coverage("懸垂", "深蹲") is False
+    assert has_token_coverage("ス", "ス") is True
 
 
 def test_token_coverage_distinguishes_push_up_from_push_press():
@@ -78,3 +79,11 @@ def test_token_coverage_distinguishes_push_up_from_push_press():
     # incorrectly snap to "push press".
     assert has_token_coverage("push up", "push press") is False
     assert has_token_coverage("push up", "push-up") is True
+
+
+def test_tokenize_strips_apostrophes():
+    # "let's" becomes one token "lets" (not ["let", "s"]) so contractions
+    # don't leave a stray single-letter token the gate can't cover.
+    from vocabulary import _tokenize
+    assert _tokenize("let's") == ["lets"]
+    assert _tokenize("don’t") == ["dont"]

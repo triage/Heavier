@@ -6,13 +6,6 @@ from rapidfuzz.distance import Levenshtein
 
 MINIMUM_FUZZY_SCORE = 70
 
-# Tokens shorter than this are dropped before applying the gate. Length 2 keeps
-# meaningful short fitness words ("up" in "push up", "ab" in "ab roll") and
-# CJK 2-character exercise names (懸垂 pull-up, 深蹲 squat) while discarding
-# single letters. Function words like "of"/"de" survive but don't appear in
-# LLM-extracted exercise names in practice.
-_MIN_TOKEN_LENGTH = 2
-
 def vocabulary_document() -> firestore.DocumentReference:
     db = firestore.client()
     return db.collection("vocabulary").document("vocabulary")
@@ -23,14 +16,21 @@ def vocabulary_get_exercises() -> [str]:
 def vocabulary_add_exercise(exercise: str) -> None:
     vocabulary_document().update({"exercises": firestore.ArrayUnion([exercise])})
 
-def _tokenize(text: str) -> list[str]:
-    """Lowercase, split on any non-letter (Unicode-aware), drop short tokens.
+# Apostrophes (ASCII and curly) are stripped before tokenization so that
+# "let's" becomes one token "lets" instead of splitting into ["let", "s"].
+# Without this, contractions left a stray single-letter token that the gate
+# couldn't cover. No length filter is applied — Japanese single-kana words
+# and other short CJK tokens are legitimate exercise names.
+_APOSTROPHES = "'’"
 
-    Uses `[^\\W\\d_]+` so Spanish accents, German umlauts and Japanese
-    characters are all preserved. No language-specific stemming.
+def _tokenize(text: str) -> list[str]:
+    """Lowercase, strip apostrophes, then split on any non-letter (Unicode-aware).
+
+    Uses `[^\\W\\d_]+` so Spanish accents, German umlauts, and Japanese kana
+    or kanji (including single characters) are all preserved.
     """
-    tokens = re.findall(r"[^\W\d_]+", text.lower(), flags=re.UNICODE)
-    return [t for t in tokens if len(t) >= _MIN_TOKEN_LENGTH]
+    cleaned = text.lower().translate({ord(c): None for c in _APOSTROPHES})
+    return re.findall(r"[^\W\d_]+", cleaned, flags=re.UNICODE)
 
 def _tolerance(a: str, b: str) -> int:
     """Allowed Levenshtein distance between two tokens, scaled by min length.
