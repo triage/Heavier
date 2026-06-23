@@ -6,14 +6,11 @@ from rapidfuzz.distance import Levenshtein
 
 MINIMUM_FUZZY_SCORE = 70
 
-# Tokens that carry no discriminating signal in exercise names. Anything else
-# in the query must be present (verbatim or near-homophone) in the candidate
-# before a fuzzy snap is accepted — this is what stops "calf extensions" from
-# being snapped to "leg extensions".
-_STOPWORDS = {
-    "of", "with", "the", "a", "an", "and", "to", "on", "in", "for", "from",
-    "at", "by"
-}
+# Tokens shorter than this are dropped before applying the token-coverage
+# gate. This filters out language-agnostic function words ("of", "de", "の")
+# without needing a per-language stopword list, since exercise-discriminating
+# words across English / Spanish / German / Japanese are at least 3 characters.
+_MIN_TOKEN_LENGTH = 3
 
 def vocabulary_document() -> firestore.DocumentReference:
     db = firestore.client()
@@ -26,30 +23,55 @@ def vocabulary_add_exercise(exercise: str) -> None:
     vocabulary_document().update({"exercises": firestore.ArrayUnion([exercise])})
 
 def _tokenize(text: str) -> list[str]:
-    """Lowercase, split into alpha tokens, strip simple plurals."""
-    tokens = re.findall(r"[a-z]+", text.lower())
-    normalized = []
-    for token in tokens:
-        if len(token) > 3 and token.endswith("s"):
-            token = token[:-1]
-        normalized.append(token)
-    return normalized
+    """Lowercase, split on any non-letter (Unicode-aware), drop short tokens.
+
+    Uses `[^\\W\\d_]+` so Spanish accents, German umlauts and Japanese
+    characters are all preserved. No language-specific stemming.
+    """
+    tokens = re.findall(r"[^\W\d_]+", text.lower(), flags=re.UNICODE)
+    return [t for t in tokens if len(t) >= _MIN_TOKEN_LENGTH]
+
+def _tolerance(a: str, b: str) -> int:
+    """Allowed Levenshtein distance between two tokens, scaled by min length.
+
+    A length-aware threshold keeps short anatomical words (calf/leg, front/back)
+    strictly disjoint while permitting voice typos and inflection (extension /
+    extensions, Übung / Übungen via the substring path below).
+    """
+    return max(1, min(len(a), len(b)) // 4)
 
 def has_token_coverage(query: str, candidate: str) -> bool:
-    """Every non-stopword query token must appear in the candidate (verbatim
-    or within Levenshtein distance 1 of some candidate token). Prevents fuzzy
-    snaps when the discriminating word differs (e.g. "calf" vs "leg").
+    """Every query token (after dropping <3-char function words) must be covered
+    by some candidate token: equal, substring (when the longer is >=4 chars),
+    or Levenshtein distance within the length-scaled tolerance.
+
+    Asymmetric on purpose: the query may have FEWER tokens than the candidate
+    ("bench press" matches "barbell bench press") but every query token must
+    appear in the candidate ("calf extensions" does NOT match "leg extension").
     """
-    query_tokens = [t for t in _tokenize(query) if t not in _STOPWORDS]
-    candidate_tokens = set(_tokenize(candidate))
+    query_tokens = _tokenize(query)
+    candidate_tokens = _tokenize(candidate)
     if not query_tokens:
         return True
-    for qt in query_tokens:
-        if qt in candidate_tokens:
-            continue
-        if any(Levenshtein.distance(qt, ct) <= 1 for ct in candidate_tokens):
-            continue
+    if not candidate_tokens:
         return False
+    for qt in query_tokens:
+        covered = False
+        for ct in candidate_tokens:
+            if qt == ct:
+                covered = True
+                break
+            if len(qt) >= 4 and qt in ct:
+                covered = True
+                break
+            if len(ct) >= 4 and ct in qt:
+                covered = True
+                break
+            if Levenshtein.distance(qt, ct) <= _tolerance(qt, ct):
+                covered = True
+                break
+        if not covered:
+            return False
     return True
 
 def exercise_resolve_name(query: str) -> str | None:

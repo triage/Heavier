@@ -46,3 +46,21 @@ def test_resolve_name_returns_unresolved_source_when_no_match():
     name, source = exercise_resolve_name_with_source("")
     assert name is None
     assert source == "unresolved"
+
+
+def test_token_coverage_handles_spanish_function_words():
+    # "de" is shorter than the min-token length and is dropped — no English
+    # stopword list needed. "press de banca" tokenizes to ["press", "banca"].
+    assert has_token_coverage("press de banca", "press de banca") is True
+    assert has_token_coverage("press de banca", "barbell press de banca") is True
+
+
+def test_token_coverage_handles_german_umlauts():
+    # Unicode-aware tokenization keeps non-ASCII letters intact.
+    assert has_token_coverage("Übung", "Übungen") is True
+
+
+def test_token_coverage_handles_japanese():
+    # No whitespace boundaries; whole word is one token.
+    assert has_token_coverage("ベンチプレス", "ベンチプレス") is True
+    assert has_token_coverage("ベンチプレス", "デッドリフト") is False
