@@ -57,6 +57,13 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         For example:
         - "we dealt fly" should match "rear delt fly" if that's in the recent exercises
         - "that hold down" should match "lat pull down" if that's what they recently did
+
+        DO NOT MAP across distinct exercises just because the names are lexically close. Only remap
+        to a recent exercise when every distinctive word in the input is plausibly a mishearing of a
+        word in the recent exercise. If the input contains a clearly different anatomical / equipment
+        word than any recent exercise, keep the input verbatim — even if no recent exercise matches.
+        Counter-example: "calf extensions" must NOT be mapped to "leg extensions" — "calf" and "leg"
+        are different muscle groups. Return "calf extensions" as the exercise name in that case.
         ---
         """
 

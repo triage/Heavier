@@ -1,7 +1,7 @@
 from anthropic import Anthropic
 from firebase_functions import https_fn
 
-from vocabulary import exercise_resolve_name
+from vocabulary import exercise_resolve_name_with_source
 
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
@@ -45,21 +45,28 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict[str, str | None]:
     is_bodyweight: bool = result.get("isBodyweight", False)
     input_unclear: bool = result.get("inputUnclear", False)
 
-    # Resolve the exercise name
+    # Resolve the exercise name. We always preserve the raw extraction in
+    # name_original so the client can fall back to it (e.g. when offering to
+    # create a new exercise) instead of using a possibly-wrong vocab snap.
     exercise_name_original = exercise_name
+    name_source: str | None = None
     if exercise_name:
-        # Skip resolution if LLM already matched to a recent exercise (exact match)
-        if exercise_name in recent_exercises:
-            # LLM found exact match in recent exercises, use it as-is
-            pass
+        recent_lower = {r.lower() for r in recent_exercises}
+        if exercise_name.lower() in recent_lower:
+            name_source = "exact_recent"
         else:
-            # Resolve against full vocabulary
-            exercise_name = exercise_resolve_name(exercise_name) or exercise_name
+            resolved, source = exercise_resolve_name_with_source(exercise_name)
+            if resolved:
+                exercise_name = resolved
+                name_source = source
+            else:
+                name_source = "unresolved"
 
     # return the json response of the exercise name, weight, sets, and reps
     return {
         "name": exercise_name,
         "name_original": exercise_name_original,
+        "nameSource": name_source,
         "weight": weight,
         "sets": sets,
         "reps": reps,
