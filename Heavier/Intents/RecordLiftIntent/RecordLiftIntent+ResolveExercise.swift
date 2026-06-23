@@ -12,72 +12,144 @@ import FirebaseCore
 import FirebaseFunctions
 
 extension RecordLiftIntent {
-    /*
-     fuzzyMatchName - resolve the provided name using our vocabulary
-     use false if the name has already been resolved, as it does in lift_resolve_params
-     
-     */
-    static func resolveExercise(name _name: String, fuzzyMatchName: Bool, context: NSManagedObjectContext, resolve: IntentParameter<AttributedString>) async throws -> Exercise? {
-        var name = _name
-        if fuzzyMatchName {
-            do {
-                guard let functions = await HeavierApp.functions else {
-                    throw AppIntentError.Unrecoverable.unknown
-                }
-                let response = try await functions.httpsCallable("exercise_resolve_name").call(["query": _name])
-                name = response.data as? String ?? _name
-            } catch {}
-        }
-        
-        let exactMatch = try? Exercise.CoreData.findExactMatch(name: name, caseSensitive: false, context: context)
-        // look for exact match
-        if let found = exactMatch {
-            return found
-        }
-        
-        // see if there's a fuzzy match
-        if let found = try? Exercise.CoreData.fuzzyMatch(name: name, context: context) {
-            return found
-        }
-        
-        // no exact match found, or multiple exact matches found. Search for
-        // exercises _like_ search and ask the user to disambiguate
-        guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(name)) else {
-            throw AppIntentError.Unrecoverable.entityNotFound
-        }
-        
-        if matches.count > 0 {
-            // Multiple matches. Disambiguate.
-            HeavierAnalytics.sendEvent("Siri", properties: ["action": "disambiguate", "name": name])
-            let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
-                AttributedString($0.name!)
-            }, dialog: IntentDialog(stringLiteral: String(localized: "We found a few results for \(name). Which one do you want to use?")))
-            if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.characters), caseSensitive: true, context: context) {
+    private enum Constants {
+        /// Cloud sources we trust without re-checking against `name_original`.
+        static let highConfidenceSources: Set<String> = ["exact_recent", "exact_vocab", "llm_recent"]
+        /// Max local candidates sent to the cloud on the second round-trip.
+        static let candidateShortlistLimit = 20
+    }
+
+    /// Resolve a cloud-returned exercise name to a local `Exercise`.
+    ///
+    /// Resolution order:
+    ///   1. Exact match on the cloud's `name` (only if `nameSource` is high-confidence).
+    ///   2. Exact match on `name_original` (the raw voice extraction).
+    ///   3. Token-aware local fuzzy match on `name_original` against the full Exercise table.
+    ///   4. Second cloud round-trip: send a token-filtered local shortlist to
+    ///      `exercise_resolve_name_v2` so the LLM can map e.g. "bench press" to
+    ///      the user's existing "Barbell Bench Press".
+    ///   5. Disambiguation against `searchFetchRequest` results.
+    ///   6. Create-new prompt using `name_original` (NOT the possibly-wrong cloud remap).
+    ///
+    /// `fuzzyMatchName` is preserved for backwards compatibility with the legacy
+    /// fallback call in `perform()` — when true and no high-confidence cloud result
+    /// is available, step 4 is exercised.
+    static func resolveExercise(
+        name _name: String,
+        nameOriginal: String? = nil,
+        nameSource: String? = nil,
+        fuzzyMatchName: Bool,
+        context: NSManagedObjectContext,
+        resolve: IntentParameter<AttributedString>
+    ) async throws -> Exercise? {
+        let cloudName = _name
+        let originalName = nameOriginal ?? _name
+
+        // 1. Exact match on cloud-resolved name when we trust the source.
+        if let source = nameSource, Constants.highConfidenceSources.contains(source) {
+            if let found = try? Exercise.CoreData.findExactMatch(name: cloudName, caseSensitive: false, context: context) {
                 return found
             }
         }
-        if matches.count == 0 {
-            let shouldCreate = try await resolve.requestConfirmation(for: AttributedString(name), dialog: IntentDialog(stringLiteral: String(localized: "Create a new exercise for \(name)?")))
-            HeavierAnalytics.sendEvent("Siri", properties: ["action": "create exercise - confirm", "name": name, "created": shouldCreate])
-            if shouldCreate {
-                let exercise = Exercise(context: context)
-                exercise.name = String(name).capitalized
-                exercise.id = UUID()
-                Task {
-                    do {
-                        guard let functions = await HeavierApp.functions else {
-                            throw AppIntentError.Unrecoverable.unknown
-                        }
-                        let _ = try await functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
-                    } catch {
-                        /* noop */
-                    }
-                }
-                return exercise
-            } else {
-                throw RecordLiftIntentError.willNotCreate
+
+        // 2. Exact match on the raw voice extraction.
+        if let found = try? Exercise.CoreData.findExactMatch(name: originalName, caseSensitive: false, context: context) {
+            return found
+        }
+        // Also try the cloud name as an exact match — handles legacy callers
+        // that don't pass nameOriginal/nameSource.
+        if originalName != cloudName,
+           let found = try? Exercise.CoreData.findExactMatch(name: cloudName, caseSensitive: false, context: context) {
+            return found
+        }
+
+        // 3. Token-aware local fuzzy match on the raw voice extraction.
+        if let found = try? Exercise.CoreData.fuzzyMatch(name: originalName, context: context) {
+            return found
+        }
+
+        // 4. Second round-trip with a token-filtered local shortlist.
+        if fuzzyMatchName {
+            if let llmMatch = await secondRoundTripMatch(
+                query: originalName,
+                context: context
+            ) {
+                return llmMatch
             }
+        }
+
+        // 5. Disambiguate among partial matches.
+        guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(originalName)) else {
+            throw AppIntentError.Unrecoverable.entityNotFound
+        }
+
+        if matches.count > 0 {
+            HeavierAnalytics.sendEvent("Siri", properties: ["action": "disambiguate", "name": originalName])
+            let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
+                AttributedString($0.name!)
+            }, dialog: IntentDialog(stringLiteral: String(localized: "We found a few results for \(originalName). Which one do you want to use?")))
+            if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.characters), caseSensitive: true, context: context) {
+                return found
+            }
+            return nil
+        }
+
+        // 6. Offer to create a new exercise under the user's actual words.
+        let shouldCreate = try await resolve.requestConfirmation(
+            for: AttributedString(originalName),
+            dialog: IntentDialog(stringLiteral: String(localized: "Create a new exercise for \(originalName)?"))
+        )
+        HeavierAnalytics.sendEvent("Siri", properties: ["action": "create exercise - confirm", "name": originalName, "created": shouldCreate])
+        if shouldCreate {
+            let exercise = Exercise(context: context)
+            exercise.name = originalName.capitalized
+            exercise.id = UUID()
+            Task {
+                do {
+                    guard let functions = await HeavierApp.functions else {
+                        throw AppIntentError.Unrecoverable.unknown
+                    }
+                    let _ = try await functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
+                } catch {
+                    /* noop */
+                }
+            }
+            return exercise
         } else {
+            throw RecordLiftIntentError.willNotCreate
+        }
+    }
+
+    /// Token-filter the full local Exercise list, send up to `candidateShortlistLimit`
+    /// names to `exercise_resolve_name_v2`, and accept the response only if it maps to
+    /// an existing local Exercise and clears the discriminating-token gate.
+    private static func secondRoundTripMatch(
+        query: String,
+        context: NSManagedObjectContext
+    ) async -> Exercise? {
+        let candidates = Exercise.CoreData.tokenFilteredCandidateNames(
+            query: query,
+            context: context,
+            limit: Constants.candidateShortlistLimit
+        )
+        guard !candidates.isEmpty else { return nil }
+
+        do {
+            guard let functions = await HeavierApp.functions else { return nil }
+            var payload: [String: Any] = [
+                "query": query,
+                "recent_exercises": candidates
+            ]
+            payload["preferredLanguage"] = Locale.preferredLanguages.first ?? "en"
+            let response = try await functions.httpsCallable("exercise_resolve_name_v2").call(payload)
+            guard let dict = response.data as? [String: Any],
+                  (dict["matched"] as? Bool) == true,
+                  let resolvedName = dict["name"] as? String,
+                  ExerciseNameTokens.hasTokenCoverage(query: query, candidate: resolvedName) else {
+                return nil
+            }
+            return try? Exercise.CoreData.findExactMatch(name: resolvedName, caseSensitive: false, context: context)
+        } catch {
             return nil
         }
     }

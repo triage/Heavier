@@ -252,4 +252,58 @@ final class FuzzyMatchTests: XCTestCase {
         XCTAssertNotNil(result)
         XCTAssertEqual(result?.name, "Bench Press")
     }
+
+    // MARK: - Discriminating-token gate
+
+    func testFuzzyMatchRejectsCalfExtensionsAgainstLegExtension() {
+        // The original bug: "calf extensions" was snapped to "leg extension"
+        // because Levenshtein distance was within the 0.5 ratio. The
+        // discriminating-token gate must reject this.
+        let exercises: [AnyExercise] = [
+            MockExercise(name: "Leg Extension"),
+            MockExercise(name: "Hamstring Curl")
+        ]
+
+        let result = fuzzyMatch(query: "calf extensions", list: exercises)
+
+        XCTAssertNil(result)
+    }
+
+    func testFuzzyMatchAcceptsBenchPressAgainstBarbellBenchPress() {
+        // The user says "bench press" but locally has "Barbell Bench Press".
+        // Token coverage is satisfied: every query token appears in the candidate.
+        let exercises: [AnyExercise] = [
+            MockExercise(name: "Barbell Bench Press"),
+            MockExercise(name: "Leg Extension")
+        ]
+
+        let result = fuzzyMatch(query: "bench press", list: exercises)
+
+        XCTAssertEqual(result?.name, "Barbell Bench Press")
+    }
+
+    func testFuzzyMatchRejectsFrontSquatAgainstBackSquat() {
+        let exercises: [AnyExercise] = [
+            MockExercise(name: "Back Squat"),
+            MockExercise(name: "Goblet Squat")
+        ]
+
+        let result = fuzzyMatch(query: "front squat", list: exercises)
+
+        XCTAssertNil(result)
+    }
+
+    func testTokenCoverageHandlesPlurals() {
+        XCTAssertTrue(ExerciseNameTokens.hasTokenCoverage(
+            query: "calf extensions",
+            candidate: "calf extension"
+        ))
+    }
+
+    func testTokenCoverageRejectsDisjointAnatomy() {
+        XCTAssertFalse(ExerciseNameTokens.hasTokenCoverage(
+            query: "calf extensions",
+            candidate: "leg extension"
+        ))
+    }
 }
