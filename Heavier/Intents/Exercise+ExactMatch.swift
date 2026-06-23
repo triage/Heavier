@@ -39,7 +39,7 @@ extension Exercise.CoreData {
     /// Used to build a short candidate list that can be sent to the cloud LLM for
     /// disambiguation without shipping the entire on-device vocabulary.
     static func tokenFilteredCandidateNames(query: String, context: NSManagedObjectContext, limit: Int = 20) -> [String] {
-        let queryTokens = Set(ExerciseNameTokens.tokenize(query).filter { !ExerciseNameTokens.stopwords.contains($0) })
+        let queryTokens = Set(ExerciseNameTokens.tokenize(query))
         guard !queryTokens.isEmpty else { return [] }
 
         let fetchRequest = Exercise.fetchRequest()
@@ -71,13 +71,17 @@ extension Exercise: AnyExercise {}
 /// Tokenization and the discriminating-token gate used by `fuzzyMatch`.
 /// Mirrors the cloud-side rule in `API/functions/vocabulary.py` so that
 /// "calf extensions" does not snap to "leg extensions" locally either.
+/// Language-neutral: relies on Unicode letter classification and a minimum
+/// token length rather than per-language stopword sets.
 enum ExerciseNameTokens {
-    static let stopwords: Set<String> = [
-        "of", "with", "the", "a", "an", "and", "to", "on", "in", "for",
-        "from", "at", "by"
-    ]
+    /// Tokens shorter than this are dropped before applying the gate. Filters
+    /// out language-agnostic function words ("of", "de", "の") without needing
+    /// a per-language stopword list — discriminating exercise words across
+    /// English / Spanish / German / Japanese are at least 3 characters.
+    static let minTokenLength = 3
 
-    /// Lowercase, split on non-alpha, drop short tokens, strip simple plurals.
+    /// Lowercase, split on any non-letter (Unicode), drop short tokens.
+    /// `Character.isLetter` matches Latin, Cyrillic, Greek, Han, Kana, etc.
     static func tokenize(_ text: String) -> [String] {
         let lower = text.lowercased()
         var tokens: [String] = []
@@ -91,20 +95,16 @@ enum ExerciseNameTokens {
             }
         }
         if !current.isEmpty { tokens.append(current) }
-
-        return tokens.compactMap { token in
-            guard token.count >= 2 else { return nil }
-            if token.count > 3 && token.hasSuffix("s") {
-                return String(token.dropLast())
-            }
-            return token
-        }
+        return tokens.filter { $0.count >= minTokenLength }
     }
 
-    /// Every non-stopword query token must be covered by some candidate token:
-    /// equal, substring (when the longer is ≥4 chars), or Levenshtein distance ≤1.
+    /// Every query token must be covered by some candidate token:
+    /// equal, substring (when the longer is ≥4 chars), or Levenshtein within
+    /// a length-scaled tolerance. Substring handles inflection across
+    /// languages (extension ⊂ extensions, Übung ⊂ Übungen, press ⊂ presses)
+    /// without language-specific stemming.
     static func hasTokenCoverage(query: String, candidate: String) -> Bool {
-        let queryTokens = tokenize(query).filter { !stopwords.contains($0) }
+        let queryTokens = tokenize(query)
         let candidateTokens = tokenize(candidate)
         guard !queryTokens.isEmpty else { return true }
         guard !candidateTokens.isEmpty else { return false }
@@ -121,7 +121,8 @@ enum ExerciseNameTokens {
                 if ct.count >= 4 && qt.contains(ct) {
                     covered = true; break
                 }
-                if levenshteinDistance(qt, ct) <= 1 {
+                let tolerance = max(1, min(qt.count, ct.count) / 4)
+                if levenshteinDistance(qt, ct) <= tolerance {
                     covered = true; break
                 }
             }
