@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+1.38.0 버전에서 Siri를 사용한 운동 음성 입력을 개선했습니다.

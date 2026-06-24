@@ -1,1 +1,1 @@
-Obrigado por usar o Heavier! Na versão 1.35.0, atualizamos nossas recomendações para o treino de hoje, adicionando exercícios e objetivos recomendados!
+Na versão 1.38.0, melhorámos a entrada de exercícios por voz com o Siri.

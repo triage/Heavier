@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Nella versione 1.38.0, abbiamo migliorato l'inserimento vocale degli esercizi con Siri.

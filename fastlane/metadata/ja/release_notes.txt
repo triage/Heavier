@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+バージョン1.38.0では、Siriを使用したエクササイズの音声入力を改善しました。

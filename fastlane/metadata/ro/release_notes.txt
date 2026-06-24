@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+În versiunea 1.38.0, am îmbunătățit introducerea exercițiilor prin dictare vocală cu Siri.
