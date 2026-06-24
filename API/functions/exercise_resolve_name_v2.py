@@ -107,6 +107,19 @@ Voice recognition often mishears exercise names. Common mistakes:
 IMPORTANT: Be flexible about word order. The same exercise can be spoken with words in different order.
 For example, "Russian cable twists" and "cable Russian twists" are the same exercise.
 When matching, treat any reordering of the same words as a match.
+
+CRITICAL — do NOT map across distinct exercises just because the names are lexically close.
+Only match when every distinctive word in the input is plausibly a mishearing of a word in the
+candidate (or is a near-synonym like "barbell" vs unspecified). If the input contains a clearly
+different anatomical or equipment word than the candidate, return NO_MATCH.
+Counter-examples (respond NO_MATCH for each):
+- "calf extensions" with candidate "leg extensions" → NO_MATCH (calf ≠ leg)
+- "front squat" with candidate "back squat" → NO_MATCH (front ≠ back)
+- "incline bench press" with candidate "decline bench press" → NO_MATCH
+Positive examples (these ARE matches):
+- "bench press" with candidate "barbell bench press" → "barbell bench press" (barbell is an
+  unstated specifier, all input tokens present in candidate)
+- "lat pull down" with candidate "lat pulldown" → "lat pulldown"
 {language_instruction}
 If the voice input clearly matches one of the recent exercises (accounting for mishearing), respond with ONLY the exact exercise name from the list.
 If there's no confident match, respond with "NO_MATCH".

@@ -1,5 +1,8 @@
+import re
+
 from firebase_admin import firestore
 from rapidfuzz import process, fuzz
+from rapidfuzz.distance import Levenshtein
 
 MINIMUM_FUZZY_SCORE = 70
 
@@ -13,22 +16,97 @@ def vocabulary_get_exercises() -> [str]:
 def vocabulary_add_exercise(exercise: str) -> None:
     vocabulary_document().update({"exercises": firestore.ArrayUnion([exercise])})
 
-def exercise_resolve_name(query: str) -> str | None:
-    names: list[str] = vocabulary_get_exercises()
+# Apostrophes (ASCII and curly) are stripped before tokenization so that
+# "let's" becomes one token "lets" instead of splitting into ["let", "s"].
+# Without this, contractions left a stray single-letter token that the gate
+# couldn't cover. No length filter is applied — Japanese single-kana words
+# and other short CJK tokens are legitimate exercise names.
+_APOSTROPHES = "'’"
 
-    # Find an exact match (case-insensitive)
+def _tokenize(text: str) -> list[str]:
+    """Lowercase, strip apostrophes, then split on any non-letter (Unicode-aware).
+
+    Uses `[^\\W\\d_]+` so Spanish accents, German umlauts, and Japanese kana
+    or kanji (including single characters) are all preserved.
+    """
+    cleaned = text.lower().translate({ord(c): None for c in _APOSTROPHES})
+    return re.findall(r"[^\W\d_]+", cleaned, flags=re.UNICODE)
+
+def _tolerance(a: str, b: str) -> int:
+    """Allowed Levenshtein distance between two tokens, scaled by min length.
+
+    A length-aware threshold keeps short anatomical words (calf/leg, front/back)
+    strictly disjoint while permitting voice typos and inflection (extension /
+    extensions, Übung / Übungen via the substring path below).
+    """
+    return max(1, min(len(a), len(b)) // 4)
+
+def has_token_coverage(query: str, candidate: str) -> bool:
+    """Every query token (after dropping <3-char function words) must be covered
+    by some candidate token: equal, substring (when the longer is >=4 chars),
+    or Levenshtein distance within the length-scaled tolerance.
+
+    Asymmetric on purpose: the query may have FEWER tokens than the candidate
+    ("bench press" matches "barbell bench press") but every query token must
+    appear in the candidate ("calf extensions" does NOT match "leg extension").
+    """
+    query_tokens = _tokenize(query)
+    candidate_tokens = _tokenize(candidate)
+    if not query_tokens:
+        return True
+    if not candidate_tokens:
+        return False
+    for qt in query_tokens:
+        covered = False
+        for ct in candidate_tokens:
+            if qt == ct:
+                covered = True
+                break
+            if len(qt) >= 4 and qt in ct:
+                covered = True
+                break
+            if len(ct) >= 4 and ct in qt:
+                covered = True
+                break
+            if Levenshtein.distance(qt, ct) <= _tolerance(qt, ct):
+                covered = True
+                break
+        if not covered:
+            return False
+    return True
+
+def exercise_resolve_name(query: str) -> str | None:
+    name, _ = exercise_resolve_name_with_source(query)
+    return name
+
+def exercise_resolve_name_with_source(query: str) -> tuple[str | None, str]:
+    """Resolve a query against the vocabulary.
+
+    Returns (name, source) where source is one of:
+      - "exact_vocab" — case-insensitive or word-order-invariant exact match
+      - "fuzzy_vocab" — rapidfuzz match that passed the token-coverage gate
+      - "unresolved"  — no acceptable match
+    """
+    if not query:
+        return None, "unresolved"
+
+    names: list[str] = vocabulary_get_exercises() or []
+
     query_lower = query.lower()
     for name in names:
         if name.lower() == query_lower:
-            return name  # Return the original casing from vocabulary
+            return name, "exact_vocab"
 
-    # Try word-order-invariant match: same words, different order
     query_words = sorted(query_lower.split())
     for name in names:
         if sorted(name.lower().split()) == query_words:
-            return name
+            return name, "exact_vocab"
 
-    return fuzzy_match(query, names)
+    fuzzy = fuzzy_match(query, names)
+    if fuzzy:
+        return fuzzy, "fuzzy_vocab"
+
+    return None, "unresolved"
 
 def fuzzy_match(query: str, names: [str]) -> str | None:
     # Normalize both query and names to lowercase for matching
@@ -41,13 +119,15 @@ def fuzzy_match(query: str, names: [str]) -> str | None:
     found = process.extractOne(query_lower, names_lower, scorer=fuzz.token_sort_ratio)
 
     if not found:
-        return None  # Handle the case where no match is found
+        return None
 
     match_lower, score = found[0], found[1]
-    # Get the original casing from our mapping
     match_original = lowercase_to_original.get(match_lower, match_lower)
 
-    if score >= MINIMUM_FUZZY_SCORE:
-        return match_original
-    else:
+    if score < MINIMUM_FUZZY_SCORE:
         return None
+
+    if not has_token_coverage(query_lower, match_lower):
+        return None
+
+    return match_original
