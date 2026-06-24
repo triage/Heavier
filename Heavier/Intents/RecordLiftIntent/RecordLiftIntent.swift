@@ -50,6 +50,7 @@ struct RecordLiftIntent: AppIntent {
         let weight: Double?
         let name: String?
         let name_original: String?
+        let nameSource: String?
         let isBodyweight: Bool?
         let inputUnclear: Bool?
     }
@@ -80,6 +81,8 @@ struct RecordLiftIntent: AppIntent {
         let context = PersistenceController.shared.container.viewContext
         var exercise: Exercise!
         var resolvedAsBodyweight = false
+        var nameOriginal: String? = nil
+        var nameSource: String? = nil
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
@@ -95,6 +98,8 @@ struct RecordLiftIntent: AppIntent {
                         self.name = reparsed.name
                         self.weight = reparsed.weight
                         resolvedAsBodyweight = reparsed.isBodyweight ?? false
+                        nameOriginal = reparsed.name_original
+                        nameSource = reparsed.nameSource
                     }
                 } else {
                     self.reps = parsed.reps
@@ -102,12 +107,21 @@ struct RecordLiftIntent: AppIntent {
                     self.name = parsed.name
                     self.weight = parsed.weight
                     resolvedAsBodyweight = parsed.isBodyweight ?? false
+                    nameOriginal = parsed.name_original
+                    nameSource = parsed.nameSource
                 }
 
                 let mostRecentLift = Lift.CoreData.mostRecent(context: context)
 
                 if let name = self.name {
-                    exercise = try await RecordLiftIntent.resolveExercise(name: name, fuzzyMatchName: false, context: context, resolve: $message)
+                    exercise = try await RecordLiftIntent.resolveExercise(
+                        name: name,
+                        nameOriginal: nameOriginal,
+                        nameSource: nameSource,
+                        fuzzyMatchName: true,
+                        context: context,
+                        resolve: $message
+                    )
                 } else if let mostRecentExercise = mostRecentLift?.exercise {
                     /*
                      chatgpt couldn't find an exercise (or the user didn't specify one,
@@ -132,7 +146,15 @@ struct RecordLiftIntent: AppIntent {
         if let exercise = exercise {
             name = exercise.name
         } else {
-            exercise = try await RecordLiftIntent.resolveExercise(name: name ?? String(message.characters), fuzzyMatchName: true, context: context, resolve: $message)
+            let fallbackName = name ?? String(message.characters)
+            exercise = try await RecordLiftIntent.resolveExercise(
+                name: fallbackName,
+                nameOriginal: nameOriginal ?? fallbackName,
+                nameSource: nameSource,
+                fuzzyMatchName: true,
+                context: context,
+                resolve: $message
+            )
             if let name = exercise?.name {
                 self.name = name
             }
