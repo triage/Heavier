@@ -12,9 +12,7 @@ import pytest
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from anthropic import Anthropic
 from speech_parse_lifts_core import parse_speech_lifts
-from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
@@ -29,18 +27,12 @@ def requires_api_key(func):
     )(func)
 
 
-def make_client() -> Anthropic:
-    return Anthropic(api_key=ANTHROPIC_API_KEY)
-
-
 def parse(transcription: str, units: str = "lbs") -> dict:
+    """Run the pydantic-ai agent and convert the result back to a dict for legacy assertions."""
     return parse_speech_lifts(
         transcription=transcription,
-        client=make_client(),
-        model=CLAUDE_HAIKU_MODEL,
-        max_tokens=MAX_TOKENS_DEFAULT,
         units=units,
-    )
+    ).model_dump()
 
 
 def assert_numeric_types(lifts: list) -> None:

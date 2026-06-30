@@ -10,12 +10,9 @@ import os
 import sys
 import pytest
 from datetime import date, timedelta
-from anthropic import Anthropic
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from workout_plan_core import get_workout_plan
-from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
@@ -71,8 +68,6 @@ def validate_plan(plan: list) -> None:
 @requires_api_key
 def test_single_movement_type_returns_exercises():
     """A push-day request should return only push exercises."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Bench Press", "push", [
             make_session(4, 185, 5, 3),
@@ -93,9 +88,6 @@ def test_single_movement_type_returns_exercises():
         movement_types=["push"],
         exercises=exercises,
         goal="hypertrophy",
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
@@ -106,8 +98,6 @@ def test_single_movement_type_returns_exercises():
 @requires_api_key
 def test_multiple_movement_types_both_represented():
     """Push+legs request should include exercises from both movement types."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Bench Press", "push", [make_session(5, 185, 5, 3)]),
         make_exercise("Overhead Press", "push", [make_session(5, 115, 8, 3)]),
@@ -120,9 +110,6 @@ def test_multiple_movement_types_both_represented():
         movement_types=["push", "legs"],
         exercises=exercises,
         goal="strength",
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
@@ -134,8 +121,6 @@ def test_multiple_movement_types_both_represented():
 @requires_api_key
 def test_progressive_overload_increases_weight_after_successful_session():
     """After completing all sets, the recommended weight should stay the same or increase."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Bench Press", "push", [
             make_session(3, 185, 5, 3),  # completed 3×5 @ 185 lb
@@ -146,9 +131,6 @@ def test_progressive_overload_increases_weight_after_successful_session():
         movement_types=["push"],
         exercises=exercises,
         goal="strength",
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
@@ -162,8 +144,6 @@ def test_progressive_overload_increases_weight_after_successful_session():
 @requires_api_key
 def test_new_exercise_marked_correctly():
     """An exercise with no lift history should be marked as new_exercise."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Romanian Deadlift", "legs"),  # no history
     ]
@@ -172,9 +152,6 @@ def test_new_exercise_marked_correctly():
         movement_types=["legs"],
         exercises=exercises,
         goal="hypertrophy",
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
@@ -188,8 +165,6 @@ def test_new_exercise_marked_correctly():
 @requires_api_key
 def test_every_item_has_reason():
     """Every recommended lift must include a reason string."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Squat", "legs", [make_session(4, 225, 5, 3)]),
         make_exercise("Leg Press", "legs", [make_session(4, 300, 10, 3)]),
@@ -199,9 +174,6 @@ def test_every_item_has_reason():
         movement_types=["legs"],
         exercises=exercises,
         goal="strength",
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
@@ -213,8 +185,6 @@ def test_every_item_has_reason():
 @requires_api_key
 def test_set_count_respects_goal_limits():
     """Sets recommended should not exceed the goal-specific maximum."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Bench Press", "push", [make_session(3, 185, 5, 3)]),
         make_exercise("Overhead Press", "push", [make_session(3, 115, 8, 3)]),
@@ -224,9 +194,6 @@ def test_set_count_respects_goal_limits():
         movement_types=["push"],
         exercises=exercises,
         goal="hypertrophy",  # max 5 sets
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
@@ -238,8 +205,6 @@ def test_set_count_respects_goal_limits():
 @requires_api_key
 def test_bodyweight_exercise_has_zero_weight():
     """Bodyweight exercises should have weight = 0."""
-    client = Anthropic(api_key=ANTHROPIC_API_KEY)
-
     exercises = [
         make_exercise("Pull-ups", "pull", [
             make_session(3, 0, 8, 3),
@@ -251,9 +216,6 @@ def test_bodyweight_exercise_has_zero_weight():
         movement_types=["pull"],
         exercises=exercises,
         goal="hypertrophy",
-        client=client,
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_LONG_RESPONSE,
     )
 
     validate_plan(result)
