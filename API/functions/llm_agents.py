@@ -7,18 +7,28 @@ requests in the same Cloud Function instance.
 `build_agent` reads `ANTHROPIC_API_KEY` lazily — Firebase `SecretParam.value`
 only resolves inside a handler invocation, so agents must be built on first
 call (use the `lazy_agent` wrapper) rather than at module import.
+
+`stream_sse` bridges pydantic-ai's async streaming into the sync WSGI
+generator that Firebase `https_fn.on_request` handlers return, preserving
+the SSE wire format `data: {"text": "..."}\\n\\n` ... `data: [DONE]\\n\\n`.
 """
 from __future__ import annotations
 
+import asyncio
+import json
+import queue
+import threading
 from functools import lru_cache
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
+from firebase_functions import logger
 from pydantic_ai import Agent
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.settings import ModelSettings
 
 from shared_params import ANTHROPIC_API_KEY
+from usage_logger import track
 
 
 @lru_cache(maxsize=None)
@@ -69,3 +79,65 @@ def lazy_agent(
         return cached
 
     return _get
+
+
+_STREAM_QUEUE_MAXSIZE = 64
+_STREAM_SENTINEL = object()
+
+
+def stream_sse(
+    agent: Agent,
+    user_prompt: str,
+    *,
+    function_name: str,
+    model_id: str,
+) -> Iterator[str]:
+    """Drive `agent.run_stream(user_prompt)` and yield SSE-formatted strings.
+
+    Preserves the exact wire format the iOS client expects:
+        data: {"text": "<chunk>"}\\n\\n
+        ...
+        data: [DONE]\\n\\n
+
+    Errors during streaming emit:
+        data: {"error": "Streaming failed"}\\n\\n
+
+    A daemon thread runs the async producer; the calling sync generator pops
+    deltas off a bounded queue. Usage is logged once after the stream
+    completes, same as the non-streaming functions.
+    """
+    q: queue.Queue = queue.Queue(maxsize=_STREAM_QUEUE_MAXSIZE)
+
+    async def producer() -> None:
+        try:
+            with track(function_name, model_id) as t:
+                async with agent.run_stream(user_prompt) as result:
+                    async for delta in result.stream_text(delta=True):
+                        q.put(delta)
+                    t.record(result.usage())
+        except Exception as exc:  # noqa: BLE001
+            q.put(exc)
+        finally:
+            q.put(_STREAM_SENTINEL)
+
+    def run_producer() -> None:
+        try:
+            asyncio.run(producer())
+        except Exception as exc:  # noqa: BLE001 — final safety net; producer above already enqueues failures
+            logger.error(f"stream_sse producer crashed: {exc}")
+            q.put(exc)
+            q.put(_STREAM_SENTINEL)
+
+    threading.Thread(target=run_producer, daemon=True).start()
+
+    while True:
+        item = q.get()
+        if item is _STREAM_SENTINEL:
+            break
+        if isinstance(item, Exception):
+            logger.error(f"{function_name} streaming error: {item}")
+            yield f"data: {json.dumps({'error': 'Streaming failed'})}\n\n"
+            return
+        yield f"data: {json.dumps({'text': item})}\n\n"
+
+    yield "data: [DONE]\n\n"
