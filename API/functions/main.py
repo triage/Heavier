@@ -1,4 +1,15 @@
 from firebase_admin import initialize_app
+
+import logfire
+from pydantic_ai import Agent
+
+# `send_to_logfire="if-token-present"` makes Logfire a no-op when LOGFIRE_TOKEN
+# isn't set, so local dev and unset-secret deploys still work. When the token
+# is configured (Firebase secret), every Agent.run_sync / run_stream becomes a
+# span with model, tokens, prompt preview, and latency.
+logfire.configure(send_to_logfire="if-token-present", service_name="heavier-functions")
+Agent.instrument_all()
+
 from exercise_add_name import exercise_add_name
 from exercise_resolve_name import exercise_resolve_name
 from exercise_resolve_name_v2 import exercise_resolve_name_v2
