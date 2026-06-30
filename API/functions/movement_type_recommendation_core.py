@@ -1,74 +1,110 @@
-"""
-Core logic for movement type recommendations.
-Extracted from Firebase function for testability.
-"""
+"""Recommend movement types for today's workout based on recent training history."""
+from __future__ import annotations
 
-from anthropic import Anthropic
 import json
-import re
-from datetime import datetime, date
-from typing import Optional
+from datetime import date, datetime
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+from llm_agents import lazy_agent
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
+from usage_logger import track
+
+FUNCTION_NAME = "movement_type_recommendation"
+
+MovementType = Literal["push", "pull", "legs", "core"]
 
 
-# Valid movement types that can be recommended
-VALID_MOVEMENT_TYPES = {"push", "pull", "legs", "core"}
+class MovementRecommendation(BaseModel):
+    """Recommended movement types for today's workout."""
+    movement_types: list[MovementType] = Field(default_factory=list)
+
+
+_SYSTEM_PROMPT = """\
+You are a strength coach and workout planner for a weightlifting app focused
+on progressive overload. Recommend which movement types the user should train
+today, given their recent training history.
+
+You will receive a Historical Training Split showing workouts in chronological
+order. Each entry includes:
+- dayIndex: relative position (0 = oldest workout in history, higher = more recent)
+- daysAgo: how many days ago this workout occurred (0 = today, 1 = yesterday, etc.)
+- movementTypes: the movement types trained in that workout
+
+Allowed movement types: "push", "pull", "legs", "core".
+
+Example Input:
+[
+  { dayIndex: 0, daysAgo: 5, movementTypes: ["legs"] },
+  { dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] },
+  { dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }
+]
+Example output: ["legs"]
+Reasoning: legs was trained 5 days ago (sufficient recovery); push was trained
+only 1 day ago (too recent — needs 48–72 hours recovery); pull was trained 3
+days ago (could work, but legs is more overdue).
+
+"core" is seldom trained by itself and is often paired with push or pull days.
+
+Key rules:
+1. Prioritize movement types trained longest ago (highest daysAgo value).
+2. If a movement was trained 0 days ago (today), exclude it.
+3. If all movements in history were trained too recently, recommend movement
+   types NOT in the history.
+
+Consider:
+- daysAgo tells you absolute recency for recovery decisions.
+- Movement types that haven't been trained recently should be prioritized.
+- If a movement type hasn't appeared in the training history, it's safe to
+  recommend.
+- Typical rest period: 48–72 hours (2–3 days) between similar movements.
+- Some users do two "leg day" workouts in their training split — one quad-
+  focused (push) and one glutes/hamstrings (pull).
+"""
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_HAIKU_MODEL,
+    output_type=MovementRecommendation,
+    system_prompt=_SYSTEM_PROMPT,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
 
 
 def get_movement_type_recommendation(
     training_split: list[dict],
-    client: Anthropic,
-    model: str,
-    max_tokens: int,
     user_notes: Optional[str] = None,
     today: Optional[date] = None,
 ) -> list[str]:
-    """
-    Analyze training history and recommend movement types for today's workout.
-
-    Args:
-        training_split: List of dicts with 'date' (YYYY-MM-DD) and 'movementTypes' keys
-        client: Anthropic client instance
-        model: Model identifier to use (e.g., claude-haiku-4-5-20251001)
-        max_tokens: Maximum tokens for response
-        user_notes: Optional user context for recommendations
-        today: Optional date to use as "today" (defaults to date.today())
-
-    Returns:
-        List of recommended movement types (e.g., ["push", "legs"])
-
-    Raises:
-        ValueError: If response is invalid or cannot be parsed
-    """
+    """Return a list of recommended movement types for today."""
     if today is None:
         today = date.today()
 
-    # Transform dates to dayIndex and daysAgo for better LLM understanding
     transformed_training_split = _transform_to_day_index(training_split, today)
     training_split_for_prompt = json.dumps(
         transformed_training_split, ensure_ascii=False, indent=2
     )
-
-    # Compute summary: most recent dayIndex for each movement type
     recency_summary = _compute_recency_summary(transformed_training_split)
-
-    # Build and sanitize user notes section
     user_notes_section = _build_user_notes_section(user_notes)
 
-    prompt = _build_prompt(training_split_for_prompt, recency_summary, user_notes_section)
+    user_prompt = f"""\
+{user_notes_section}
+Historical Training Split:
+{training_split_for_prompt}
 
-    message = client.messages.create(
-        model=model,
-        max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}],
-    )
+{recency_summary}
+"""
 
-    response = message.content[0].text
-    return _parse_response(response)
+    with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
+        result = _AGENT().run_sync(user_prompt)
+        t.record(result.usage())
+
+    return list(result.output.movement_types)
 
 
 def _compute_recency_summary(transformed: list[dict]) -> str:
-    """Compute most recent occurrence (dayIndex and daysAgo) for each movement type."""
-    most_recent: dict[str, tuple[int, int]] = {}  # mt -> (dayIndex, daysAgo)
+    most_recent: dict[str, tuple[int, int]] = {}
     for entry in transformed:
         for mt in entry["movementTypes"]:
             if mt not in most_recent or entry["dayIndex"] > most_recent[mt][0]:
@@ -77,7 +113,6 @@ def _compute_recency_summary(transformed: list[dict]) -> str:
     if not most_recent:
         return "No training history available."
 
-    # Sort by daysAgo ascending (lowest = most recent = least time for recovery)
     sorted_items = sorted(most_recent.items(), key=lambda x: x[1][1])
 
     lines = ["Most recent training per movement type:"]
@@ -89,8 +124,6 @@ def _compute_recency_summary(transformed: list[dict]) -> str:
 
 
 def _transform_to_day_index(training_split: list[dict], today: date) -> list[dict]:
-    """Transform date-based entries to dayIndex format with daysAgo, sorted ascending by date."""
-    # Parse and sort by date ascending (oldest first)
     parsed = []
     for entry in training_split:
         if "date" in entry:
@@ -103,10 +136,8 @@ def _transform_to_day_index(training_split: list[dict], today: date) -> list[dic
             except ValueError:
                 continue
 
-    # Sort by date ascending (oldest first)
     parsed.sort(key=lambda x: x["date"])
 
-    # Assign dayIndex starting from 0 and compute daysAgo
     transformed = []
     for idx, entry in enumerate(parsed):
         days_ago = (today - entry["date"]).days
@@ -119,13 +150,10 @@ def _transform_to_day_index(training_split: list[dict], today: date) -> list[dic
 
 
 def _build_user_notes_section(user_notes: Optional[str]) -> str:
-    """Build sanitized user notes section for prompt."""
     if not user_notes:
         return ""
 
-    # Enforce 200 character limit
     sanitized = str(user_notes)[:200]
-    # Remove characters that could be used for prompt injection
     sanitized = sanitized.replace("<", "").replace(">", "")
     sanitized = sanitized.replace("{", "").replace("}", "")
     sanitized = sanitized.strip()
@@ -139,89 +167,3 @@ User Context (consider this when making recommendations):
 {sanitized}
 ---
 """
-
-
-def _build_prompt(training_split_json: str, recency_summary: str, user_notes_section: str) -> str:
-    """Build the complete prompt for the model."""
-    return f"""
-
-    You are a strength coach and workout planner.
-    This is a weightlifting app focused on progressive overload.
-
-    You will receive a Historical Training Split showing workouts in chronological order.
-    Each entry includes:
-    - dayIndex: Relative position (0 = oldest workout in history, higher = more recent)
-    - daysAgo: How many days ago this workout occurred (0 = today, 1 = yesterday, etc.)
-    - movementTypes: The movement types trained in that workout
-
-    Example Input:
-    [
-            {{ dayIndex: 0, daysAgo: 5, movementTypes: ["legs"] }},         // 5 days ago
-            {{ dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] }},         // 3 days ago
-            {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}  // yesterday
-    ]
-    Example Output:
-    ["legs"]
-    Reasoning:
-    - legs was trained 5 days ago (sufficient recovery time)
-    - push was trained only 1 day ago (too recent - needs 48-72 hours recovery)
-    - pull was trained 3 days ago (could work, but legs is more overdue)
-
-    IMPORTANT: "core" is seldom trained by itself and often paired with push or pull days.
-    Analyze the training history and determine which movement type the user should focus on for today's workout.
-    Possible values: "push", "pull", "legs", "core"
-
-    KEY RULES:
-    1. Prioritize movement types trained longest ago (highest daysAgo value)
-    2. If a movement was trained 0 days ago (today), definitely exclude it
-    3. If all movements in history were trained too recently, recommend movement types NOT in the history
-
-    Consider:
-    - daysAgo tells you absolute recency for recovery decisions
-    - Movement types that haven't been trained recently should be prioritized
-    - If a movement type hasn't appeared in the training history, it's safe to recommend
-    - Typical rest period: 48-72 hours (2-3 days) between similar movements
-    - Some users could do two "leg day" workouts in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull)
-
-    Return ONLY a JSON array of recommended movement types for today.
-    Example output: ["push", "legs"]
-    Example output: ["pull"]
-    Example output: ["legs", "core"]
-
-    Do not include any explanation or additional text. Return only the JSON array.
-{user_notes_section}
-Historical Training Split:
-{training_split_json}
-
-{recency_summary}
-"""
-
-
-def _parse_response(response: str) -> list[str]:
-    """Parse and validate the model response."""
-    # Strip markdown code blocks if present
-    cleaned = response.replace("```json", "").replace("```", "").strip()
-
-    if not cleaned:
-        raise ValueError("Empty response from model")
-
-    # Try to extract JSON array if there's extra text after it
-    # Look for a JSON array (starts with [ and ends with ])
-    json_match = re.search(r'\[.*?\]', cleaned, re.DOTALL)
-    if json_match:
-        cleaned = json_match.group(0)
-
-    try:
-        movement_types = json.loads(cleaned)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON response: {e}")
-
-    if not isinstance(movement_types, list):
-        raise ValueError(f"Expected JSON array, got: {type(movement_types)}")
-
-    # Validate all items are valid movement types
-    for item in movement_types:
-        if item not in VALID_MOVEMENT_TYPES:
-            raise ValueError(f"Invalid movement type: {item}")
-
-    return movement_types
