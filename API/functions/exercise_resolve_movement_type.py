@@ -15,31 +15,18 @@ class MovementTypeClassification(BaseModel):
     movement_type: Literal["push", "pull", "legs", "core", "unknown"] = "unknown"
 
 
-_SYSTEM_PROMPT = """\
-You classify a single weightlifting exercise into one movement type.
-
-Allowed movement_type values: "push", "pull", "legs", "core", "unknown".
-Always reply in English — these are fixed enum keys.
-
-Examples:
-- "deadlift" → { "movement_type": "legs" }
-- "bench press" → { "movement_type": "push" }
-- "lat pull-down" → { "movement_type": "pull" }
-- "ab crunch" → { "movement_type": "core" }
-"""
-
-
 _AGENT = lazy_agent(
     model_id=CLAUDE_HAIKU_MODEL,
     output_type=MovementTypeClassification,
-    system_prompt=_SYSTEM_PROMPT,
     max_tokens=MAX_TOKENS_DEFAULT,
 )
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
 def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict:
-    """Classify a single exercise name into push/pull/legs/core/unknown."""
+    """Take the text parameter passed to this HTTP endpoint and insert it into
+    a new document in the 'messages' collection."""
+    # Grab the text parameter.
     query = req.data.get("query")
     if not query:
         raise https_fn.HttpsError(
@@ -47,8 +34,42 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict:
             message="No text parameter provided"
         )
 
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
+
+    # Add language instruction if preferred language is specified
+    language_instruction = ""
+    if preferred_language and preferred_language.lower() != 'en':
+        language_instruction = f"""
+        NOTE: Return the JSON in English regardless of language preference.
+        The movement_type values must always be: "push", "pull", "legs", "core", or "unknown" (English keywords)
+        """
+
+    prompt = f"""
+        Weightlifting
+        Analyze the exercise type and respond in JSON: {{ movement_type }}
+        Possible values are "push" "pull" "legs" "core" or "unknown" 
+        {language_instruction}
+        ---
+        Example: "deadlift"
+        Result: {{ movement_type: "legs" }}
+        ---
+        Example: "bench press"
+        Result: {{ movement_type: "push" }}
+        ---
+        Example: "lat pull-down"
+        Result: {{ movement_type: "pull" }}
+        ---
+        Example: "ab crunch"
+        Result: {{ movement_type: "core" }}
+        =====
+        {query}
+        """
+
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
-        result = _AGENT().run_sync(f"Exercise: {query}")
+        result = _AGENT().run_sync(prompt)
         t.record(result.usage())
 
     return result.output.model_dump()

@@ -41,23 +41,24 @@ def build_agent(
     *,
     model_id: str,
     output_type: Any,
-    system_prompt: str,
     max_tokens: int,
+    system_prompt: str | None = None,
 ) -> Agent:
-    return Agent(
-        _model(model_id),
-        output_type=output_type,
-        system_prompt=system_prompt,
-        model_settings=ModelSettings(max_tokens=max_tokens),
-    )
+    kwargs: dict[str, Any] = {
+        "output_type": output_type,
+        "model_settings": ModelSettings(max_tokens=max_tokens),
+    }
+    if system_prompt is not None:
+        kwargs["system_prompt"] = system_prompt
+    return Agent(_model(model_id), **kwargs)
 
 
 def lazy_agent(
     *,
     model_id: str,
     output_type: Any,
-    system_prompt: str,
     max_tokens: int,
+    system_prompt: str | None = None,
 ) -> Callable[[], Agent]:
     """Defer agent construction until first call.
 

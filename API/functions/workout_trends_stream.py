@@ -10,63 +10,33 @@ from utils import unwrap_protobuf_wrappers
 FUNCTION_NAME = "workout_trends_stream"
 
 
-_SYSTEM_PROMPT = """\
-You are a strength training coach and data analyst for a weightlifting app
-focused on progressive overload.
-
-You will receive a JSON array of recent lifts (last ~2 weeks), and may also
-receive a historical Training Split with dates and their associated
-movementTypes, plus a recommended movement type for today and optional
-free-form user notes.
-
-Return 1–3 short paragraphs of concise text describing trends, progress,
-weaknesses, and recommendations. Focus on the recommended muscle group or
-movement type for today based on their training split.
-
-Suggestions:
-- Begin with a recommendation of today's muscle group / movement type.
-- (Optional) Identify over-training a muscle group.
-- Analyze training volume and intensity.
-- Identify when they hit a plateau, and provide advice to bust through.
-- Provide some encouragement.
-- A "leg day" in the training split could also be "push" (quadriceps) or
-  "pull" (glutes/hamstrings).
-
-Highlight key parts and headings in markdown bold, e.g.
-"Over the past two weeks **you've steadily increased volume** on pressing
-movements, but **horizontal pulling has lagged behind**." or "**Highlights:**".
-
-Respond with markdown text only — no JSON, no preamble.
-"""
-
-
 _AGENT = lazy_agent(
     model_id=CLAUDE_SONNET_MODEL,
     output_type=str,
-    system_prompt=_SYSTEM_PROMPT,
     max_tokens=MAX_TOKENS_LONG_RESPONSE,
 )
 
 
-def _parse_json_or_list_param(raw, name: str):
-    if isinstance(raw, str):
-        try:
-            return json.loads(raw)
-        except Exception:
-            return None, _json_error(f"Invalid JSON for '{name}' parameter", 400)
-    if isinstance(raw, list):
-        return raw, None
-    return None, _json_error(f"Invalid '{name}' parameter type", 400)
-
-
 @https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
 def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
-    """Stream a workout trends analysis via Server-Sent Events.
+    """
+    Stream a workout trends analysis using Server-Sent Events (SSE).
 
-    SSE wire format:
-        data: {"text": "<chunk>"}\\n\\n
-        ...
-        data: [DONE]\\n\\n
+    This is the streaming variant of the workout_trends callable function.
+    The existing callable is unchanged — this is a new, non-breaking endpoint.
+
+    The client should first call the movement_type_recommendation callable to obtain
+    the movementTypeRecommendation, then pass it here along with the lifts.
+
+    Parameters (JSON body):
+        lifts: Array of lift objects from the past ~2 weeks
+        movementTypeRecommendation: Optional list of recommended movement types (from movement_type_recommendation)
+        trainingSplit: Optional list of {date, movementTypes} objects
+        userNotes: Optional user context/notes
+        preferredLanguage: Optional BCP-47 language tag
+
+    Returns:
+        text/event-stream with data: {"text": "<chunk>"} events, terminated by data: [DONE]
     """
     if req.method != "POST":
         return https_fn.Response("Method Not Allowed", status=405)
@@ -77,73 +47,130 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
 
     lifts_raw = data.get("lifts")
     if lifts_raw is None:
-        return _json_error("Missing required 'lifts' parameter", 400)
+        return https_fn.Response(
+            json.dumps({"error": "Missing required 'lifts' parameter"}),
+            status=400,
+            content_type="application/json",
+        )
 
+    # Parse lifts param (accept JSON string or list)
     if isinstance(lifts_raw, str):
         try:
             lifts = json.loads(lifts_raw)
         except Exception:
-            return _json_error("Invalid JSON for 'lifts' parameter", 400)
+            return https_fn.Response(
+                json.dumps({"error": "Invalid JSON for 'lifts' parameter"}),
+                status=400,
+                content_type="application/json",
+            )
     elif isinstance(lifts_raw, list):
         lifts = lifts_raw
     else:
-        return _json_error("Invalid 'lifts' parameter type", 400)
+        return https_fn.Response(
+            json.dumps({"error": "Invalid 'lifts' parameter type"}),
+            status=400,
+            content_type="application/json",
+        )
 
+    # Parse optional trainingSplit param
     training_split = None
-    if (raw := data.get("trainingSplit")) is not None:
-        parsed, err = _parse_json_or_list_param(raw, "trainingSplit")
-        if err is not None:
-            return err
-        training_split = parsed
+    training_split_raw = data.get("trainingSplit")
+    if training_split_raw is not None:
+        if isinstance(training_split_raw, str):
+            try:
+                training_split = json.loads(training_split_raw)
+            except Exception:
+                return https_fn.Response(
+                    json.dumps({"error": "Invalid JSON for 'trainingSplit' parameter"}),
+                    status=400,
+                    content_type="application/json",
+                )
+        elif isinstance(training_split_raw, list):
+            training_split = training_split_raw
+        else:
+            return https_fn.Response(
+                json.dumps({"error": "Invalid 'trainingSplit' parameter type"}),
+                status=400,
+                content_type="application/json",
+            )
 
+    # Parse optional movementTypeRecommendation param
     movement_type_recommendation = None
-    if (raw := data.get("movementTypeRecommendation")) is not None:
-        parsed, err = _parse_json_or_list_param(raw, "movementTypeRecommendation")
-        if err is not None:
-            return err
-        movement_type_recommendation = parsed
+    movement_type_recommendation_raw = data.get("movementTypeRecommendation")
+    if movement_type_recommendation_raw is not None:
+        if isinstance(movement_type_recommendation_raw, str):
+            try:
+                movement_type_recommendation = json.loads(movement_type_recommendation_raw)
+            except Exception:
+                return https_fn.Response(
+                    json.dumps({"error": "Invalid JSON for 'movementTypeRecommendation' parameter"}),
+                    status=400,
+                    content_type="application/json",
+                )
+        elif isinstance(movement_type_recommendation_raw, list):
+            movement_type_recommendation = movement_type_recommendation_raw
+        else:
+            return https_fn.Response(
+                json.dumps({"error": "Invalid 'movementTypeRecommendation' parameter type"}),
+                status=400,
+                content_type="application/json",
+            )
 
+    # Optional `preferredLanguage` parameter
     preferred_language = data.get("preferredLanguage", "")
     if preferred_language:
         preferred_language = str(preferred_language).strip()
 
+    # Defensive unwrap for protobuf wrapper types and numeric strings
     processed_lifts = unwrap_protobuf_wrappers(lifts)
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
+    # Process trainingSplit if provided
     training_split_section = ""
+    training_split_directions = ""
     if training_split is not None:
-        processed = unwrap_protobuf_wrappers(training_split)
+        processed_training_split = unwrap_protobuf_wrappers(training_split)
+        training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
+        training_split_directions = """
+    You may also receive a historical Training Split containing dates and their associated movementTypes:
+    Example:
+    [
+            { date: "2025-12-25", movementTypes: ["push", "core"] },
+            { date: "2025-12-24", movementTypes: ["pull"] },
+            { date: "2025-12-23", movementTypes: ["legs"] }
+    ]
+
+    Use the training split to understand their structured workout schedule and movement type patterns.
+    Some users may do two "leg day" in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull).
+"""
         training_split_section = f"""
-
 Historical Training Split:
-{json.dumps(processed, ensure_ascii=False, indent=2)}
+{training_split_for_prompt}
 """
 
-    movement_type_focus_section = ""
-    if movement_type_recommendation is not None:
-        processed = unwrap_protobuf_wrappers(movement_type_recommendation)
-        movement_type_focus_section = f"""
-
-Recommended movement types for today:
-{json.dumps(processed, ensure_ascii=False, indent=2)}
-
-IMPORTANT: Focus your analysis and recommendations ONLY on exercises and lifts
-related to these movement types. Ignore or de-emphasize lifts from other
-movement types.
-"""
-
+    # Optional `userNotes` parameter for additional context
     user_notes = data.get("userNotes", "")
     if user_notes:
         user_notes = str(user_notes)[:200]
-        user_notes = user_notes.replace("<", "").replace(">", "")
-        user_notes = user_notes.replace("{", "").replace("}", "")
+        user_notes = user_notes.replace("<", "").replace(">", "").replace("{", "").replace("}", "")
         user_notes = user_notes.strip()
+
+    # Process movementTypeRecommendation if provided
+    movement_type_focus_section = ""
+    if movement_type_recommendation is not None:
+        processed_movement_type_recommendation = unwrap_protobuf_wrappers(movement_type_recommendation)
+        movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
+        movement_type_focus_section = f"""
+Recommended Movement Types for Today:
+{movement_type_recommendation_for_prompt}
+
+IMPORTANT: Focus your analysis and recommendations ONLY on exercises and lifts related to these movement types. Ignore or de-emphasize lifts from other movement types.
+"""
 
     user_notes_section = ""
     if user_notes:
         user_notes_section = f"""
-
-User context (consider this when making recommendations):
+User Context (consider this when making recommendations):
 ---
 {user_notes}
 ---
@@ -151,22 +178,45 @@ User context (consider this when making recommendations):
 
     language_instruction = ""
     if preferred_language and preferred_language.lower() != 'en':
-        language_instruction = (
-            f"\nIMPORTANT: Respond in {preferred_language}. "
-            f"Write the entire analysis in {preferred_language}, not English.\n"
-        )
+        language_instruction = f"""
+IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {preferred_language}, not English.
+"""
 
-    user_prompt = f"""\
-{language_instruction}
+    prompt = f"""
+
+    You are a strength training coach and data analyst
+    This is a weightlifting app focused on progressive overload.
+    {language_instruction}
+    You will receive a JSON array of recent lifts (last ~2 weeks):
+    Example:
+    [
+            {{ timestamp: "2025-12-25", exercise: "Include Bench Press", weight: 140, sets: 3, reps: 15, units: "lbs" }},
+            {{ timestamp: "2025-12-24", exercise: "Incline Dumbbell Press", weight: 200, sets: 2, reps: 8, units: "lbs" }},
+            {{ timestamp: "2025-12-23", exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
+    ]
+{training_split_directions}
+
+    Return: 1-3 short paragraphs of concise, unformatted text describing trends, progress, weaknesses, and recommendations.
+    Focus on the recommended muscle group or movement type for today based on their training split
+    Suggestion: Begin with a recommendation of today's muscle group/movement type
+    Suggestion: (optional) Identify over-training a muscle group
+    Suggestion: Analyze training volume and intensity
+    Suggestion: Identify when they hit a plateau, and provide advice to bust through
+    Suggestion: Provide some encouragement
+    Highlight key parts and headings in markdown bold, example:
+        Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
+        Example: **Highlights:**
+{training_split_section}
+{movement_type_focus_section}
+{user_notes_section}
 Input lifts:
 {lifts_for_prompt}
-{training_split_section}{movement_type_focus_section}{user_notes_section}
 """
 
     return https_fn.Response(
         stream_sse(
             _AGENT(),
-            user_prompt,
+            prompt,
             function_name=FUNCTION_NAME,
             model_id=CLAUDE_SONNET_MODEL,
         ),
@@ -177,12 +227,4 @@ Input lifts:
             "X-Accel-Buffering": "no",
             "Connection": "keep-alive",
         },
-    )
-
-
-def _json_error(message: str, status: int) -> https_fn.Response:
-    return https_fn.Response(
-        json.dumps({"error": message}),
-        status=status,
-        content_type="application/json",
     )

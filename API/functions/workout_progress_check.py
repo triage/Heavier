@@ -11,48 +11,28 @@ from utils import unwrap_protobuf_wrappers
 FUNCTION_NAME = "workout_progress_check"
 
 
-_SYSTEM_PROMPT = """\
-You are a brief, practical weightlifting coach giving a quick mid-workout
-check-in. The user is still at the gym and wants a fast status update; this
-is a progressive overload weightlifting app.
-
-You will receive a JSON array of lifts logged so far today. Each lift includes
-the exercise name and optionally a movementType (push, pull, legs, core, etc.).
-
-Your task: give an extremely brief check-in — 5 sentences maximum — that
-covers:
-1. Identify the workout focus from the movement types present (e.g. push day,
-   pull day, leg day, core work, or a combination).
-2. How well the user has covered the muscles within that focus so far.
-3. One concrete suggestion for what to add before finishing, based on their
-   current workout focus — do not suggest switching to a different movement
-   type.
-
-Guidelines:
-- Plain conversational text only — no markdown, no bullet points, no
-  asterisks, no bold.
-- 5 sentences maximum — be direct and concise.
-- Speak like a coach giving a quick heads-up between sets.
-- Respect the user's intended workout split — if they are doing push
-  exercises, do not flag missing pull or leg work.
-- Base your analysis on exercise names and movementType when provided.
-- If the workout looks complete for its focus, say so briefly and encourage
-  them to wrap up.
-- Do not recap every individual exercise — focus on the overall picture.
-"""
-
-
 _AGENT = lazy_agent(
     model_id=CLAUDE_HAIKU_MODEL,
     output_type=str,
-    system_prompt=_SYSTEM_PROMPT,
     max_tokens=MAX_TOKENS_DEFAULT,
 )
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
 def workout_progress_check(req: https_fn.CallableRequest) -> str:
-    """Brief mid-workout check-in (5 sentences max) suitable for Siri to read."""
+    """
+    Generate a brief mid-workout progress check-in (5 sentences max).
+
+    Parameters:
+        lifts: Array of lift objects logged so far today. Each lift may include
+               an optional 'movementType' field (push, pull, legs, core, etc.)
+               to help identify muscle groups covered.
+        preferredLanguage: Optional BCP-47 language tag for the response
+
+    Returns:
+        Plain-text check-in suitable for Siri to read aloud: what muscle groups
+        have been trained, what's missing, and one concrete suggestion if needed.
+    """
 
     logger.info("workout_progress_check starting")
 
@@ -63,6 +43,7 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
             message="Missing required 'lifts' parameter"
         )
 
+    # Parse lifts param (accept JSON string or list)
     if isinstance(lifts_raw, str):
         try:
             lifts = json.loads(lifts_raw)
@@ -85,33 +66,59 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
             message="No lifts provided for progress check"
         )
 
+    # Defensive unwrap for protobuf wrapper types and numeric strings
     processed_lifts = unwrap_protobuf_wrappers(lifts)
-    processed_lifts = sorted(processed_lifts, key=lambda lift: lift.get("timestamp", ""))
+
+    # Sort ascending so the LLM sees the workout in chronological order
+    processed_lifts = sorted(
+        processed_lifts,
+        key=lambda lift: lift.get("timestamp", ""),
+    )
+
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
+    # Optional `preferredLanguage` parameter
     preferred_language = req.data.get("preferredLanguage", "")
     if preferred_language:
         preferred_language = str(preferred_language).strip()
 
     language_instruction = ""
     if preferred_language and preferred_language.lower() != 'en':
-        language_instruction = (
-            f"\nIMPORTANT: Respond in {preferred_language}. "
-            f"Write the entire response in {preferred_language}, not English.\n"
-        )
+        language_instruction = f"""
+IMPORTANT: Respond in {preferred_language}. Write the entire response in {preferred_language}, not English.
+"""
 
-    user_prompt = f"""\
+    prompt = f"""
+You are a brief, practical weightlifting coach giving a quick mid-workout check-in.
+This is a progressive overload weightlifting app. The user is still at the gym and wants a fast status update.
 {language_instruction}
+
+You will receive a JSON array of lifts logged so far today. Each lift includes the exercise name and optionally a movementType (push, pull, legs, core, etc.).
+
+Your task: Give an extremely brief check-in — 5 sentences maximum — that covers:
+1. Identify the workout focus from the movement types present (e.g. push day, pull day, leg day, core work, or a combination)
+2. How well the user has covered the muscles within that focus so far
+3. One concrete suggestion for what to add before finishing, based on their current workout focus — do not suggest switching to a different movement type
+
+Guidelines:
+- Plain conversational text only — no markdown, no bullet points, no asterisks, no bold
+- 5 sentences maximum — be direct and concise
+- Speak like a coach giving a quick heads-up between sets
+- Respect the user's intended workout split — if they are doing push exercises, do not flag missing pull or leg work
+- Base your analysis on exercise names and movementType when provided
+- If the workout looks complete for its focus, say so briefly and encourage them to wrap up
+- Do not recap every individual exercise — focus on the overall picture
+
 Lifts logged so far today:
 {lifts_for_prompt}
 """
 
     try:
         with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
-            result = _AGENT().run_sync(user_prompt)
+            result = _AGENT().run_sync(prompt)
             t.record(result.usage())
     except Exception as e:
-        logger.error(f"workout_progress_check LLM call failed: {e}")
+        logger.error(f"Anthropic call failed: {e}")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message="Anthropic request failed"
