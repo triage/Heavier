@@ -70,6 +70,6 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict:
 
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
-        t.record(result.usage())
+        t.record(result.usage)
 
     return result.output.model_dump()

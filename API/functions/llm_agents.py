@@ -115,7 +115,7 @@ def stream_sse(
                 async with agent.run_stream(user_prompt) as result:
                     async for delta in result.stream_text(delta=True):
                         q.put(delta)
-                    t.record(result.usage())
+                    t.record(result.usage)
         except Exception as exc:  # noqa: BLE001
             q.put(exc)
         finally:

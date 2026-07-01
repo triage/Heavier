@@ -48,7 +48,7 @@ def get_movement_type_recommendation(
 
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
-        t.record(result.usage())
+        t.record(result.usage)
 
     return list(result.output.movement_types)
 

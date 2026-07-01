@@ -49,7 +49,7 @@ def get_workout_plan(
 
     with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
         result = _AGENT().run_sync(prompt)
-        t.record(result.usage())
+        t.record(result.usage)
 
     plan = [item.model_dump() for item in result.output.plan]
     if not plan:

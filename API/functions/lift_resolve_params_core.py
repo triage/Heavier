@@ -42,7 +42,7 @@ def resolve_lift_params(
     prompt = _build_prompt(query, recent_exercises or [])
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
-        t.record(result.usage())
+        t.record(result.usage)
     return result.output
 
 

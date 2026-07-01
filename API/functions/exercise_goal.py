@@ -185,7 +185,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
     try:
         with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
             result = _AGENT().run_sync(prompt)
-            t.record(result.usage())
+            t.record(result.usage)
     except Exception as e:
         logger.error(f"exercise_goal LLM call failed: {e}")
         raise https_fn.HttpsError(

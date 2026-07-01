@@ -149,7 +149,7 @@ Your response (exercise name or NO_MATCH):"""
 
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
-        t.record(result.usage())
+        t.record(result.usage)
 
     matched = result.output.matched_name
     if not matched or matched == "NO_MATCH":

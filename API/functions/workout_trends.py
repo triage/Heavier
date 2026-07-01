@@ -197,7 +197,7 @@ Input lifts:
     try:
         with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
             result = _AGENT().run_sync(prompt)
-            t.record(result.usage())
+            t.record(result.usage)
     except Exception as e:
         logger.error(f"Anthropic call failed: {e}")
         raise https_fn.HttpsError(
