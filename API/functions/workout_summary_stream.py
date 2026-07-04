@@ -1,11 +1,20 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from llm_agents import lazy_agent, stream_sse
 from utils import unwrap_protobuf_wrappers
+
+FUNCTION_NAME = "workout_summary_stream"
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_SONNET_MODEL,
+    output_type=str,
+    max_tokens=MAX_TOKENS_LONG_RESPONSE,
+)
 
 
 @https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
@@ -29,8 +38,6 @@ def workout_summary_stream(req: https_fn.Request) -> https_fn.Response:
         return https_fn.Response("Method Not Allowed", status=405)
 
     logger.info("workout_summary_stream starting")
-
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     data = req.get_json(silent=True) or {}
 
@@ -97,7 +104,6 @@ def workout_summary_stream(req: https_fn.Request) -> https_fn.Response:
         key=lambda lift: lift.get("timestamp", ""),
     )
 
-    logger.info(f"processed_lifts: {processed_lifts}")
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
     # Process exercise history if provided
@@ -109,7 +115,6 @@ def workout_summary_stream(req: https_fn.Request) -> https_fn.Response:
                 processed_history[exercise_name],
                 key=lambda lift: lift.get("timestamp", ""),
             )
-        logger.info(f"processed_exercise_history: {processed_history}")
         history_for_prompt = json.dumps(processed_history, ensure_ascii=False, indent=2)
         exercise_history_section = f"""
 You also have access to the user's recent history (last 3 weeks) for each exercise performed in this workout.
@@ -186,24 +191,13 @@ Workout lifts:
 {lifts_for_prompt}
 """
 
-    logger.info("sending prompt to model (streaming)")
-
-    def generate():
-        try:
-            with client.messages.stream(
-                model=CLAUDE_SONNET_MODEL,
-                max_tokens=MAX_TOKENS_LONG_RESPONSE,
-                messages=[{"role": "user", "content": prompt}],
-            ) as stream:
-                for text in stream.text_stream:
-                    yield f"data: {json.dumps({'text': text})}\n\n"
-            yield "data: [DONE]\n\n"
-        except Exception as e:
-            logger.error(f"Streaming error: {e}")
-            yield f"data: {json.dumps({'error': 'Streaming failed'})}\n\n"
-
     return https_fn.Response(
-        generate(),
+        stream_sse(
+            _AGENT(),
+            prompt,
+            function_name=FUNCTION_NAME,
+            model_id=CLAUDE_SONNET_MODEL,
+        ),
         status=200,
         content_type="text/event-stream",
         headers={

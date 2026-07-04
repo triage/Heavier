@@ -1,14 +1,29 @@
-from anthropic import Anthropic
+from typing import Literal
+from pydantic import BaseModel
 from firebase_functions import https_fn
-
-import json
-import re
 
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
+from llm_agents import lazy_agent
+from usage_logger import track
+
+FUNCTION_NAME = "exercise_resolve_movement_type"
+
+
+class MovementTypeClassification(BaseModel):
+    """Maps an exercise name to a movement type bucket."""
+    movement_type: Literal["push", "pull", "legs", "core", "unknown"] = "unknown"
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_HAIKU_MODEL,
+    output_type=MovementTypeClassification,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
+
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
-def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict[str, str | None]:
+def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict:
     """Take the text parameter passed to this HTTP endpoint and insert it into
     a new document in the 'messages' collection."""
     # Grab the text parameter.
@@ -52,33 +67,9 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict[str, s
         =====
         {query}
         """
-    
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
-    message = client.messages.create(
-        model=CLAUDE_HAIKU_MODEL,
-        max_tokens=MAX_TOKENS_DEFAULT,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ]
-    )
+    with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
+        result = _AGENT().run_sync(prompt)
+        t.record(result.usage)
 
-    # Get the response from the message
-    response = message.content[0].text
-
-    # Strip markdown code blocks if present
-    response = response.replace("```json", "").replace("```", "").strip()
-
-    # Try to extract JSON object if there's extra text after it
-    # Look for a JSON object (starts with { and ends with })
-    json_match = re.search(r'\{.*\}', response, re.DOTALL)
-    if json_match:
-        response = json_match.group(0)
-
-    # Convert the response to JSON
-    response_json = json.loads(response)
-
-    return response_json
+    return result.output.model_dump()

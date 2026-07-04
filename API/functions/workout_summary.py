@@ -1,11 +1,21 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
 
-from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
+from llm_agents import lazy_agent
+from usage_logger import track
 from utils import unwrap_protobuf_wrappers
+
+FUNCTION_NAME = "workout_summary"
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_SONNET_MODEL,
+    output_type=str,
+    max_tokens=MAX_TOKENS_LONG_RESPONSE,
+)
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -23,8 +33,6 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
     """
 
     logger.info("workout_summary starting")
-
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     lifts_raw = req.data.get("lifts")
     if lifts_raw is None:
@@ -88,8 +96,6 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
         key=lambda lift: lift.get("timestamp", ""),
     )
 
-    logger.info(f"processed_lifts: {processed_lifts}")
-
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
     # Process exercise history if provided
@@ -106,7 +112,6 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
                 key=lambda lift: lift.get("timestamp", ""),
             )
 
-        logger.info(f"processed_exercise_history: {processed_history}")
         history_for_prompt = json.dumps(processed_history, ensure_ascii=False, indent=2)
         exercise_history_section = f"""
 You also have access to the user's recent history (last 3 weeks) for each exercise performed in this workout.
@@ -189,14 +194,10 @@ Workout lifts:
 {lifts_for_prompt}
 """
 
-    logger.info("sending prompt to model")
-    logger.info(prompt)
     try:
-        message = client.messages.create(
-            model=CLAUDE_SONNET_MODEL,
-            max_tokens=MAX_TOKENS_LONG_RESPONSE,
-            messages=[{"role": "user", "content": prompt}]
-        )
+        with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
+            result = _AGENT().run_sync(prompt)
+            t.record(result.usage)
     except Exception as e:
         logger.error(f"Anthropic call failed: {e}")
         raise https_fn.HttpsError(
@@ -204,20 +205,7 @@ Workout lifts:
             message="Anthropic request failed"
         )
 
-    try:
-        response = message.content[0].text
-    except Exception as e:
-        logger.error(f"Malformed model response: {e}")
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INTERNAL,
-            message="Malformed model response"
-        )
-
-    # Strip markdown code blocks if present
-    response = response.replace("```json", "")
-    response = response.replace("```", "")
-
-    cleaned = (response or "").strip()
+    cleaned = (result.output or "").strip()
     if not cleaned:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,

@@ -1,65 +1,60 @@
-"""
-Core logic for workout plan generation.
-Extracted from Firebase function for testability.
-"""
+"""Generate a workout plan for today via pydantic-ai."""
+from __future__ import annotations
 
-from anthropic import Anthropic
 import json
-import re
 from typing import Optional
+
+from pydantic import BaseModel, Field
+
+from llm_agents import lazy_agent
+from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
+from usage_logger import track
+
+FUNCTION_NAME = "workout_plan"
+
+
+class RecommendedLift(BaseModel):
+    weight: float = 0.0
+    reps: int
+    sets: int
+    change: str = "maintain"
+    reason: str = ""
+
+
+class ExercisePlan(BaseModel):
+    exerciseName: str
+    movementType: str
+    recommendedLift: RecommendedLift
+
+
+class WorkoutPlanOutput(BaseModel):
+    plan: list[ExercisePlan] = Field(default_factory=list)
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_SONNET_MODEL,
+    output_type=WorkoutPlanOutput,
+    max_tokens=MAX_TOKENS_LONG_RESPONSE,
+)
 
 
 def get_workout_plan(
     movement_types: list[str],
     exercises: list[dict],
     goal: str,
-    client: Anthropic,
-    model: str,
-    max_tokens: int,
     preferred_language: Optional[str] = None,
 ) -> list[dict]:
-    """
-    Generate a workout plan for today based on movement types and exercise history.
-
-    Args:
-        movement_types: Movement types to program (e.g. ["push", "legs"])
-        exercises: Exercise objects with keys: name, movementType, recentLifts.
-                   recentLifts is a list of { date, lifts: [{ weight, reps, sets }] }
-                   sorted most-recent first.
-        goal: Weightlifting goal — "hypertrophy", "strength", or "endurance"
-        client: Anthropic client instance
-        model: Model identifier
-        max_tokens: Maximum tokens for response
-        preferred_language: BCP-47 tag; if set and not "en", reason fields are
-                            written in that language
-
-    Returns:
-        List of plan items. Each item:
-        {
-            "exerciseName": str,
-            "movementType": str,
-            "recommendedLift": {
-                "weight": float,   # 0 for bodyweight
-                "reps": int,
-                "sets": int,
-                "change": str,     # weight_increase | weight_decrease |
-                                   # reps_increase | maintain | new_exercise
-                "reason": str      # one-sentence explanation
-            }
-        }
-
-    Raises:
-        ValueError: If the model response cannot be parsed or contains no valid items
-    """
+    """Generate a workout plan and return it as a list of dicts (iOS wire shape)."""
     prompt = _build_prompt(movement_types, exercises, goal, preferred_language)
 
-    message = client.messages.create(
-        model=model,
-        max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}],
-    )
+    with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
+        result = _AGENT().run_sync(prompt)
+        t.record(result.usage)
 
-    return _parse_response(message.content[0].text)
+    plan = [item.model_dump() for item in result.output.plan]
+    if not plan:
+        raise ValueError("No valid plan items in model response")
+    return plan
 
 
 # ---------------------------------------------------------------------------
@@ -144,47 +139,3 @@ Valid values for "change": weight_increase, weight_decrease, reps_increase, main
 Available exercises:
 {exercises_json}
 """
-
-
-# ---------------------------------------------------------------------------
-# Response parsing
-# ---------------------------------------------------------------------------
-
-def _parse_response(response: str) -> list[dict]:
-    cleaned = response.replace("```json", "").replace("```", "").strip()
-
-    if not cleaned:
-        raise ValueError("Empty response from model")
-
-    # Extract outermost JSON array even if there is stray text around it
-    json_match = re.search(r"\[.*\]", cleaned, re.DOTALL)
-    if json_match:
-        cleaned = json_match.group(0)
-
-    try:
-        plan = json.loads(cleaned)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON from model: {e}")
-
-    if not isinstance(plan, list):
-        raise ValueError(f"Expected JSON array, got {type(plan)}")
-
-    valid_items = [item for item in plan if isinstance(item, dict) and _is_valid_item(item)]
-
-    if not valid_items:
-        raise ValueError("No valid plan items in model response")
-
-    return valid_items
-
-
-def _is_valid_item(item: dict) -> bool:
-    if not item.get("exerciseName"):
-        return False
-    if not item.get("movementType"):
-        return False
-    rl = item.get("recommendedLift")
-    if not isinstance(rl, dict):
-        return False
-    if rl.get("reps") is None or rl.get("sets") is None:
-        return False
-    return True

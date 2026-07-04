@@ -1,7 +1,7 @@
 """Unit tests for lift_resolve_params (callable wrapper).
 
-The Anthropic LLM call is mocked; we verify the name-resolution layering
-and the new nameSource field.
+The pydantic-ai agent call is replaced by a mocked `resolve_lift_params`; we
+verify the name-resolution layering and the nameSource field.
 """
 import os
 import sys
@@ -9,8 +9,7 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Mock firebase_functions before importing the module under test, matching
-# the pattern in test_exercise_resolve_name.py.
+# Mock firebase_functions before importing the module under test.
 mock_https_fn = MagicMock()
 
 
@@ -41,6 +40,7 @@ sys.modules['shared_params'] = _mock_shared_params
 
 import lift_resolve_params as lrp_module
 from lift_resolve_params import lift_resolve_params
+from lift_resolve_params_core import LiftParams
 
 
 def _req(query: str, recent: list[str] | None = None) -> MagicMock:
@@ -49,17 +49,14 @@ def _req(query: str, recent: list[str] | None = None) -> MagicMock:
     return req
 
 
-@patch.object(lrp_module, "Anthropic")
 @patch.object(lrp_module, "resolve_lift_params")
 @patch.object(lrp_module, "exercise_resolve_name_with_source")
-def test_calf_extensions_returns_unresolved_with_original(
-    mock_resolve, mock_parse, _mock_client
-):
-    mock_parse.return_value = {
-        "exercise": "calf extensions",
-        "weight": 100, "sets": None, "reps": 3,
-        "isBodyweight": False, "inputUnclear": False,
-    }
+def test_calf_extensions_returns_unresolved_with_original(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(
+        exercise="calf extensions",
+        weight=100, sets=None, reps=3,
+        isBodyweight=False, inputUnclear=False,
+    )
     mock_resolve.return_value = (None, "unresolved")
 
     result = lift_resolve_params(_req("3 reps of calf extensions at 100"))
@@ -69,17 +66,14 @@ def test_calf_extensions_returns_unresolved_with_original(
     assert result["nameSource"] == "unresolved"
 
 
-@patch.object(lrp_module, "Anthropic")
 @patch.object(lrp_module, "resolve_lift_params")
 @patch.object(lrp_module, "exercise_resolve_name_with_source")
-def test_vocab_fuzzy_match_reports_fuzzy_source(
-    mock_resolve, mock_parse, _mock_client
-):
-    mock_parse.return_value = {
-        "exercise": "dumbball bench press",
-        "weight": 225, "sets": 3, "reps": 8,
-        "isBodyweight": False, "inputUnclear": False,
-    }
+def test_vocab_fuzzy_match_reports_fuzzy_source(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(
+        exercise="dumbball bench press",
+        weight=225, sets=3, reps=8,
+        isBodyweight=False, inputUnclear=False,
+    )
     mock_resolve.return_value = ("Dumbbell Bench Press", "fuzzy_vocab")
 
     result = lift_resolve_params(_req("3 sets of 8 dumbball bench press at 225"))
@@ -89,17 +83,14 @@ def test_vocab_fuzzy_match_reports_fuzzy_source(
     assert result["nameSource"] == "fuzzy_vocab"
 
 
-@patch.object(lrp_module, "Anthropic")
 @patch.object(lrp_module, "resolve_lift_params")
 @patch.object(lrp_module, "exercise_resolve_name_with_source")
-def test_recent_exercise_short_circuits_vocab_lookup(
-    mock_resolve, mock_parse, _mock_client
-):
-    mock_parse.return_value = {
-        "exercise": "barbell bench press",
-        "weight": 225, "sets": 3, "reps": 8,
-        "isBodyweight": False, "inputUnclear": False,
-    }
+def test_recent_exercise_short_circuits_vocab_lookup(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(
+        exercise="barbell bench press",
+        weight=225, sets=3, reps=8,
+        isBodyweight=False, inputUnclear=False,
+    )
 
     result = lift_resolve_params(
         _req("3 sets of 8 bench press at 225", recent=["barbell bench press"])

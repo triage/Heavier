@@ -12,9 +12,7 @@ import pytest
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from anthropic import Anthropic
 from lift_resolve_params_core import resolve_lift_params
-from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
@@ -30,19 +28,12 @@ def requires_api_key(func):
     )(func)
 
 
-def make_client() -> Anthropic:
-    return Anthropic(api_key=ANTHROPIC_API_KEY)
-
-
 def resolve(query: str, recent_exercises: list[str] | None = None) -> dict:
-    """Helper to call resolve_lift_params with standard config."""
+    """Helper that runs the pydantic-ai agent and returns a dict for legacy assertions."""
     return resolve_lift_params(
         query=query,
-        client=make_client(),
-        model=CLAUDE_HAIKU_MODEL,
-        max_tokens=MAX_TOKENS_DEFAULT,
         recent_exercises=recent_exercises,
-    )
+    ).model_dump()
 
 
 def assert_numeric_types(result: dict) -> None:

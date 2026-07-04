@@ -1,11 +1,20 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from llm_agents import lazy_agent, stream_sse
 from utils import unwrap_protobuf_wrappers
+
+FUNCTION_NAME = "workout_trends_stream"
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_SONNET_MODEL,
+    output_type=str,
+    max_tokens=MAX_TOKENS_LONG_RESPONSE,
+)
 
 
 @https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
@@ -33,8 +42,6 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
         return https_fn.Response("Method Not Allowed", status=405)
 
     logger.info("workout_trends_stream starting")
-
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     data = req.get_json(silent=True) or {}
 
@@ -116,7 +123,6 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
     processed_lifts = unwrap_protobuf_wrappers(lifts)
-    logger.info(f"processed_lifts: {processed_lifts}")
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
     # Process trainingSplit if provided
@@ -124,7 +130,6 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
     training_split_directions = ""
     if training_split is not None:
         processed_training_split = unwrap_protobuf_wrappers(training_split)
-        logger.info(f"processed_training_split: {processed_training_split}")
         training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
         training_split_directions = """
     You may also receive a historical Training Split containing dates and their associated movementTypes:
@@ -154,7 +159,6 @@ Historical Training Split:
     movement_type_focus_section = ""
     if movement_type_recommendation is not None:
         processed_movement_type_recommendation = unwrap_protobuf_wrappers(movement_type_recommendation)
-        logger.info(f"processed_movement_type_recommendation: {processed_movement_type_recommendation}")
         movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
         movement_type_focus_section = f"""
 Recommended Movement Types for Today:
@@ -209,24 +213,13 @@ Input lifts:
 {lifts_for_prompt}
 """
 
-    logger.info("sending prompt to model (streaming)")
-
-    def generate():
-        try:
-            with client.messages.stream(
-                model=CLAUDE_SONNET_MODEL,
-                max_tokens=MAX_TOKENS_LONG_RESPONSE,
-                messages=[{"role": "user", "content": prompt}],
-            ) as stream:
-                for text in stream.text_stream:
-                    yield f"data: {json.dumps({'text': text})}\n\n"
-            yield "data: [DONE]\n\n"
-        except Exception as e:
-            logger.error(f"Streaming error: {e}")
-            yield f"data: {json.dumps({'error': 'Streaming failed'})}\n\n"
-
     return https_fn.Response(
-        generate(),
+        stream_sse(
+            _AGENT(),
+            prompt,
+            function_name=FUNCTION_NAME,
+            model_id=CLAUDE_SONNET_MODEL,
+        ),
         status=200,
         content_type="text/event-stream",
         headers={

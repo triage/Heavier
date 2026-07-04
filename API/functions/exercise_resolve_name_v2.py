@@ -1,9 +1,30 @@
-from anthropic import Anthropic
+from pydantic import BaseModel
 from firebase_functions import https_fn
 
-from vocabulary import exercise_resolve_name as vocabulary_resolve_name, fuzzy_match, vocabulary_get_exercises
+from vocabulary import fuzzy_match, vocabulary_get_exercises
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
+from llm_agents import lazy_agent
+from usage_logger import track
+
+FUNCTION_NAME = "exercise_resolve_name_v2"
+
+
+class NameMatch(BaseModel):
+    """LLM's interpretation of voice input.
+
+    `matched_name` is the exact string from the recent_exercises list that the
+    input plausibly matches, or None / "NO_MATCH" when there's no confident
+    match. The caller verifies it against the recent list before trusting it.
+    """
+    matched_name: str | None = None
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_HAIKU_MODEL,
+    output_type=NameMatch,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -126,27 +147,17 @@ If there's no confident match, respond with "NO_MATCH".
 
 Your response (exercise name or NO_MATCH):"""
 
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
+    with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
+        result = _AGENT().run_sync(prompt)
+        t.record(result.usage)
 
-    message = client.messages.create(
-        model=CLAUDE_HAIKU_MODEL,
-        max_tokens=MAX_TOKENS_DEFAULT,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ]
-    )
-
-    response = message.content[0].text.strip()
-
-    if response == "NO_MATCH" or not response:
+    matched = result.output.matched_name
+    if not matched or matched == "NO_MATCH":
         return None
 
-    # Verify the response is actually in the recent exercises list (case-insensitive)
+    # Verify the LLM returned an actual entry from the list (case-insensitive).
     for exercise in recent_exercises:
-        if exercise.lower() == response.lower():
+        if exercise.lower() == matched.lower():
             return exercise
 
     return None

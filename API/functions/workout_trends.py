@@ -1,19 +1,27 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
+from llm_agents import lazy_agent
+from usage_logger import track
 from utils import unwrap_protobuf_wrappers
+
+FUNCTION_NAME = "workout_trends"
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_SONNET_MODEL,
+    output_type=str,
+    max_tokens=MAX_TOKENS_LONG_RESPONSE,
+)
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
 def workout_trends(req: https_fn.CallableRequest) -> str:
 
-    logger.info("exercise_trends starting")
-
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
+    logger.info("workout_trends starting")
 
     lifts_raw = req.data.get("lifts")
     if lifts_raw is None:
@@ -86,7 +94,6 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
     processed_lifts = unwrap_protobuf_wrappers(lifts)
-    logger.info(f"processed_lifts: {processed_lifts}")
 
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
@@ -95,7 +102,6 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
     training_split_directions = ""
     if training_split is not None:
         processed_training_split = unwrap_protobuf_wrappers(training_split)
-        logger.info(f"processed_training_split: {processed_training_split}")
         training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
         training_split_directions = """
     You may also receive a historical Training Split containing dates and their associated movementTypes:
@@ -105,7 +111,7 @@ def workout_trends(req: https_fn.CallableRequest) -> str:
             { date: "2025-12-24", movementTypes: ["pull"] },
             { date: "2025-12-23", movementTypes: ["legs"] }
     ]
-    
+
     Use the training split to understand their structured workout schedule and movement type patterns.
     Some users may do two "leg day" in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull).
 """
@@ -129,7 +135,6 @@ Historical Training Split:
     movement_type_focus_section = ""
     if movement_type_recommendation is not None:
         processed_movement_type_recommendation = unwrap_protobuf_wrappers(movement_type_recommendation)
-        logger.info(f"processed_movement_type_recommendation: {processed_movement_type_recommendation}")
         movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
         movement_type_focus_section = f"""
 Recommended Movement Types for Today:
@@ -189,14 +194,10 @@ Input lifts:
 {lifts_for_prompt}
 """
 
-    logger.info("sending prompt to model")
-    logger.info(prompt)
     try:
-        message = client.messages.create(
-            model=CLAUDE_SONNET_MODEL,
-            max_tokens=MAX_TOKENS_LONG_RESPONSE,
-            messages=[{"role": "user", "content": prompt}]
-        )
+        with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
+            result = _AGENT().run_sync(prompt)
+            t.record(result.usage)
     except Exception as e:
         logger.error(f"Anthropic call failed: {e}")
         raise https_fn.HttpsError(
@@ -204,20 +205,7 @@ Input lifts:
             message="Anthropic request failed"
         )
 
-    try:
-        response = message.content[0].text
-    except Exception as e:
-        logger.error(f"Malformed model response: {e}")
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INTERNAL,
-            message="Malformed model response"
-        )
-
-    # Strip markdown code blocks if present
-    response = response.replace("```json", "")
-    response = response.replace("```", "")
-
-    cleaned = (response or "").strip()
+    cleaned = (result.output or "").strip()
     if not cleaned:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
@@ -225,4 +213,3 @@ Input lifts:
         )
 
     return cleaned
-    

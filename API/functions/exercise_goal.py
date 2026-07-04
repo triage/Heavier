@@ -1,22 +1,41 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
-import re
+from pydantic import BaseModel
+
 from shared_params import ANTHROPIC_API_KEY
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
+from llm_agents import lazy_agent
+from usage_logger import track
 from utils import unwrap_protobuf_wrappers
 
+FUNCTION_NAME = "exercise_goal"
+
+
+class ExerciseGoalOutput(BaseModel):
+    """Daily goal recommendation. Field names match the iOS wire contract."""
+    weight: float | None = None
+    reps: int | None = None
+    sets: int | None = None
+    change: str | None = None
+    reason: str | None = None
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_SONNET_MODEL,
+    output_type=ExerciseGoalOutput,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
+
+
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
-def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
+def exercise_goal(req: https_fn.CallableRequest) -> dict:
     """Parse a user's goal text into a structured JSON object using Anthropic.
 
     Returns fields: goal, targetWeight, reps, sets, exercise (resolved), movementType, timeframe
     """
 
-    logger.info(f"starting")
-
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
+    logger.info("starting")
 
     # Require the `lifts` parameter (must not be None)
     lifts_raw = req.data.get("lifts")
@@ -28,8 +47,6 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
 
     # Optional `goal` parameter (hypertrophy, strength, or endurance)
     goal = req.data.get("goal", "hypertrophy")
-
-    logger.info(f"lifts: {lifts_raw}")
 
     lifts = None
     # If the client sends a JSON string, parse it
@@ -54,13 +71,8 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
     if preferred_language:
         preferred_language = str(preferred_language).strip()
 
-    # Basic validation: each lift should be a dict with optional keys weight,reps,sets
-    # if not isinstance(lifts, list) or any(not isinstance(l, dict) for l in lifts):
-        # return https_fn.Response("'lifts' must be an array of objects", status=400)
-
     # Include lifts in the prompt so the model can consider them when producing goals
     processed_lifts = unwrap_protobuf_wrappers(lifts)
-    logger.info(f"processed lifts:${processed_lifts}")
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False)
 
     # If we have a lifts history, use the progressive-overload prompt to recommend a daily goal
@@ -163,8 +175,6 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
         Input below:
         {lifts_for_prompt}
         """
-
-        logger.info(f"prompt: {prompt}")
     else:
         # If lifts is None, return an error (require lifts to be provided).
         raise https_fn.HttpsError(
@@ -172,58 +182,15 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict[str, str | None]:
             message="Missing required 'lifts' data"
         )
 
-
-    message = client.messages.create(
-        model=CLAUDE_SONNET_MODEL,
-        max_tokens=MAX_TOKENS_DEFAULT,
-        messages=[
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        ]
-    )
-
-    response = message.content[0].text
-    response = response.replace("```json", "")
-    response = response.replace("```", "")
-
-    logger.info(f"Model response: {response}")
-
-    # Strip markdown code blocks if present
-    cleaned = response.replace("```json", "").replace("```", "").strip()
-
-    if not cleaned:
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INTERNAL,
-            message="Empty response from model"
-        )
-
-    # Try to extract JSON object if there's extra text after it
-    # Look for a JSON object (starts with { and ends with })
-    json_match = re.search(r'\{.*\}', cleaned, re.DOTALL)
-    if json_match:
-        cleaned = json_match.group(0)
-
     try:
-        response_json = json.loads(cleaned)
-    except json.JSONDecodeError:
+        with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
+            result = _AGENT().run_sync(prompt)
+            t.record(result.usage)
+    except Exception as e:
+        logger.error(f"exercise_goal LLM call failed: {e}")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
-            message=f"Invalid JSON from model: {cleaned}"
+            message=str(e)
         )
 
-    # Only extract and return weight, reps, and sets as requested
-    weight = response_json.get("weight")
-    reps = response_json.get("reps")
-    sets = response_json.get("sets")
-    change = response_json.get("change")
-    reason = response_json.get("reason")
-
-    return {
-        "weight": weight,
-        "reps": reps,
-        "sets": sets,
-        "change": change,
-        "reason": reason,
-    }
+    return result.output.model_dump()

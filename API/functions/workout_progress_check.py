@@ -1,11 +1,21 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
 
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from shared_params import ANTHROPIC_API_KEY
+from llm_agents import lazy_agent
+from usage_logger import track
 from utils import unwrap_protobuf_wrappers
+
+FUNCTION_NAME = "workout_progress_check"
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_HAIKU_MODEL,
+    output_type=str,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
@@ -25,8 +35,6 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
     """
 
     logger.info("workout_progress_check starting")
-
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
 
     lifts_raw = req.data.get("lifts")
     if lifts_raw is None:
@@ -67,8 +75,6 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
         key=lambda lift: lift.get("timestamp", ""),
     )
 
-    logger.info(f"processed_lifts: {processed_lifts}")
-
     lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
     # Optional `preferredLanguage` parameter
@@ -107,14 +113,10 @@ Lifts logged so far today:
 {lifts_for_prompt}
 """
 
-    logger.info("sending prompt to model")
-    logger.info(prompt)
     try:
-        message = client.messages.create(
-            model=CLAUDE_HAIKU_MODEL,
-            max_tokens=MAX_TOKENS_DEFAULT,
-            messages=[{"role": "user", "content": prompt}]
-        )
+        with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
+            result = _AGENT().run_sync(prompt)
+            t.record(result.usage)
     except Exception as e:
         logger.error(f"Anthropic call failed: {e}")
         raise https_fn.HttpsError(
@@ -122,16 +124,7 @@ Lifts logged so far today:
             message="Anthropic request failed"
         )
 
-    try:
-        response = message.content[0].text
-    except Exception as e:
-        logger.error(f"Malformed model response: {e}")
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INTERNAL,
-            message="Malformed model response"
-        )
-
-    cleaned = (response or "").strip()
+    cleaned = (result.output or "").strip()
     if not cleaned:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,

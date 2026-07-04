@@ -1,48 +1,49 @@
-"""
-Core logic for lift parameter resolution from voice input.
-Extracted from Firebase function for testability.
-"""
+"""Voice input → structured lift parameters via pydantic-ai.
 
-from anthropic import Anthropic
-import json
-import re
+The Pydantic output model defines the wire-contract field names directly
+(camelCase, as iOS expects). The prompt text is preserved verbatim from the
+pre-migration code — pydantic-ai just adds a structured-output schema
+addendum so the model returns validated JSON matching LiftParams.
+"""
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+from llm_agents import lazy_agent
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
+from usage_logger import track
+
+FUNCTION_NAME = "lift_resolve_params"
+
+
+class LiftParams(BaseModel):
+    """Structured lift extraction. Field names match the iOS wire contract."""
+    exercise: str | None = None
+    weight: float | None = None
+    sets: int | None = None
+    reps: int | None = None
+    movementType: str | None = None
+    isBodyweight: bool = False
+    inputUnclear: bool = False
+
+
+_AGENT = lazy_agent(
+    model_id=CLAUDE_HAIKU_MODEL,
+    output_type=LiftParams,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
 
 
 def resolve_lift_params(
     query: str,
-    client: Anthropic,
-    model: str,
-    max_tokens: int,
     recent_exercises: list[str] | None = None,
-) -> dict:
-    """
-    Parse a voice input string into structured lift parameters using an LLM.
-
-    Args:
-        query: The voice input text (e.g., "one set of nine reps at 158 pounds")
-        client: Anthropic client instance
-        model: Model identifier to use (e.g., claude-haiku-4-5-20251001)
-        max_tokens: Maximum tokens for response
-        recent_exercises: Optional list of recently performed exercise names for context
-
-    Returns:
-        Dict with keys: exercise (str|None), weight (number|None),
-        sets (number|None), reps (number|None), movementType (str|None),
-        isBodyweight (bool)
-
-    Raises:
-        ValueError: If the model returns empty or invalid JSON
-    """
+) -> LiftParams:
+    """Parse a voice input string into structured lift parameters."""
     prompt = _build_prompt(query, recent_exercises or [])
-
-    message = client.messages.create(
-        model=model,
-        max_tokens=max_tokens,
-        messages=[{"role": "user", "content": prompt}],
-    )
-
-    response = message.content[0].text
-    return _parse_response(response)
+    with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
+        result = _AGENT().run_sync(prompt)
+        t.record(result.usage)
+    return result.output
 
 
 def _build_prompt(query: str, recent_exercises: list[str]) -> str:
@@ -178,79 +179,3 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         =====
         {query}
         """
-
-
-def _parse_response(response: str) -> dict:
-    """Parse and validate the model response into structured lift parameters."""
-    # Strip markdown code blocks if present
-    cleaned = response.replace("```json", "").replace("```", "").strip()
-
-    if not cleaned:
-        raise ValueError("Empty response from model")
-
-    # Try to extract JSON object if there's extra text after it
-    # Look for a JSON object (starts with { and ends with })
-    json_match = re.search(r'\{.*\}', cleaned, re.DOTALL)
-    if json_match:
-        cleaned = json_match.group(0)
-
-    try:
-        result = json.loads(cleaned)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON from model: {cleaned}") from e
-
-    # Coerce numeric fields to proper types in case the LLM returned strings
-    result["weight"] = _coerce_to_number(result.get("weight"))
-    result["sets"] = _coerce_to_int(result.get("sets"))
-    result["reps"] = _coerce_to_int(result.get("reps"))
-    result["isBodyweight"] = _coerce_to_bool(result.get("isBodyweight"))
-    result["inputUnclear"] = _coerce_to_bool(result.get("inputUnclear"))
-
-    return result
-
-
-def _coerce_to_number(value) -> int | float | None:
-    """Coerce a value to a number, returning None if not possible."""
-    if value is None:
-        return None
-    if isinstance(value, (int, float)):
-        return value
-    if isinstance(value, str):
-        try:
-            return int(value)
-        except ValueError:
-            pass
-        try:
-            return float(value)
-        except ValueError:
-            pass
-    return None
-
-
-def _coerce_to_bool(value) -> bool:
-    """Coerce a value to a bool, defaulting to False."""
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        return value.lower() in ("true", "1", "yes")
-    return False
-
-
-def _coerce_to_int(value) -> int | None:
-    """Coerce a value to an int, returning None if not possible."""
-    if value is None:
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        return int(value)
-    if isinstance(value, str):
-        try:
-            return int(value)
-        except ValueError:
-            pass
-        try:
-            return int(float(value))
-        except ValueError:
-            pass
-    return None

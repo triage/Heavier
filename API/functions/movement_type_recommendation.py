@@ -1,9 +1,7 @@
-from anthropic import Anthropic
 from firebase_functions import https_fn, logger
 
 import json
 from shared_params import ANTHROPIC_API_KEY
-from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from movement_type_recommendation_core import get_movement_type_recommendation
 from utils import unwrap_protobuf_wrappers
 
@@ -20,7 +18,6 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
             message="Missing required 'trainingSplit' parameter"
         )
 
-    # Parse trainingSplit param (accept JSON string or list)
     if isinstance(training_split_raw, str):
         try:
             training_split = json.loads(training_split_raw)
@@ -37,35 +34,19 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
             message="Invalid 'trainingSplit' parameter type"
         )
 
-    # Defensive unwrap for protobuf wrapper types and numeric strings
     training_split = unwrap_protobuf_wrappers(training_split)
     logger.info(f"processed_training_split: {training_split}")
 
-    # Optional `userNotes` parameter for additional context
     user_notes = req.data.get("userNotes", "")
 
-    client = Anthropic(api_key=ANTHROPIC_API_KEY.value)
-
     try:
-        result = get_movement_type_recommendation(
+        return get_movement_type_recommendation(
             training_split=training_split,
-            client=client,
-            model=CLAUDE_HAIKU_MODEL,
-            max_tokens=MAX_TOKENS_DEFAULT,
             user_notes=user_notes,
         )
-        return result
-    except ValueError as e:
-        logger.error(f"Core function error: {e}")
+    except Exception as e:
+        logger.error(f"movement_type_recommendation failed: {e}")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message=str(e)
         )
-    except Exception as e:
-        logger.error(f"Anthropic call failed: {e}")
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INTERNAL,
-            message="Anthropic request failed"
-        )
-
-
