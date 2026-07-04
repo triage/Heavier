@@ -88,12 +88,17 @@ _STREAM_SENTINEL = object()
 
 def stream_sse(
     agent: Agent,
-    user_prompt: str,
+    user_prompt: str | list,
     *,
     function_name: str,
     model_id: str,
+    cache_ttl: str = "5m",
 ) -> Iterator[str]:
     """Drive `agent.run_stream(user_prompt)` and yield SSE-formatted strings.
+
+    `user_prompt` may be a plain string or a list of content parts (e.g.
+    `[static_text, CachePoint(ttl=...), dynamic_text]`) when the caller wants
+    to mark an Anthropic prompt-caching boundary.
 
     Preserves the exact wire format the iOS client expects:
         data: {"text": "<chunk>"}\\n\\n
@@ -111,7 +116,7 @@ def stream_sse(
 
     async def producer() -> None:
         try:
-            with track(function_name, model_id) as t:
+            with track(function_name, model_id, cache_ttl=cache_ttl) as t:
                 async with agent.run_stream(user_prompt) as result:
                     async for delta in result.stream_text(delta=True):
                         q.put(delta)

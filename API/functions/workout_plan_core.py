@@ -5,12 +5,14 @@ import json
 from typing import Optional
 
 from pydantic import BaseModel, Field
+from pydantic_ai import CachePoint
 
 from llm_agents import lazy_agent
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from usage_logger import track
 
 FUNCTION_NAME = "workout_plan"
+CACHE_TTL = "5m"
 
 
 class RecommendedLift(BaseModel):
@@ -45,10 +47,10 @@ def get_workout_plan(
     preferred_language: Optional[str] = None,
 ) -> list[dict]:
     """Generate a workout plan and return it as a list of dicts (iOS wire shape)."""
-    prompt = _build_prompt(movement_types, exercises, goal, preferred_language)
+    prompt_parts = _build_prompt_parts(movement_types, exercises, goal, preferred_language)
 
-    with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
-        result = _AGENT().run_sync(prompt)
+    with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL, cache_ttl=CACHE_TTL) as t:
+        result = _AGENT().run_sync(prompt_parts)
         t.record(result.usage)
 
     plan = [item.model_dump() for item in result.output.plan]
@@ -82,24 +84,18 @@ def _goal_guidance(goal: str) -> str:
 - Increase weight when the user completes all target sets"""
 
 
-def _build_prompt(
-    movement_types: list[str],
-    exercises: list[dict],
-    goal: str,
-    preferred_language: Optional[str],
-) -> str:
+def _build_static_instructions(goal: str) -> str:
+    """The coach persona + goal guidance + rules + output format + example.
+
+    Byte-identical across every user on a given `goal` (3 possible values),
+    so it's a cache-control breakpoint candidate — up to 3 distinct cached
+    prefixes, each shared globally across every user on that goal. Does NOT
+    include `movement_types`, `language_note`, or `exercises_json` — those
+    are per-request data and must stay in the dynamic tail, not interleaved
+    here.
+    """
     goal_section = _goal_guidance(goal)
-    movement_types_str = ", ".join(movement_types)
-    exercises_json = json.dumps(exercises, ensure_ascii=False, indent=2)
-
-    language_note = ""
-    if preferred_language and preferred_language.lower() not in ("en", "en-us", "en-gb"):
-        language_note = (
-            f"\nIMPORTANT: Write every 'reason' field in {preferred_language}, not English.\n"
-        )
-
     return f"""You are a weightlifting coach and JSON generator.
-Build a workout plan for today. Movement types to program: {movement_types_str}
 
 {goal_section}
 
@@ -116,7 +112,7 @@ PROGRESSIVE OVERLOAD RULES
 - Identify warmup sets (significantly lighter than the heaviest sets) and ignore them.
 - If recentLifts is empty → set change to "new_exercise" and suggest a sensible starting load.
 - Bodyweight exercises: weight = 0.
-{language_note}
+
 OUTPUT FORMAT
 Respond with ONLY a valid JSON array. No markdown, no comments, no trailing commas.
 
@@ -134,8 +130,30 @@ Respond with ONLY a valid JSON array. No markdown, no comments, no trailing comm
   }}
 ]
 
-Valid values for "change": weight_increase, weight_decrease, reps_increase, maintain, new_exercise
+Valid values for "change": weight_increase, weight_decrease, reps_increase, maintain, new_exercise"""
 
+
+def _build_prompt_parts(
+    movement_types: list[str],
+    exercises: list[dict],
+    goal: str,
+    preferred_language: Optional[str],
+) -> list:
+    """Return `[static_instructions, CachePoint, dynamic_content]` for `run_sync`."""
+    static_instructions = _build_static_instructions(goal)
+    movement_types_str = ", ".join(movement_types)
+    exercises_json = json.dumps(exercises, ensure_ascii=False, indent=2)
+
+    language_note = ""
+    if preferred_language and preferred_language.lower() not in ("en", "en-us", "en-gb"):
+        language_note = (
+            f"\nIMPORTANT: Write every 'reason' field in {preferred_language}, not English.\n"
+        )
+
+    dynamic_content = f"""Build a workout plan for today. Movement types to program: {movement_types_str}
+{language_note}
 Available exercises:
 {exercises_json}
 """
+
+    return [static_instructions, CachePoint(ttl=CACHE_TTL), dynamic_content]
