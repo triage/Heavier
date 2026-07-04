@@ -4,7 +4,7 @@ import json
 from pydantic import BaseModel
 from pydantic_ai import CachePoint
 
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
@@ -132,7 +132,7 @@ def _build_static_instructions(goal: str) -> str:
         """.strip()
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def exercise_goal(req: https_fn.CallableRequest) -> dict:
     """Parse a user's goal text into a structured JSON object using Anthropic.
 

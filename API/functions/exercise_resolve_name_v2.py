@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from firebase_functions import https_fn
 
 from vocabulary import fuzzy_match, vocabulary_get_exercises
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
@@ -27,7 +27,7 @@ _AGENT = lazy_agent(
 )
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
     """
     Resolve an exercise name from voice input using LLM with recent exercises context.

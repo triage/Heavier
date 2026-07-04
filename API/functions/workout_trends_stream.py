@@ -2,14 +2,14 @@ from firebase_functions import https_fn, logger
 
 import json
 
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from llm_agents import stream_sse
 from utils import unwrap_protobuf_wrappers
 from workout_trends_core import AGENT, CACHE_TTL, FUNCTION_NAME_STREAM, build_prompt_parts
 from model_config import CLAUDE_SONNET_MODEL
 
 
-@https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_request(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
     """
     Stream a workout trends analysis using Server-Sent Events (SSE).

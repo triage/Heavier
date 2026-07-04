@@ -1,12 +1,12 @@
 from firebase_functions import https_fn, logger
 
 import json
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from movement_type_recommendation_core import get_movement_type_recommendation
 from utils import unwrap_protobuf_wrappers
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
 
     logger.info("movement_type_recommendation starting")
