@@ -2,19 +2,11 @@ from firebase_functions import https_fn, logger
 
 import json
 
-from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from shared_params import ANTHROPIC_API_KEY
-from llm_agents import lazy_agent, stream_sse
+from llm_agents import stream_sse
 from utils import unwrap_protobuf_wrappers
-
-FUNCTION_NAME = "workout_trends_stream"
-
-
-_AGENT = lazy_agent(
-    model_id=CLAUDE_SONNET_MODEL,
-    output_type=str,
-    max_tokens=MAX_TOKENS_LONG_RESPONSE,
-)
+from workout_trends_core import AGENT, CACHE_TTL, FUNCTION_NAME_STREAM, build_prompt_parts
+from model_config import CLAUDE_SONNET_MODEL
 
 
 @https_fn.on_request(secrets=[ANTHROPIC_API_KEY])
@@ -123,30 +115,10 @@ def workout_trends_stream(req: https_fn.Request) -> https_fn.Response:
 
     # Defensive unwrap for protobuf wrapper types and numeric strings
     processed_lifts = unwrap_protobuf_wrappers(lifts)
-    lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
 
-    # Process trainingSplit if provided
-    training_split_section = ""
-    training_split_directions = ""
+    processed_training_split = None
     if training_split is not None:
         processed_training_split = unwrap_protobuf_wrappers(training_split)
-        training_split_for_prompt = json.dumps(processed_training_split, ensure_ascii=False, indent=2)
-        training_split_directions = """
-    You may also receive a historical Training Split containing dates and their associated movementTypes:
-    Example:
-    [
-            { date: "2025-12-25", movementTypes: ["push", "core"] },
-            { date: "2025-12-24", movementTypes: ["pull"] },
-            { date: "2025-12-23", movementTypes: ["legs"] }
-    ]
-
-    Use the training split to understand their structured workout schedule and movement type patterns.
-    Some users may do two "leg day" in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull).
-"""
-        training_split_section = f"""
-Historical Training Split:
-{training_split_for_prompt}
-"""
 
     # Optional `userNotes` parameter for additional context
     user_notes = data.get("userNotes", "")
@@ -155,70 +127,26 @@ Historical Training Split:
         user_notes = user_notes.replace("<", "").replace(">", "").replace("{", "").replace("}", "")
         user_notes = user_notes.strip()
 
-    # Process movementTypeRecommendation if provided
-    movement_type_focus_section = ""
+    processed_movement_type_recommendation = None
     if movement_type_recommendation is not None:
         processed_movement_type_recommendation = unwrap_protobuf_wrappers(movement_type_recommendation)
-        movement_type_recommendation_for_prompt = json.dumps(processed_movement_type_recommendation, ensure_ascii=False, indent=2)
-        movement_type_focus_section = f"""
-Recommended Movement Types for Today:
-{movement_type_recommendation_for_prompt}
 
-IMPORTANT: Focus your analysis and recommendations ONLY on exercises and lifts related to these movement types. Ignore or de-emphasize lifts from other movement types.
-"""
-
-    user_notes_section = ""
-    if user_notes:
-        user_notes_section = f"""
-User Context (consider this when making recommendations):
----
-{user_notes}
----
-"""
-
-    language_instruction = ""
-    if preferred_language and preferred_language.lower() != 'en':
-        language_instruction = f"""
-IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {preferred_language}, not English.
-"""
-
-    prompt = f"""
-
-    You are a strength training coach and data analyst
-    This is a weightlifting app focused on progressive overload.
-    {language_instruction}
-    You will receive a JSON array of recent lifts (last ~2 weeks):
-    Example:
-    [
-            {{ timestamp: "2025-12-25", exercise: "Include Bench Press", weight: 140, sets: 3, reps: 15, units: "lbs" }},
-            {{ timestamp: "2025-12-24", exercise: "Incline Dumbbell Press", weight: 200, sets: 2, reps: 8, units: "lbs" }},
-            {{ timestamp: "2025-12-23", exercise: "Barbell Row", weight: 205, sets: 1, reps: 8, units: "lbs" }}
-    ]
-{training_split_directions}
-
-    Return: 1-3 short paragraphs of concise, unformatted text describing trends, progress, weaknesses, and recommendations.
-    Focus on the recommended muscle group or movement type for today based on their training split
-    Suggestion: Begin with a recommendation of today's muscle group/movement type
-    Suggestion: (optional) Identify over-training a muscle group
-    Suggestion: Analyze training volume and intensity
-    Suggestion: Identify when they hit a plateau, and provide advice to bust through
-    Suggestion: Provide some encouragement
-    Highlight key parts and headings in markdown bold, example:
-        Example: Over the past two weeks **you've steadily increased volume** on pressing movements, but **horizontal pulling has lagged behind**.
-        Example: **Highlights:**
-{training_split_section}
-{movement_type_focus_section}
-{user_notes_section}
-Input lifts:
-{lifts_for_prompt}
-"""
+    prompt_parts = build_prompt_parts(
+        variant="stream",
+        lifts=processed_lifts,
+        training_split=processed_training_split,
+        movement_type_recommendation=processed_movement_type_recommendation,
+        user_notes=user_notes,
+        preferred_language=preferred_language,
+    )
 
     return https_fn.Response(
         stream_sse(
-            _AGENT(),
-            prompt,
-            function_name=FUNCTION_NAME,
+            AGENT(),
+            prompt_parts,
+            function_name=FUNCTION_NAME_STREAM,
             model_id=CLAUDE_SONNET_MODEL,
+            cache_ttl=CACHE_TTL,
         ),
         status=200,
         content_type="text/event-stream",
