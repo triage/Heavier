@@ -3,7 +3,7 @@ from firebase_functions import https_fn, logger
 import json
 from pydantic import BaseModel
 
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
@@ -28,7 +28,7 @@ _AGENT = lazy_agent(
 )
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def exercise_goal(req: https_fn.CallableRequest) -> dict:
     """Parse a user's goal text into a structured JSON object using Anthropic.
 

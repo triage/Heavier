@@ -2,7 +2,7 @@ from firebase_functions import https_fn, logger
 
 import json
 
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from llm_agents import lazy_agent
 from usage_logger import track
@@ -18,7 +18,7 @@ _AGENT = lazy_agent(
 )
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def workout_summary(req: https_fn.CallableRequest) -> str:
     """
     Generate a supportive daily workout summary based on today's lifts.

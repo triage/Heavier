@@ -2,11 +2,11 @@ from firebase_functions import https_fn
 
 from vocabulary import exercise_resolve_name_with_source
 
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from lift_resolve_params_core import resolve_lift_params
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     """Parse voice input into structured lift parameters and resolve the exercise name."""
 

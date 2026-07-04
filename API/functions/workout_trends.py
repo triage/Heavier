@@ -3,7 +3,7 @@ from firebase_functions import https_fn, logger
 import json
 
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
-from shared_params import ANTHROPIC_API_KEY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from llm_agents import lazy_agent
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
@@ -18,7 +18,7 @@ _AGENT = lazy_agent(
 )
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY])
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def workout_trends(req: https_fn.CallableRequest) -> str:
 
     logger.info("workout_trends starting")
