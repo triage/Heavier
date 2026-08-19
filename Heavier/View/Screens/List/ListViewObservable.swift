@@ -22,7 +22,7 @@ final class ListViewObservable: NSObject, ObservableObject, NSFetchedResultsCont
     private let fetchedResultsController: NSFetchedResultsController<Exercise>
     private var cancellables = Set<AnyCancellable>()
 
-    init(service: ListService = ListService()) {
+    init(service: ListService = ListService(context: PersistenceController.shared.container.viewContext)) {
         self.service = service
         fetchedResultsController = service.makeFetchedResultsController(query: nil)
         super.init()

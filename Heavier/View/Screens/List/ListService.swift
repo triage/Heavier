@@ -14,7 +14,7 @@ import CoreData
 public class ListService {
     private let context: NSManagedObjectContext
 
-    public init(context: NSManagedObjectContext = PersistenceController.shared.container.viewContext) {
+    public init(context: NSManagedObjectContext) {
         self.context = context
     }
 
