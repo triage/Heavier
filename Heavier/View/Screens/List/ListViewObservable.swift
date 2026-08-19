@@ -2,8 +2,6 @@
 //  ListViewObservable.swift
 //  Heavier
 //
-//  Created by Eric on 8/26/22.
-//
 
 import Foundation
 import CoreData
@@ -11,70 +9,55 @@ import Combine
 import Intents
 
 final class ListViewObservable: NSObject, ObservableObject, NSFetchedResultsControllerDelegate {
-    @Published var rows = [AnyHashable]()
-    @Published var query: String = "" {
-        didSet {
-            fetchedResultsController.fetchRequest.predicate = Exercise.CoreData.predicate(query: query)
-            fetchRows()
-        }
+    private enum Constants {
+        /// Delay between the last keystroke and running the search fetch, so a fresh
+        /// Core Data fetch + sort isn't triggered on every character typed.
+        static let searchDebounce: RunLoop.SchedulerTimeType.Stride = .milliseconds(250)
     }
-    
+
+    @Published var rows = [AnyHashable]()
+    @Published var query: String = ""
+
+    private let service: ListService
     private let fetchedResultsController: NSFetchedResultsController<Exercise>
-    override init() {
-        fetchedResultsController = NSFetchedResultsController(
-            fetchRequest: Exercise.CoreData.searchFetchRequest(nil),
-            managedObjectContext: PersistenceController.shared.container.viewContext,
-            sectionNameKeyPath: nil,
-            cacheName: nil
-        )
+    private var cancellables = Set<AnyCancellable>()
+
+    init(service: ListService = ListService(context: PersistenceController.shared.container.viewContext)) {
+        self.service = service
+        fetchedResultsController = service.makeFetchedResultsController(query: nil)
         super.init()
         fetchedResultsController.delegate = self
         fetchRows()
+
+        $query
+            .dropFirst()
+            .removeDuplicates()
+            .debounce(for: Constants.searchDebounce, scheduler: RunLoop.main)
+            .sink { [weak self] query in
+                self?.updateSearch(query)
+            }
+            .store(in: &cancellables)
     }
-    
+
+    private func updateSearch(_ query: String) {
+        fetchedResultsController.fetchRequest.predicate = Exercise.CoreData.predicate(query: query)
+        fetchRows()
+    }
+
     func fetchRows() {
         do {
-            try self.fetchedResultsController.performFetch()
-            guard let exercises: [Exercise] = fetchedResultsController.fetchedObjects else {
+            try fetchedResultsController.performFetch()
+            guard let exercises = fetchedResultsController.fetchedObjects else {
                 return
             }
-            sortExercises(exercises)
+            rows = service.rows(from: exercises, query: query)
         } catch { }
     }
-    
-    func sortExercises(_ exercises: [Exercise]) {
-        /*
-         If there's a direct match, show that one first, followed by the others
-         If there's not a direct match and the query length is > 0, show the "add new" cell, followed by the others
-         Else, show all the exercises
-         */
-        var rows: [AnyHashable] = Array(exercises).sorted {
-            if $0.lastLiftDate != nil && $1.lastLift == nil {
-                return true
-            } else if $0.lastLiftDate == nil && $0.lastLiftDate != nil {
-                return false
-            }
-            guard let first = $0.lastLiftDate, let second = $1.lastLiftDate else {
-                return false
-            }
-            return first > second
-        }
-        if let directMatch: Exercise = exercises.first(where: { (exercise) -> Bool in
-            exercise.name?.lowercased() == self.query.lowercased()
-        }), let index = rows.firstIndex(of: directMatch) {
-            // Found a direct match. Move it to first position.
-            rows.move(fromOffsets: IndexSet(integer: index), toOffset: 0)
-        } else if self.query.count > 0 {
-            rows.insert(self.query, at: 0)
-        }
-        self.rows = rows
-        
-    }
-    
+
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
         guard let exercises = controller.fetchedObjects as? [Exercise] else {
             return
         }
-        sortExercises(exercises)
+        rows = service.rows(from: exercises, query: query)
     }
 }

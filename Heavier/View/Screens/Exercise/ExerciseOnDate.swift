@@ -84,7 +84,7 @@ struct ExerciseOnDate: View {
                 return
             }
             exercise.timestamp = Date()
-            exercise.clearLastGroupShortDescriptionCache()
+            exercise.invalidateLiftCaches()
             context.delete(liftToDelete)
             do {
                 try context.save()

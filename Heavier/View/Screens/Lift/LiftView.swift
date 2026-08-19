@@ -154,13 +154,13 @@ struct LiftView: View {
             }
             #endif
             
-            exercise.clearLastGroupShortDescriptionCache()
-            
+            exercise.invalidateLiftCaches()
+
             let hapticFeedback = UIImpactFeedbackGenerator(style: .medium)
             hapticFeedback.impactOccurred()
 
             presented.toggle()
-            
+
 
             // Schedule workout summary notification for 1 hour from now
             // This cancels any existing notification and reschedules
@@ -215,7 +215,7 @@ struct LiftView: View {
             }
 #endif
 
-            exercise.clearLastGroupShortDescriptionCache()
+            exercise.invalidateLiftCaches()
 
             let hapticFeedback = UIImpactFeedbackGenerator(style: .medium)
             hapticFeedback.impactOccurred()

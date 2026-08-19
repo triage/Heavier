@@ -20,9 +20,14 @@ extension Exercise {
     }
     
     static var lastGroupCache = NSCache<Exercise, NSArray>()
-    
-    func clearLastGroupShortDescriptionCache() {
+    static var lastLiftCache = NSCache<Exercise, Lift>()
+
+    /// Clears cached lift-derived state for this exercise. Call this whenever a `Lift`
+    /// belonging to the exercise is created or deleted, since that can change what the
+    /// most recent lift (and therefore the cached values derived from it) is.
+    func invalidateLiftCaches() {
         Exercise.lastGroupCache.removeObject(forKey: self)
+        Exercise.lastLiftCache.removeObject(forKey: self)
     }
     
     func lastGroup(context: NSManagedObjectContext) -> [Lift]? {
@@ -69,21 +74,28 @@ extension Exercise {
     }
     
     var lastLift: Lift? {
+        if let cached = Exercise.lastLiftCache.object(forKey: self) {
+            return cached
+        }
         guard let lifts = lifts?.array as? [Lift] else {
             return nil
         }
-        return lifts.sorted {
-            
+        let mostRecent = lifts.sorted {
+
             if $0.timestamp != nil && $1.timestamp == nil {
                 return true
             } else if $0.timestamp == nil && $1.timestamp != nil {
                 return false
             }
-            
+
             guard let first = $0.timestamp, let second = $1.timestamp else {
                 return true
             }
             return first > second
         }.first
+        if let mostRecent {
+            Exercise.lastLiftCache.setObject(mostRecent, forKey: self)
+        }
+        return mostRecent
     }
 }
