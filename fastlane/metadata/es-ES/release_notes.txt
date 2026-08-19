@@ -1,1 +1,3 @@
-Release notes are written here by the /ios-release skill before each upload.
+• La búsqueda de ejercicios es mucho más rápida: los resultados aparecen al instante mientras escribes.
+• Mayor precisión al reconocer los nombres de los ejercicios por voz, para que tus series se registren en el ejercicio correcto más a menudo.
+• Corrección de errores y mejoras de rendimiento.

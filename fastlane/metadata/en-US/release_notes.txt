@@ -1,1 +1,3 @@
-Release notes are written here by the /ios-release skill before each upload.
+• Exercise search is much faster — results now appear instantly as you type.
+• Improved accuracy when recognizing exercise names from voice, so your lifts land on the right exercise more often.
+• Bug fixes and performance improvements.

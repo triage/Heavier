@@ -1,1 +1,3 @@
-Obrigado por usar o Heavier! Na versão 1.35.0, atualizamos nossas recomendações para o treino de hoje, adicionando exercícios e objetivos recomendados!
+• A pesquisa de exercícios está muito mais rápida — os resultados aparecem instantaneamente à medida que escreve.
+• Maior precisão no reconhecimento dos nomes dos exercícios por voz, para que as suas séries fiquem registadas no exercício certo mais vezes.
+• Correção de erros e melhorias de desempenho.

@@ -1,1 +1,3 @@
-Release notes are written here by the /ios-release skill before each upload.
+• Övningssökningen är mycket snabbare – resultaten visas direkt medan du skriver.
+• Bättre träffsäkerhet när övningsnamn känns igen från röst, så att dina set hamnar på rätt övning oftare.
+• Buggfixar och prestandaförbättringar.

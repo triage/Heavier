@@ -1,1 +1,3 @@
-Release notes are written here by the /ios-release skill before each upload.
+• Die Übungssuche ist deutlich schneller — Ergebnisse erscheinen jetzt sofort beim Tippen.
+• Übungsnamen werden bei der Spracheingabe genauer erkannt, sodass deine Sätze häufiger bei der richtigen Übung landen.
+• Fehlerbehebungen und Leistungsverbesserungen.
