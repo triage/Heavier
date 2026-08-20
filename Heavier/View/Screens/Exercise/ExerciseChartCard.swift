@@ -31,24 +31,32 @@ struct ChartTimeWindow: Equatable {
         Constants.minimumVisibleDays * Constants.secondsPerDay
     }
 
-    /// Opens on the widest range the history supports, so the charts start by
-    /// showing everything and the matching preset reads as selected.
+    /// The window width a request for `length` actually produces, once the closest
+    /// zoom and the span of the history have had their say. Presets are matched
+    /// against this rather than their nominal length, so the segmented control still
+    /// highlights a preset that had to be clamped.
+    static func domain(for length: TimeInterval, bounds: ClosedRange<Date>) -> TimeInterval {
+        let span = bounds.upperBound.timeIntervalSince(bounds.lowerBound)
+        let widest = Swift.max(span, minimumDomain())
+        return Swift.min(Swift.max(length, minimumDomain()), widest)
+    }
+
+    /// Opens on the whole history, so the charts start by showing everything and
+    /// the "All" preset reads as selected.
     init(bounds: ClosedRange<Date>) {
-        let widestRange = ChartTimeRange.available(for: bounds).last
-        let preferred = widestRange?.duration(endingAt: bounds.upperBound)
-            ?? bounds.upperBound.timeIntervalSince(bounds.lowerBound)
-        visibleDomain = Swift.max(preferred, ChartTimeWindow.minimumDomain())
+        visibleDomain = ChartTimeWindow.domain(
+            for: ChartTimeRange.all.duration(in: bounds),
+            bounds: bounds
+        )
         scrollPosition = bounds.upperBound.addingTimeInterval(-visibleDomain)
     }
 
     /// Resizes the window about its own centre, so zooming holds the reader's place
     /// instead of snapping back to the start of the history.
     mutating func setVisibleDomain(_ length: TimeInterval, bounds: ClosedRange<Date>) {
-        let span = bounds.upperBound.timeIntervalSince(bounds.lowerBound)
-        let widest = Swift.max(span, ChartTimeWindow.minimumDomain())
         let centre = scrollPosition.addingTimeInterval(visibleDomain / 2.0)
 
-        visibleDomain = Swift.min(Swift.max(length, ChartTimeWindow.minimumDomain()), widest)
+        visibleDomain = ChartTimeWindow.domain(for: length, bounds: bounds)
         scrollPosition = clamp(centre.addingTimeInterval(-visibleDomain / 2.0), bounds: bounds)
     }
 
@@ -58,9 +66,7 @@ struct ChartTimeWindow: Equatable {
 
     /// Shows the most recent `length` seconds of history — what the range presets do.
     mutating func showMostRecent(_ length: TimeInterval, bounds: ClosedRange<Date>) {
-        let span = bounds.upperBound.timeIntervalSince(bounds.lowerBound)
-        let widest = Swift.max(span, ChartTimeWindow.minimumDomain())
-        visibleDomain = Swift.min(Swift.max(length, ChartTimeWindow.minimumDomain()), widest)
+        visibleDomain = ChartTimeWindow.domain(for: length, bounds: bounds)
         scrollPosition = clamp(bounds.upperBound.addingTimeInterval(-visibleDomain), bounds: bounds)
     }
 
@@ -86,44 +92,60 @@ private enum ChartCardConstants {
 
 /// Preset windows for the charts, offered only when the lifter has enough history
 /// to make them meaningful.
+///
+/// The fixed ranges count back a number of months; `.all` has no length of its own
+/// and stretches to whatever history there is. Declaration order is picker order,
+/// so `.all` sits last, after the ranges it contains.
 enum ChartTimeRange: Int, CaseIterable, Identifiable {
     case oneMonth = 1
     case threeMonths = 3
     case sixMonths = 6
     case twelveMonths = 12
+    case all = 0
 
     var id: Int { rawValue }
 
+    /// The fixed-length ranges, in ascending order — every case but `.all`.
+    static var months: [ChartTimeRange] {
+        allCases.filter { $0 != .all }
+    }
+
     var label: String {
-        String(
-            format: String(localized: "%dM", comment: "Chart time range, e.g. 3M for three months"),
-            rawValue
-        )
-    }
-
-    /// Where this range starts, counting back from `end`.
-    func startDate(endingAt end: Date, calendar: Calendar = .current) -> Date {
-        calendar.date(byAdding: .month, value: -rawValue, to: end) ?? end
-    }
-
-    func duration(endingAt end: Date, calendar: Calendar = .current) -> TimeInterval {
-        end.timeIntervalSince(startDate(endingAt: end, calendar: calendar))
-    }
-
-    /// Ranges worth offering for a history spanning `bounds`: every range shorter
-    /// than the history, plus the first one that covers all of it, so there is
-    /// always a "show everything" option and never a range that shows only blanks.
-    static func available(for bounds: ClosedRange<Date>, calendar: Calendar = .current) -> [ChartTimeRange] {
-        var offered = [ChartTimeRange]()
-        for range in allCases {
-            offered.append(range)
-            if range.startDate(endingAt: bounds.upperBound, calendar: calendar) <= bounds.lowerBound {
-                // This range already reaches past the oldest session; anything
-                // longer would only add empty space.
-                break
-            }
+        switch self {
+        case .all:
+            return String(localized: "All", comment: "Chart time range covering the whole history")
+        default:
+            return String(
+                format: String(localized: "%dM", comment: "Chart time range, e.g. 3M for three months"),
+                rawValue
+            )
         }
-        return offered
+    }
+
+    /// Where this range starts within `bounds`. `.all` has no fixed length, so it
+    /// starts at the oldest session.
+    func startDate(in bounds: ClosedRange<Date>, calendar: Calendar = .current) -> Date {
+        switch self {
+        case .all:
+            return bounds.lowerBound
+        default:
+            return calendar.date(byAdding: .month, value: -rawValue, to: bounds.upperBound) ?? bounds.upperBound
+        }
+    }
+
+    func duration(in bounds: ClosedRange<Date>, calendar: Calendar = .current) -> TimeInterval {
+        bounds.upperBound.timeIntervalSince(startDate(in: bounds, calendar: calendar))
+    }
+
+    /// Ranges worth offering for a history spanning `bounds`: every fixed range
+    /// shorter than the history, then `.all`. A fixed range that reaches past the
+    /// oldest session would show the same data as `.all` with empty space in front
+    /// of it, so it is left out.
+    static func available(for bounds: ClosedRange<Date>, calendar: Calendar = .current) -> [ChartTimeRange] {
+        let shorterThanHistory = months.filter { range in
+            range.startDate(in: bounds, calendar: calendar) > bounds.lowerBound
+        }
+        return shorterThanHistory + [.all]
     }
 }
 

@@ -56,25 +56,32 @@ struct ExerciseChartsView: View {
         ChartTimeRange.available(for: bounds)
     }
 
+    private func matches(_ range: ChartTimeRange, _ domain: TimeInterval) -> Bool {
+        let preset = ChartTimeWindow.domain(for: range.duration(in: bounds), bounds: bounds)
+        return abs(preset - domain) < Constants.rangeMatchTolerance
+    }
+
     /// Derived from the window rather than stored, so pinch-zooming to something
     /// that is not a preset clears the highlight instead of leaving it lying.
+    ///
+    /// `.all` is tested first: when the history is only a little longer than a fixed
+    /// range, both are within tolerance of a full-width window, and "All" is the
+    /// truthful label for a window showing everything.
     private var rangeSelection: Binding<ChartTimeRange?> {
         Binding(
             get: {
-                availableRanges.first { range in
-                    let preset = range.duration(endingAt: bounds.upperBound)
-                    return abs(preset - window.wrappedValue.visibleDomain) < Constants.rangeMatchTolerance
+                let domain = window.wrappedValue.visibleDomain
+                if matches(.all, domain) {
+                    return .all
                 }
+                return availableRanges.first { matches($0, domain) }
             },
             set: { selected in
                 guard let selected = selected else {
                     return
                 }
                 var updated = window.wrappedValue
-                updated.showMostRecent(
-                    selected.duration(endingAt: bounds.upperBound),
-                    bounds: bounds
-                )
+                updated.showMostRecent(selected.duration(in: bounds), bounds: bounds)
                 storedWindow = updated
             }
         )
