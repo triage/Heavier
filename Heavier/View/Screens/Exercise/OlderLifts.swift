@@ -11,7 +11,6 @@ import SwiftUI
 
 struct OlderLift: View {
     var section: LiftsSection
-    let selectedSectionId: String?
     
     func volume(lifts: [Lift]) -> String? {
         if lifts.isBodyweight {
@@ -53,10 +52,6 @@ struct OlderLift: View {
                 RoundedRectangle(cornerRadius: Theme.Spacing.medium)
                     .fill(Color(.textInverseBackground).opacity(0.07))
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Spacing.medium)
-                    .stroke(section.id == selectedSectionId ? Color.blue : Color.clear, lineWidth: 2)
-            )
             .padding(.horizontal, Theme.Spacing.medium)
             .padding(.vertical, Theme.Spacing.small)
         } else {
@@ -70,12 +65,10 @@ struct OlderLifts: View {
     
     @State private var lifts: LiftsObservable
     
-    @State var selectedSectionId: String?
-    
+    /// Setting this pushes the screen for that date. The host registers the destination.
     @Binding var dateSelected: Date?
     
     private let exercise: Exercise
-    private static let scrollAnimationDuration: TimeInterval = 0.3
 
     init(exercise: Exercise, dateSelected: Binding<Date?>, managedObjectContext: NSManagedObjectContext) {
         self.exercise = exercise
@@ -91,44 +84,16 @@ struct OlderLifts: View {
     }
     
     var body: some View {
-        return ScrollViewReader { (proxy: ScrollViewProxy) in
-            LazyVStack(alignment: .leading) {
-                ForEach(lifts.sections, id: \.id) { section in
-                    if let firstLift = section.lifts?.first, let timestamp = firstLift.timestamp {
-                        NavigationLink(value: timestamp) {
-                            OlderLift(section: section, selectedSectionId: selectedSectionId)
-                                .id(section.id)
-                        }
-                        .buttonStyle(.plain)
+        LazyVStack(alignment: .leading) {
+            ForEach(lifts.sections, id: \.id) { section in
+                if let firstLift = section.lifts?.first, let timestamp = firstLift.timestamp {
+                    Button {
+                        dateSelected = timestamp
+                    } label: {
+                        OlderLift(section: section)
+                            .id(section.id)
                     }
-                }
-            }
-            .padding([.top], LiftsCalendarView.frameHeight)
-            .navigationDestination(for: Date.self) { date in
-                NavigationLazyView(ExerciseOnDate(exercise: exercise, date: date, context: context))
-            }
-            .onChange(of: dateSelected) { _, dateSelected in
-                guard let dateSelected = dateSelected else {
-                    return
-                }
-                self.selectedSectionId = lifts.sections.first(where: { (section) -> Bool in
-                    if let day = section.lifts?.day {
-                        return day == dateSelected
-                    }
-                    return false
-                })?.id
-                if let selectedSectionId = selectedSectionId {
-                    withAnimation(.easeInOut(duration: OlderLifts.scrollAnimationDuration)) {
-                        proxy.scrollTo(selectedSectionId)
-                    }
-                    Timer.scheduledTimer(
-                        withTimeInterval: OlderLifts.scrollAnimationDuration * 2,
-                        repeats: false
-                    ) { (_) in
-                        withAnimation(Animation.easeInOut(duration: 1.0).delay(OlderLifts.scrollAnimationDuration)) {
-                            self.selectedSectionId = nil
-                        }
-                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -168,11 +133,11 @@ struct OlderLiftsPreviews: PreviewProvider {
         exercise.lifts = NSOrderedSet(array: lifts)
         return Group {
             NavigationStack {
-                OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
+                OlderLifts(exercise: exercise, dateSelected: .constant(nil), managedObjectContext: moc)
             }
             .previewDisplayName("light")
             NavigationStack {
-                OlderLifts(exercise: exercise, dateSelected: .constant(Date()), managedObjectContext: moc)
+                OlderLifts(exercise: exercise, dateSelected: .constant(nil), managedObjectContext: moc)
             }
             .previewDisplayName("dark")
             .colorScheme(.dark)

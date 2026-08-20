@@ -57,7 +57,7 @@ struct ExerciseCalendar: View {
                 height: LiftsCalendarView.frameHeight
             )
         }
-        .background(Color.blue)
+
         .frame(
             width: ExerciseCalendar.screenWidth,
             height: LiftsCalendarView.frameHeight

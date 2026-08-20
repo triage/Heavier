@@ -179,10 +179,6 @@
 		798BB51D2597E6AE00171407 /* ObservableValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 798BB51C2597E6AE00171407 /* ObservableValue.swift */; };
 		7994F6D125A9E71F004C14A9 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7994F6D025A9E71F004C14A9 /* Screen.swift */; };
 		7994F6D825AA0970004C14A9 /* Screen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7994F6D025A9E71F004C14A9 /* Screen.swift */; };
-		79968A7925AD365400E318BE /* BlackOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A7825AD365400E318BE /* BlackOverlay.swift */; };
-		79968A8025AD365E00E318BE /* BlackOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A7825AD365400E318BE /* BlackOverlay.swift */; };
-		79968A8825AD368900E318BE /* UIScrollViewDelegateObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A8725AD368900E318BE /* UIScrollViewDelegateObservable.swift */; };
-		79968A8F25AD36A600E318BE /* UIScrollViewDelegateObservable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79968A8725AD368900E318BE /* UIScrollViewDelegateObservable.swift */; };
 		799A92A525AD2F6400470D11 /* Introspect in Frameworks */ = {isa = PBXBuildFile; productRef = 799A92A425AD2F6400470D11 /* Introspect */; };
 		799A92AD25AD2F7100470D11 /* Introspect in Frameworks */ = {isa = PBXBuildFile; productRef = 799A92AC25AD2F7100470D11 /* Introspect */; };
 		79B687FC259A87B500845127 /* HeavierAppClipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B687FB259A87B500845127 /* HeavierAppClipApp.swift */; };
@@ -235,8 +231,6 @@
 		79B688C3259A89FB00845127 /* Overload.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = 07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */; };
 		79B688D2259A8BB300845127 /* HorizonCalendar in Frameworks */ = {isa = PBXBuildFile; productRef = 79B688D1259A8BB300845127 /* HorizonCalendar */; };
 		79B688D4259A8BB300845127 /* SwiftlySearch in Frameworks */ = {isa = PBXBuildFile; productRef = 79B688D3259A8BB300845127 /* SwiftlySearch */; };
-		79B6B9DB25AD43F9008EC2DC /* CalendarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B6B9DA25AD43F9008EC2DC /* CalendarButton.swift */; };
-		79B6B9E225AD442A008EC2DC /* CalendarButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B6B9DA25AD43F9008EC2DC /* CalendarButton.swift */; };
 		79B6BA3225ADECEC008EC2DC /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 79B6BA3125ADECEC008EC2DC /* GoogleService-Info.plist */; };
 		79B6BA8A25B09B4F008EC2DC /* LiftsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B6BA8925B09B4F008EC2DC /* LiftsSection.swift */; };
 		79B6BA8B25B09B4F008EC2DC /* LiftsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79B6BA8925B09B4F008EC2DC /* LiftsSection.swift */; };
@@ -267,6 +261,14 @@
 		AA84FF022F2000000037EEC2 /* SpeechTranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */; };
 		AA84FF0A2F2100000037EECA /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = AA84FF092F2100000037EEC9 /* Lottie */; };
 		AA84FF0B2F2100000037EECB /* circle_dark.json in Resources */ = {isa = PBXBuildFile; fileRef = AA84FF0C2F2100000037EECC /* circle_dark.json */; };
+		E45A0B27382FD1BBF81BF8A6 /* ExerciseChartsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */; };
+		E3AF63E829869543CA7AB250 /* ExerciseChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188AF71335DF5B872108D44A /* ExerciseChartsView.swift */; };
+		03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */; };
+		D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */; };
+		FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188AF71335DF5B872108D44A /* ExerciseChartsView.swift */; };
+		60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
+		5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
+		010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -449,8 +451,6 @@
 		798BB51A2597E62100171407 /* Overload 4.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 4.xcdatamodel"; sourceTree = "<group>"; };
 		798BB51C2597E6AE00171407 /* ObservableValue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ObservableValue.swift; sourceTree = "<group>"; };
 		7994F6D025A9E71F004C14A9 /* Screen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screen.swift; sourceTree = "<group>"; };
-		79968A7825AD365400E318BE /* BlackOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlackOverlay.swift; sourceTree = "<group>"; };
-		79968A8725AD368900E318BE /* UIScrollViewDelegateObservable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIScrollViewDelegateObservable.swift; sourceTree = "<group>"; };
 		79B687F9259A87B500845127 /* HeavierAppClip.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HeavierAppClip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		79B687FB259A87B500845127 /* HeavierAppClipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeavierAppClipApp.swift; sourceTree = "<group>"; };
 		79B68802259A87B700845127 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -461,7 +461,6 @@
 		79B68815259A87B700845127 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		79B6881E259A87B700845127 /* HeavierAppClipUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeavierAppClipUITests.swift; sourceTree = "<group>"; };
 		79B68820259A87B700845127 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		79B6B9DA25AD43F9008EC2DC /* CalendarButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarButton.swift; sourceTree = "<group>"; };
 		79B6BA3125ADECEC008EC2DC /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = SOURCE_ROOT; };
 		79B6BA8925B09B4F008EC2DC /* LiftsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftsSection.swift; sourceTree = "<group>"; };
 		79B8B27025A26A410099D932 /* UIEdgeInsets+Edges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIEdgeInsets+Edges.swift"; sourceTree = "<group>"; };
@@ -481,6 +480,11 @@
 		AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionService.swift; sourceTree = "<group>"; };
 		AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionView.swift; sourceTree = "<group>"; };
 		AA84FF0C2F2100000037EECC /* circle_dark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = circle_dark.json; sourceTree = "<group>"; };
+		F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsService.swift; sourceTree = "<group>"; };
+		188AF71335DF5B872108D44A /* ExerciseChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsView.swift; sourceTree = "<group>"; };
+		326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsServiceTests.swift; sourceTree = "<group>"; };
+		66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
+		9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTimeRangeTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -626,6 +630,8 @@
 		071E3918251AF3F900A35799 /* OverloadTests */ = {
 			isa = PBXGroup;
 			children = (
+				9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */,
+				326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */,
 				071E391B251AF3F900A35799 /* Info.plist */,
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
@@ -962,7 +968,6 @@
 			children = (
 				079E746E256A0A8A00D87F98 /* NavigationLazyView.swift */,
 				795A76BC25982A800094052B /* TextView.swift */,
-				79968A7825AD365400E318BE /* BlackOverlay.swift */,
 			);
 			path = SwiftUI;
 			sourceTree = "<group>";
@@ -1077,7 +1082,6 @@
 			children = (
 				79B8B26F25A26A2B0099D932 /* UILabel */,
 				79B8B26E25A26A230099D932 /* Geometry */,
-				79968A8725AD368900E318BE /* UIScrollViewDelegateObservable.swift */,
 			);
 			path = UIKit;
 			sourceTree = "<group>";
@@ -1085,9 +1089,11 @@
 		79F72E6C25AB5B1A00C38F2E /* Exercise */ = {
 			isa = PBXGroup;
 			children = (
+				66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */,
+				188AF71335DF5B872108D44A /* ExerciseChartsView.swift */,
+				F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */,
 				071E588A26955ED000542610 /* ExercisesObservable.swift */,
 				07899CEA252191EF006C85B1 /* ExerciseView.swift */,
-				79B6B9DA25AD43F9008EC2DC /* CalendarButton.swift */,
 				79F72E6425AB5AD800C38F2E /* ExerciseCalendar.swift */,
 				79F72E5C25AB5A9700C38F2E /* OlderLifts.swift */,
 				07B937AE2691FC51007CE93C /* ExerciseOnDate.swift */,
@@ -1372,6 +1378,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */,
+				E3AF63E829869543CA7AB250 /* ExerciseChartsView.swift in Sources */,
+				E45A0B27382FD1BBF81BF8A6 /* ExerciseChartsService.swift in Sources */,
 				078B4C772EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
 				071E588B26955ED000542610 /* ExercisesObservable.swift in Sources */,
 				07DA92F425850A6F00FB95BB /* Conversion.swift in Sources */,
@@ -1388,7 +1397,6 @@
 				074C52992CFF40720078D4FE /* NumberFormatter+Heavier.swift in Sources */,
 				0798EAF225771CB000008A28 /* SettingsView.swift in Sources */,
 				070494C42577414700AF00E6 /* Settings.swift in Sources */,
-				79968A8825AD368900E318BE /* UIScrollViewDelegateObservable.swift in Sources */,
 				070221892571D2DF00456C4C /* Lift+Range.swift in Sources */,
 				07E822C62D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */,
 				07CACCA92F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */,
@@ -1424,7 +1432,6 @@
 				3A217D2028B158C800E4EA29 /* NavigationDestination.swift in Sources */,
 				07E3EA1E2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift in Sources */,
 				075905982CF3CF3900536BAF /* Exercise+ExactMatch.swift in Sources */,
-				79968A7925AD365400E318BE /* BlackOverlay.swift in Sources */,
 				07A7B549254BB7E3006468C1 /* TransparentPicker.swift in Sources */,
 				0784FF542F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				07A000F62D09D46200437E6A /* UserFeatureMessaging.swift in Sources */,
@@ -1458,7 +1465,6 @@
 				073150DA2CFDFD080090F729 /* Lift+MostRecent.swift in Sources */,
 				07BE017D254D170C007E2BB7 /* Lift+ShortDescription.swift in Sources */,
 				070494CC257747C500AF00E6 /* Lift+Weight.swift in Sources */,
-				79B6B9DB25AD43F9008EC2DC /* CalendarButton.swift in Sources */,
 				07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */,
 				07D4353A2547D68B00F16668 /* ListView.swift in Sources */,
 				07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */,
@@ -1491,6 +1497,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
+				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
@@ -1503,6 +1511,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */,
+				FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */,
+				D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */,
 				0784FF672F2C5DBF0037EECF /* AppDelegate.swift in Sources */,
 				07D4A3F626B726EE00C1F243 /* RootCalendarView.swift in Sources */,
 				078B4C782EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
@@ -1518,7 +1529,6 @@
 				79B688BC259A89FB00845127 /* NotesView.swift in Sources */,
 				79B688BD259A89FB00845127 /* TransparentPicker.swift in Sources */,
 				79B688BE259A89FB00845127 /* SettingsView.swift in Sources */,
-				79968A8F25AD36A600E318BE /* UIScrollViewDelegateObservable.swift in Sources */,
 				79B688BF259A89FB00845127 /* ExerciseView.swift in Sources */,
 				07F4828C269240D700BEECAD /* Lift+Identifiable.swift in Sources */,
 				3A217D2128B158C800E4EA29 /* NavigationDestination.swift in Sources */,
@@ -1556,7 +1566,6 @@
 				79B68897259A89CD00845127 /* Lift+Range.swift in Sources */,
 				07A000F72D09D46200437E6A /* UserFeatureMessaging.swift in Sources */,
 				0753DCB62D1F548B00507CDC /* Analytics.swift in Sources */,
-				79968A8025AD365E00E318BE /* BlackOverlay.swift in Sources */,
 				79B68898259A89CD00845127 /* Lift+ShortDescription.swift in Sources */,
 				0721F31A2D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */,
 				79B68899259A89CD00845127 /* Lift+Volume.swift in Sources */,
@@ -1577,7 +1586,6 @@
 				79B688A6259A89CD00845127 /* UILabel+Margins.swift in Sources */,
 				073968AC2F14890A007CB789 /* TrainingSplit.swift in Sources */,
 				79B688A7259A89CD00845127 /* LiftsCalendarView.swift in Sources */,
-				79B6B9E225AD442A008EC2DC /* CalendarButton.swift in Sources */,
 				79B688A8259A89CD00845127 /* DayLabel.swift in Sources */,
 				074A50722D1522E20094A8E8 /* Lift+ToastRepresentation.swift in Sources */,
 				79B688A9259A89CD00845127 /* MonthLabel.swift in Sources */,
