@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Les graphiques de progression sont là. Touchez un exercice pour voir comment votre volume, vos répétitions et vos séries les plus lourdes ont évolué au fil du temps.

@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Progress charts are here. Tap any exercise to see how your volume, reps, and heaviest sets have changed over time.

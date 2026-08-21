@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+進捗グラフが登場しました。エクササイズをタップすると、ボリューム、レップ数、最も重いセットの推移を確認できます。
