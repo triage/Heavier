@@ -8,7 +8,6 @@
 import Foundation
 import SwiftUI
 import CoreData
-import Introspect
 import UIKit
 import Combine
 import AlertToast
@@ -16,31 +15,61 @@ import ConfettiSwiftUI
 import FirebaseAnalytics
 
 struct ExerciseView: View {
+
+    /// The three ways of looking at one exercise's history. All show the same lifts;
+    /// only the shape changes, which is why they sit behind a segmented control
+    /// rather than becoming separate screens.
+    enum Section: String, CaseIterable, Identifiable {
+        case calendar
+        case charts
+        case history
+
+        var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .calendar:
+                return String(localized: "Calendar", comment: "Exercise section - calendar")
+            case .charts:
+                return String(localized: "Charts", comment: "Exercise section - charts")
+            case .history:
+                return String(localized: "History", comment: "Exercise section - history")
+            }
+        }
+    }
+
+    private enum Constants {
+        /// Inset between the segmented control and the glass capsule behind it.
+        static let pickerHorizontalPadding: CGFloat = 6.0
+        static let pickerVerticalPadding: CGFloat = 6.0
+        /// Clearance above the bottom edge. Without it the control lands on the
+        /// home indicator, where the system's edge gesture swallows taps on it.
+        static let pickerBottomClearance: CGFloat = 28.0
+    }
+
     let exercise: Exercise
     let recommendedLift: RecommendedLiftResponse?
 
+    @State private var section: Section = .calendar
     @State private var confettiCounter: Int = 10
     @State private var liftViewPresented = false
-    @State private var calendarButtonIsVisible = false
-    @State private var calendarIsFloating = false
-    @State private var calendaryUnderlayOpacity: Double = 0.0
+    /// Set by the calendar or the history list; drives the push to a single date.
     @State private var dateSelected: Date?
-    @State private var recommendedLiftHeight: CGFloat = 0.0
+    /// Owned here so switching sections doesn't reset the reader's chart zoom.
+    @State private var chartWindow: ChartTimeWindow?
 
     @State private var lifts: LiftsObservable
     @State var toastMessage: Lift.Toast?
     @State var showToast = false
     @State private var recommendedLiftService: RecommendedLiftService
-    
-    // swiftlint:disable:next weak_delegate
-    @StateObject private var scrollViewDelegate = UIScrollViewDelegateObservable()
-    
-    private static let showCalendarButtonAtScrollOffset: CGFloat = 330.0
-    private static let animationDuration: TimeInterval = 0.24
-    private static let scrollViewFloatingOffset: CGFloat = 86
-    private static let calendarShadowRadius: CGFloat = 3.0
-    
-    init?(exercise: Exercise?, managedObjectContext: NSManagedObjectContext, recommendedLift: RecommendedLiftResponse? = nil) {
+
+    @Environment(\.managedObjectContext) var context
+
+    init?(
+        exercise: Exercise?,
+        managedObjectContext: NSManagedObjectContext,
+        recommendedLift: RecommendedLiftResponse? = nil
+    ) {
         guard let exercise = exercise else {
             return nil
         }
@@ -62,90 +91,12 @@ struct ExerciseView: View {
             )
         )
     }
-    
-    private func onScroll(value: CGPoint) {
-        if calendarIsFloating {
-            if scrollViewDelegate.isDragging {
-                withAnimation(.easeIn(duration: ExerciseView.animationDuration)) {
-                    calendarIsFloating.toggle()
-                    calendarButtonIsVisible.toggle()
-                }
-            } else {
-                guard !scrollViewDelegate.isDragging && !scrollViewDelegate.isDecelerating else {
-                    return
-                }
-                withAnimation(.easeIn(duration: ExerciseView.animationDuration)) {
-                    calendarIsFloating.toggle()
-                    calendaryUnderlayOpacity = 0.0
-                    if calendarButtonIsVisible == false {
-                        calendarButtonIsVisible.toggle()
-                    }
-                }
-            }
-        } else if value.y > ExerciseView.showCalendarButtonAtScrollOffset && !calendarButtonIsVisible {
-            // show the calendar button
-            withAnimation(.easeOut(duration: ExerciseView.animationDuration)) {
-                calendarButtonIsVisible.toggle()
-            }
-        } else if
-            value.y < ExerciseView.showCalendarButtonAtScrollOffset &&
-                calendarButtonIsVisible {
-            // hide the calendar button
-            withAnimation(.easeIn(duration: ExerciseView.animationDuration)) {
-                calendarButtonIsVisible.toggle()
-            }
-        }
-    }
-    
-    private func onTapCalendarButton() {
-        withAnimation(.easeInOut(duration: ExerciseView.animationDuration)) {
-            calendarIsFloating.toggle()
-            calendaryUnderlayOpacity = 1.0
-        }
-    }
-    
-    private func onTapUnderlay() {
-        withAnimation(.easeInOut(duration: ExerciseView.animationDuration)) {
-            calendarIsFloating.toggle()
-            calendaryUnderlayOpacity = 0.0
-            calendarButtonIsVisible.toggle()
-        }
-    }
-    
-    private func onDateChanged(date: Date?) {
-        if calendarIsFloating {
-            withAnimation(.easeInOut(duration: ExerciseView.animationDuration)) {
-                calendarIsFloating.toggle()
-                calendaryUnderlayOpacity = 0.0
-                calendarButtonIsVisible.toggle()
-            }
-        }
-    }
-    
-    private var scrollViewContentOffset: CGFloat {
-        scrollViewDelegate.offset.y
-    }
-    
-    private var calendarOffset: CGFloat {
-        if calendarIsFloating {
-            return scrollViewContentOffset + ExerciseView.scrollViewFloatingOffset
-        } else {
-            return scrollViewContentOffset > LiftsCalendarView.frameHeight ?
-                scrollViewContentOffset - LiftsCalendarView.calendarHeight : 0.0
-        }
-    }
-    
-    var shadowOpacity: Double {
-        calendarIsFloating ? 0.12 : 0.0
-    }
-    
-    @Environment(\.managedObjectContext) var context
-    
+
     enum Confetti {
         static let radius = 400.0
         static let duration = 2.0
     }
-    
+
     func startConfetti() {
         confettiCounter = 300
         withAnimation(.easeOut(duration: Confetti.duration)) {
@@ -164,96 +115,83 @@ struct ExerciseView: View {
             return nil
         }
     }
-    
-    var body: some View {
-        return ScrollView {
-            ZStack(alignment: .topLeading) {
-                
-                if lifts.lifts.count > 0 {
 
+    private var hasLifts: Bool {
+        !lifts.lifts.isEmpty
+    }
+
+    // MARK: - Sections
+
+    @ViewBuilder private var sectionContent: some View {
+        switch section {
+        case .calendar:
+            EquatableView(
+                content: ExerciseCalendar(
+                    lifts: $lifts.lifts,
+                    dateSelected: $dateSelected
+                )
+            )
+        case .charts:
+            ExerciseChartsView(lifts: lifts.lifts, window: $chartWindow)
+        case .history:
+            OlderLifts(
+                exercise: exercise,
+                dateSelected: $dateSelected,
+                managedObjectContext: context
+            )
+        }
+    }
+
+    /// Floats above the scrolling content so the sections stay switchable from
+    /// anywhere in a long history.
+    private var sectionPicker: some View {
+        Picker(String(localized: "Section", comment: "Exercise section picker"), selection: $section) {
+            ForEach(Section.allCases) { section in
+                Text(section.label).tag(section)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal, Constants.pickerHorizontalPadding)
+        .padding(.vertical, Constants.pickerVerticalPadding)
+        .modifier(FloatingControlBackground())
+        .padding(.horizontal, Theme.Spacing.edgesDefault)
+        .padding(.bottom, Constants.pickerBottomClearance)
+    }
+
+    private var noLifts: some View {
+        Text("No lifts recorded yet")
+            .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
+            .lineLimit(nil)
+            .multilineTextAlignment(.leading)
+            .frame(
+                minWidth: 0,
+                maxWidth: .infinity,
+                minHeight: 0,
+                maxHeight: .infinity,
+                alignment: .topLeading
+            )
+            .padding(.horizontal, Theme.Spacing.edgesDefault)
+            .padding(.top, Theme.Spacing.medium)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
+                if hasLifts {
                     RecommendedLift(
                         exercise: exercise,
                         service: recommendedLiftService
                     )
-                    .background(
-                        GeometryReader { geo in
-                            Color.clear
-                                .onAppear {
-                                    recommendedLiftHeight = geo.size.height
-                                }
-                                .onChange(of: geo.size.height) { _, newHeight in
-                                    recommendedLiftHeight = newHeight
-                                }
-                        }
-                    )
-
-                    OlderLifts(
-                        exercise: exercise,
-                        dateSelected: $dateSelected,
-                        managedObjectContext: context
-                    )
-                    .offset(x: 0, y: recommendedLiftHeight)
-                    .padding(.bottom, recommendedLiftHeight)
-                    
-                    BlackOverlay(visible: calendarIsFloating)
-                        .opacity(calendaryUnderlayOpacity)
-                        .offset(x: 0.0, y: scrollViewContentOffset)
-                        .onTapGesture {
-                            onTapUnderlay()
-                        }
-                   
-                    // If we add .shadow to ExerciseCalendar, touch events don't register
-                    // when we change the offset. This view is only intended to add a shadow
-                    Group {
-                        Spacer()
-                    }
-                    .frame(
-                        width: ExerciseCalendar.screenWidth,
-                        height: LiftsCalendarView.frameHeight + recommendedLiftHeight
-                    )
-                    .edgesIgnoringSafeArea(.all)
-                    .offset(x: 0, y: scrollViewContentOffset + recommendedLiftHeight)
-                    .clipped()
-                    .shadow(
-                        color: Color.black.opacity(shadowOpacity),
-                        radius: ExerciseView.calendarShadowRadius, x: 0.0, y: ExerciseView.calendarShadowRadius
-                    )
-                    
-                    EquatableView(content:
-                        ExerciseCalendar(
-                            lifts: $lifts.lifts,
-                            dateSelected: $dateSelected
-                        )
-                    )
-                    .offset(x: 0, y: calendarOffset + recommendedLiftHeight)
-                    
+                    sectionContent
                 } else {
-                    Text("No lifts recorded yet")
-                        .offset(x: Theme.Spacing.large, y: Theme.Spacing.medium)
-                        .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
-                        .lineLimit(nil)
-                        .multilineTextAlignment(.leading)
-                        .frame(
-                            minWidth: 0,
-                            maxWidth: .infinity,
-                            minHeight: 0,
-                            maxHeight: .infinity,
-                            alignment: .topLeading
-                        )
-                        .padding(.trailing, Theme.Spacing.edgesDefault)
+                    noLifts
                 }
             }
-            
         }
         .analyticsScreen(name: "Exercise")
-        .introspectScrollView { scrollView in
-            scrollView.delegate = scrollViewDelegate
-        }
-        .onChange(of: dateSelected) { _, newDate in
-            onDateChanged(date: newDate)
-        }
-        .onChange(of: scrollViewDelegate.offset) { _, newValue in
-            onScroll(value: newValue)
+        .navigationDestination(item: $dateSelected) { date in
+            ExerciseOnDate(exercise: exercise, date: date, context: context)
         }
         .onReceive(lifts) { updateType in
             switch updateType {
@@ -265,7 +203,8 @@ struct ExerciseView: View {
             case .updated(let lift):
                 toastMessage = lift.toast(reason: .updated)
             }
-        }.onChange(of: toastMessage) { _, newLift in
+        }
+        .onChange(of: toastMessage) { _, _ in
             showToast = toastMessage != nil
         }
         .confettiCannon(
@@ -290,15 +229,15 @@ struct ExerciseView: View {
             },
             onTap: {},
             completion: { toastMessage = nil }
-        ).overlay(
-            CalendarButton {
-                calendarButtonIsVisible.toggle()
-                onTapCalendarButton()
+        )
+        // Attached after the confetti and toast overlays so the control layers
+        // above them rather than underneath.
+        .safeAreaInset(edge: .bottom) {
+            if hasLifts {
+                sectionPicker
             }
-            .opacity(calendarButtonIsVisible ? 1.0 : 0.0)
-            .offset(x: -Theme.Spacing.large, y: calendarButtonIsVisible ? 30 : -50), alignment: .topTrailing)
-        
-        .navigationTitle(exercise.name!)
+        }
+        .navigationTitle(exercise.name ?? "")
         .toolbar(
             content: {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
@@ -312,12 +251,6 @@ struct ExerciseView: View {
                             .font(.system(size: Theme.Font.Size.large))
                     })
                 }
-//                ToolbarItem(placement: .navigationBarLeading) {
-//                    // This is stupid. If I don't put this here, after
-//                    // saving a new item to the context, the back button
-//                    // disappears. Possible Apple bug.
-//                    Text("")
-//                }
             }
         ).sheet(isPresented: $liftViewPresented) {
             LiftView(exercise: exercise, lift: lifts.lifts.first, presented: $liftViewPresented)
@@ -325,88 +258,101 @@ struct ExerciseView: View {
     }
 }
 
+/// Liquid Glass behind the floating control on iOS 26, and a material with a soft
+/// shadow below it, so the control reads as separate from the content either way.
+private struct FloatingControlBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            // Glass goes behind the control rather than wrapping it, so the
+            // segmented control keeps its own hit testing.
+            content.background(Capsule().glassEffect(.regular, in: Capsule()))
+        } else {
+            content
+                .background(
+                    Capsule()
+                        .fill(.ultraThinMaterial)
+                        .shadow(
+                            color: .black.opacity(FloatingControlConstants.shadowOpacity),
+                            radius: FloatingControlConstants.shadowRadius
+                        )
+                )
+        }
+    }
+}
+
+/// Belongs to `FloatingControlBackground`, which cannot reach `ExerciseView.Constants`.
+private enum FloatingControlConstants {
+    /// Below iOS 26 there is no glass to separate the control from the content
+    /// scrolling underneath, so a soft shadow does that job instead.
+    static let shadowRadius: CGFloat = 8.0
+    static let shadowOpacity: Double = 0.15
+}
+
 struct ExerciseView_Previews: PreviewProvider {
-    
+
     static var previews: some View {
         Settings.shared.units = .metric
-        
+
         let exercise = Exercise(context: PersistenceController.preview.container.viewContext)
         exercise.name = "Romanian Deadlift"
         exercise.id = UUID()
         var lifts = [Lift]()
-        let secondsPerDay: TimeInterval = 60 * 60 * 24
-        for _ in [Date(), Date().addingTimeInterval(secondsPerDay), Date().addingTimeInterval(secondsPerDay * 60)] {
-            for index in 0...100 {
-                let lift = Lift(context: PersistenceController.preview.container.viewContext)
-                lift.reps = 10
-                lift.sets = 1
-                lift.notes = "Light weight, baby!"
-                lift.weight = 20
-                lift.id = UUID()
-                lift.timestamp = Date().addingTimeInterval(TimeInterval(60 * 60 * 24 * index))
-                lifts.append(lift)
-            }
-        }
-        exercise.lifts = NSOrderedSet(array: lifts)
-        
-        let exerciseNoLifts = Exercise(context: PersistenceController.preview.container.viewContext)
-        exerciseNoLifts.name = "Romanian Deadlift"
-        exerciseNoLifts.id = UUID()
-        
-        let exerciseBodyweight = Exercise(context: PersistenceController.preview.container.viewContext)
-        exerciseBodyweight.name = "Romanian Deadlift"
-        exerciseBodyweight.id = UUID()
-        
-        lifts.removeAll()
-        for index in 0...30 {
+        for index in 0...60 {
             let lift = Lift(context: PersistenceController.preview.container.viewContext)
-            lift.reps = 10 + Int16(index)
-            lift.sets = 2
-            lift.weight = 0
+            lift.reps = 10
+            lift.sets = 3
+            lift.notes = "Light weight, baby!"
+            lift.weight = Float(60 + index)
             lift.id = UUID()
-            lift.timestamp = Date().addingTimeInterval(60 * 60 * 12)
+            lift.timestamp = Date().addingTimeInterval(TimeInterval(-60 * 60 * 24 * 3 * index))
             lifts.append(lift)
         }
-        exerciseBodyweight.lifts = NSOrderedSet(array: lifts)
-        
+        exercise.lifts = NSOrderedSet(array: lifts)
+
+        let exerciseNoLifts = Exercise(context: PersistenceController.preview.container.viewContext)
+        exerciseNoLifts.name = "Front Squat"
+        exerciseNoLifts.id = UUID()
+
         return Group {
-            NavigationView {
+            NavigationStack {
                 ExerciseView(
                     exercise: exercise,
                     managedObjectContext: PersistenceController.preview.container.viewContext,
-                    recommendedLift: RecommendedLiftResponse(weight: 135, reps: 10, sets: 3, change: "foobar", reason: "Failed attempt at 3 sets of 10 -> Repeat")
+                    recommendedLift: RecommendedLiftResponse(
+                        weight: 135,
+                        reps: 10,
+                        sets: 3,
+                        change: "foobar",
+                        reason: "Failed attempt at 3 sets of 10 -> Repeat"
+                    )
                 )
             }
-            NavigationView {
+            .previewDisplayName("Recommendation")
+
+            NavigationStack {
+                ExerciseView(
+                    exercise: exercise,
+                    managedObjectContext: PersistenceController.preview.container.viewContext
+                )
+            }
+            .previewDisplayName("Light")
+
+            NavigationStack {
                 ExerciseView(
                     exercise: exercise,
                     managedObjectContext: PersistenceController.preview.container.viewContext
                 )
             }
             .colorScheme(.dark)
-            .previewDisplayName("dark")
-            
-            NavigationView {
-                ExerciseView(
-                    exercise: exercise,
-                    managedObjectContext: PersistenceController.preview.container.viewContext
-                )
-            }
-            .previewDisplayName("light")
+            .previewDisplayName("Dark")
 
-            NavigationView {
+            NavigationStack {
                 ExerciseView(
                     exercise: exerciseNoLifts,
                     managedObjectContext: PersistenceController.preview.container.viewContext
                 )
-            }.previewDisplayName("No Lifts")
-            NavigationView {
-                ExerciseView(
-                    exercise: exerciseBodyweight,
-                    managedObjectContext: PersistenceController.preview.container.viewContext
-                )
             }
+            .previewDisplayName("No Lifts")
         }.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }
 }
-
