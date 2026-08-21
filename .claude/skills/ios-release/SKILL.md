@@ -2,7 +2,7 @@
 name: ios-release
 description: Create complete iOS release with translated notes, branch, tag, and App Store Connect upload
 disable-model-invocation: true
-allowed-tools: Bash(git *) Bash(bundle exec fastlane *)
+allowed-tools: Bash(git *) Bash(bundle exec fastlane *) Bash(env)
 argument-hint: "[release-notes-in-english]"
 ---
 
@@ -83,36 +83,67 @@ git push -u origin release-{RELEASE_VERSION}
 
 This triggers the `bump-ios-version` GitHub Actions workflow, which bumps the minor version on `main`.
 
+The tag and the release branch share the same name, so the unqualified push fails with
+`error: src refspec release-{RELEASE_VERSION} matches more than one`. Push the fully-qualified
+tag ref instead:
+
 ```bash
 git tag release-{RELEASE_VERSION}
-git push origin release-{RELEASE_VERSION}
+git push origin refs/tags/release-{RELEASE_VERSION}
+```
+
+Confirm the tag reached the remote before moving on:
+
+```bash
+git ls-remote --tags origin release-{RELEASE_VERSION}
 ```
 
 ### 7. Upload release notes to App Store Connect
 
-Read App Store Connect credentials from `~/.claude/settings.json`:
+App Store Connect credentials live in the `env` block of `~/.claude/settings.json`, which exports them
+as environment variables. There is no `ios` block — do not look for one.
 
 ```json
 {
-  "ios": {
-    "asc_key_id": "ABC123XYZ",
-    "asc_issuer_id": "12345678-1234-1234-1234-123456789012",
-    "asc_key_filepath": "/Users/username/.appstoreconnect/AuthKey_ABC123XYZ.p8"
+  "env": {
+    "ASC_KEY_ID": "ABC123XYZ",
+    "ASC_ISSUER_ID": "12345678-1234-1234-1234-123456789012",
+    "ASC_KEY_FILEPATH": "~/.apple/AuthKey_ABC123XYZ.p8"
   }
 }
 ```
 
-Then run the fastlane lane with these credentials as parameters:
+Read them straight from the environment:
+
+```bash
+env | grep -E '^ASC_'
+```
+
+`ASC_KEY_FILEPATH` contains a literal `~`, which is **not** expanded when substituted into an argument
+value. Expand it to `$HOME` or the lane will fail to find the key file:
 
 ```bash
 bundle exec fastlane upload_release_notes \
   version:{RELEASE_VERSION} \
-  asc_key_id:{ASC_KEY_ID from settings.json} \
-  asc_issuer_id:{ASC_ISSUER_ID from settings.json} \
-  asc_key_filepath:{ASC_KEY_FILEPATH from settings.json}
+  asc_key_id:$ASC_KEY_ID \
+  asc_issuer_id:$ASC_ISSUER_ID \
+  asc_key_filepath:${ASC_KEY_FILEPATH/#\~/$HOME} > /tmp/asc_upload.log 2>&1
+echo "EXIT CODE: $?"
 ```
 
-**Note:** If credentials are not found in `~/.claude/settings.json`, inform the user that they need to set up their App Store Connect API credentials in that file.
+Redirect to a log file. fastlane prints a long "new release available" changelog banner after every run,
+which pushes the actual result off the end of `tail` and makes a successful upload look inconclusive.
+Check the exit code and grep the log instead:
+
+```bash
+grep -aE 'Uploading metadata|finished successfully|error|fail' /tmp/asc_upload.log
+```
+
+A successful run exits `0`, logs `Uploading metadata to App Store Connect for localized version` once per
+locale (10 total), and ends with `fastlane.tools finished successfully`.
+
+**Note:** If the `ASC_*` variables are not set, tell the user to add their App Store Connect API
+credentials to the `env` block of `~/.claude/settings.json`.
 
 ### 8. Confirm and summarise
 
