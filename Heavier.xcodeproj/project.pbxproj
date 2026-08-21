@@ -269,6 +269,15 @@
 		60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
 		5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
 		010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */; };
+		07AD10012F0000000000AB01 /* RecommendedLiftHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10012F0000000000AA01 /* RecommendedLiftHistory.swift */; };
+		07AD10012F0000000000AC01 /* RecommendedLiftHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10012F0000000000AA01 /* RecommendedLiftHistory.swift */; };
+		07AD10022F0000000000AB02 /* RecommendedLiftGuardrails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10022F0000000000AA02 /* RecommendedLiftGuardrails.swift */; };
+		07AD10022F0000000000AC02 /* RecommendedLiftGuardrails.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10022F0000000000AA02 /* RecommendedLiftGuardrails.swift */; };
+		07AD10032F0000000000AB03 /* RecommendedLiftPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10032F0000000000AA03 /* RecommendedLiftPrompt.swift */; };
+		07AD10032F0000000000AC03 /* RecommendedLiftPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10032F0000000000AA03 /* RecommendedLiftPrompt.swift */; };
+		07AD10042F0000000000AB04 /* OnDeviceRecommendedLiftGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */; };
+		07AD10042F0000000000AC04 /* OnDeviceRecommendedLiftGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */; };
+		07AD10052F0000000000AD05 /* OnDeviceRecommendedLiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10052F0000000000AA05 /* OnDeviceRecommendedLiftTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -485,6 +494,11 @@
 		326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsServiceTests.swift; sourceTree = "<group>"; };
 		66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
 		9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTimeRangeTests.swift; sourceTree = "<group>"; };
+		07AD10012F0000000000AA01 /* RecommendedLiftHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftHistory.swift; sourceTree = "<group>"; };
+		07AD10022F0000000000AA02 /* RecommendedLiftGuardrails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftGuardrails.swift; sourceTree = "<group>"; };
+		07AD10032F0000000000AA03 /* RecommendedLiftPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftPrompt.swift; sourceTree = "<group>"; };
+		07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceRecommendedLiftGenerator.swift; sourceTree = "<group>"; };
+		07AD10052F0000000000AA05 /* OnDeviceRecommendedLiftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceRecommendedLiftTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -636,6 +650,7 @@
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
+				07AD10052F0000000000AA05 /* OnDeviceRecommendedLiftTests.swift */,
 			);
 			path = OverloadTests;
 			sourceTree = "<group>";
@@ -1101,6 +1116,10 @@
 				078B4C732EEE055D004B48DA /* RecommendedLift.swift */,
 				078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */,
 				070EC67B2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift */,
+				07AD10012F0000000000AA01 /* RecommendedLiftHistory.swift */,
+				07AD10022F0000000000AA02 /* RecommendedLiftGuardrails.swift */,
+				07AD10032F0000000000AA03 /* RecommendedLiftPrompt.swift */,
+				07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */,
 			);
 			path = Exercise;
 			sourceTree = "<group>";
@@ -1378,6 +1397,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07AD10012F0000000000AB01 /* RecommendedLiftHistory.swift in Sources */,
+				07AD10022F0000000000AB02 /* RecommendedLiftGuardrails.swift in Sources */,
+				07AD10032F0000000000AB03 /* RecommendedLiftPrompt.swift in Sources */,
+				07AD10042F0000000000AB04 /* OnDeviceRecommendedLiftGenerator.swift in Sources */,
 				60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */,
 				E3AF63E829869543CA7AB250 /* ExerciseChartsView.swift in Sources */,
 				E45A0B27382FD1BBF81BF8A6 /* ExerciseChartsService.swift in Sources */,
@@ -1497,6 +1520,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07AD10052F0000000000AD05 /* OnDeviceRecommendedLiftTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
 				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
@@ -1511,6 +1535,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07AD10012F0000000000AC01 /* RecommendedLiftHistory.swift in Sources */,
+				07AD10022F0000000000AC02 /* RecommendedLiftGuardrails.swift in Sources */,
+				07AD10032F0000000000AC03 /* RecommendedLiftPrompt.swift in Sources */,
+				07AD10042F0000000000AC04 /* OnDeviceRecommendedLiftGenerator.swift in Sources */,
 				5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */,
 				FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */,
 				D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */,

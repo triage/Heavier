@@ -40,19 +40,40 @@ public class RecommendedLiftService {
         case error
     }
 
+    /// Which recommender produced the value currently on screen. On-device is
+    /// preferred; the cloud function is the fallback.
+    enum Source {
+        case onDevice
+        case cloud
+    }
+
+    private enum Constants {
+        /// Number of recent lifts pulled from Core Data. Grouped by day this is
+        /// comfortably more history than either recommender needs.
+        static let liftHistoryFetchLimit = 20
+    }
+
     var state: State = .idle
     var sets: Int?
     var reps: Int?
     var weight: Double?
     var change: String?
     var reason: String?
-    
-    func groupLiftsByDateCombinedByWeightAndReps(lifts: [AnyLift]) -> [[String: Any]] {
+    private(set) var source: Source?
+
+    // MARK: - History
+
+    /// Collapse a flat list of lifts into one entry per weight/rep combination
+    /// per day, newest day first.
+    ///
+    /// `nonisolated` so it can run inside a Core Data `perform` block, where the
+    /// managed objects are safe to touch, and hand back value types.
+    nonisolated static func history(from lifts: [AnyLift]) -> [RecommendedLiftHistoryDay] {
         let dateFormatter = DateFormatter()
         dateFormatter.calendar = Calendar(identifier: .gregorian)
         dateFormatter.timeZone = TimeZone(secondsFromGMT: 0)
         dateFormatter.dateFormat = "yyyy-MM-dd"
-        
+
         // Step 1: Group lifts by date
         var liftsByDate: [String: [AnyLift]] = [:]
         for lift in lifts {
@@ -60,14 +81,12 @@ public class RecommendedLiftService {
             let dateKey = dateFormatter.string(from: timestamp)
             liftsByDate[dateKey, default: []].append(lift)
         }
-        
+
         // Step 2: For each date, combine lifts with same weight and reps
-        var result: [[String: Any]] = []
+        var result: [RecommendedLiftHistoryDay] = []
         for (dateKey, liftsForDate) in liftsByDate {
-            // Group by weight and reps combination
-            var combinedLifts: [[String: Any]] = []
             var liftsByWeightAndReps: [String: (weight: Float, reps: Int16, totalSets: Int16)] = [:]
-            
+
             for lift in liftsForDate {
                 let key = "\(lift.weight)_\(lift.reps)"
                 if let existing = liftsByWeightAndReps[key] {
@@ -84,37 +103,60 @@ public class RecommendedLiftService {
                     )
                 }
             }
-            
-            // Convert to array of dictionaries
-            for (_, combined) in liftsByWeightAndReps {
-                combinedLifts.append([
-                    "weight": Double(Lift.localize(weight: combined.weight)),
-                    "reps": Int(combined.reps),
-                    "sets": Int(combined.totalSets)
-                ])
-            }
-            
-            result.append([
-                "date": dateKey,
-                "lifts": combinedLifts,
-                "total_sets": combinedLifts.reduce(0) { $0 + ($1["sets"] as? Int ?? 0) }
-            ])
+
+            // Heaviest first, so the top set of a session is always `entries.first`.
+            let entries = liftsByWeightAndReps.values
+                .map {
+                    RecommendedLiftHistoryEntry(
+                        weight: Double(Lift.localize(weight: $0.weight)),
+                        reps: Int($0.reps),
+                        sets: Int($0.totalSets)
+                    )
+                }
+                .sorted { lhs, rhs in
+                    if lhs.weight != rhs.weight { return lhs.weight > rhs.weight }
+                    return lhs.reps > rhs.reps
+                }
+
+            result.append(RecommendedLiftHistoryDay(date: dateKey, entries: entries))
         }
-        
-        return result.sorted { a, b in
-            guard let dateA = a["date"] as? String, let dateB = b["date"] as? String else {
-            return false
-            }
-            return dateA > dateB
+
+        return result.sorted { $0.date > $1.date }
+    }
+
+    /// The wire shape the `exercise_goal` cloud function expects.
+    nonisolated static func payload(from history: [RecommendedLiftHistoryDay]) -> [[String: Any]] {
+        history.map { day in
+            [
+                "date": day.date,
+                "lifts": day.entries.map { entry in
+                    [
+                        "weight": entry.weight,
+                        "reps": entry.reps,
+                        "sets": entry.sets
+                    ] as [String: Any]
+                },
+                "total_sets": day.totalSets
+            ]
         }
     }
-    
+
+    func groupLiftsByDateCombinedByWeightAndReps(lifts: [AnyLift]) -> [[String: Any]] {
+        Self.payload(from: Self.history(from: lifts))
+    }
+
     private let exercise: Exercise
     private let recommendedLift: RecommendedLiftResponse?
-    
-    init(exercise: Exercise, recommendedLift: RecommendedLiftResponse?) {
+    private let onDeviceGenerator: RecommendedLiftGenerating
+
+    init(
+        exercise: Exercise,
+        recommendedLift: RecommendedLiftResponse?,
+        onDeviceGenerator: RecommendedLiftGenerating = OnDeviceRecommendedLiftGenerator()
+    ) {
         self.exercise = exercise
         self.recommendedLift = recommendedLift
+        self.onDeviceGenerator = onDeviceGenerator
     }
     
     // Cache helpers: one response per exercise per day
@@ -176,35 +218,81 @@ public class RecommendedLiftService {
         
         // Capture the exercise reference on the main actor before going to background
         let exerciseObjectID = exercise.objectID
+        let exerciseName = exercise.name
+        let fetchLimit = Constants.liftHistoryFetchLimit
 
-        // Fetch recent lifts and encode them in the background context
-        let liftsArray: [Lift] = try await moc.perform {
+        // Fetch recent lifts and collapse them into value types inside the
+        // background context, so nothing managed escapes onto the main actor.
+        let history: [RecommendedLiftHistoryDay] = try await moc.perform {
             // Get the exercise in the background context
             guard let bgExercise = try? moc.existingObject(with: exerciseObjectID) as? Exercise else {
                 return []
             }
             
             let request = Lift.CoreData.fetchRequest(exercise: bgExercise, ascending: false)
-            request.fetchLimit = 20
+            request.fetchLimit = fetchLimit
             let recentLifts = try moc.fetch(request)
 
             guard !recentLifts.isEmpty else { return [] }
-            return recentLifts
+            return Self.history(from: recentLifts)
         }
 
-        guard !liftsArray.isEmpty else {
+        guard !history.isEmpty else {
             state = .idle
             return nil
         }
 
-        let groupedAndSorted = groupLiftsByDateCombinedByWeightAndReps(lifts: liftsArray)
+        // On-device first: it is free, private, and works offline. The cloud
+        // function is the fallback for devices without Apple Intelligence and
+        // for the occasional unusable local answer.
+        if let onDevice = await onDeviceRecommendation(history: history, exerciseName: exerciseName) {
+            finish(with: onDevice, source: .onDevice)
+            return onDevice
+        }
 
+        return await cloudRecommendation(history: history)
+    }
+
+    private func finish(with response: RecommendedLiftResponse, source: Source) {
+        saveCachedResponse(response)
+        applyResponse(response)
+        self.source = source
+        state = .ready
+    }
+
+    /// - Returns: `nil` whenever the cloud should be asked instead — the model is
+    ///   unavailable on this device, or it produced something we won't show.
+    private func onDeviceRecommendation(
+        history: [RecommendedLiftHistoryDay],
+        exerciseName: String?
+    ) async -> RecommendedLiftResponse? {
+        guard onDeviceGenerator.isAvailable else { return nil }
+
+        let input = RecommendedLiftInput(
+            exerciseName: exerciseName,
+            history: history,
+            goal: Settings.shared.goal,
+            units: Settings.shared.units,
+            preferredLanguage: Locale.preferredLanguages.first ?? "en"
+        )
+
+        do {
+            return try await onDeviceGenerator.recommendation(for: input)
+        } catch {
+            print("On-device recommendation unavailable, falling back to cloud: \(error)")
+            return nil
+        }
+    }
+
+    private func cloudRecommendation(
+        history: [RecommendedLiftHistoryDay]
+    ) async -> RecommendedLiftResponse? {
         #if canImport(FirebaseFunctions)
         do {
             let goal = Settings.shared.goal.jsonDescription
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             let response = try await Functions.functions().httpsCallable("exercise_goal").call([
-                "lifts": groupedAndSorted,
+                "lifts": Self.payload(from: history),
                 "goal": goal,
                 "preferredLanguage": preferredLanguage
             ])
@@ -215,9 +303,7 @@ public class RecommendedLiftService {
             let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
             let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
 
-            self.saveCachedResponse(decoded)
-            self.applyResponse(decoded)
-            state = .ready
+            finish(with: decoded, source: .cloud)
 
             return decoded
         } catch {
@@ -231,4 +317,3 @@ public class RecommendedLiftService {
         #endif
     }
 }
-
