@@ -42,7 +42,6 @@ struct RootCalendarView: View {
             .frame(maxWidth: .infinity,
                     maxHeight: .infinity,
                     alignment: .topLeading)
-            .navigationTitle("Calendar")
             .navigationDestination(for: $daySelected) { daySelected in
                 LiftsOnDateView(daySelected: daySelected, context: managedObjectContext)
             }

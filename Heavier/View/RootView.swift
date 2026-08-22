@@ -125,7 +125,6 @@ struct RootView: View {
             Tab(value: RootTab.exercises) {
                 NavigationStack {
                     ListView()
-                        .navigationTitle("Exercises")
                         .toolbar { rootToolbar }
                 }
             } label: {
