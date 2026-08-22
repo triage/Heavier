@@ -9,3 +9,13 @@ Heavier.xcodeproj/project.xcworkspace/xcuserdata/eric.xcuserdatad/UserInterfaceS
 *.pyc
 /Heavier/scripts/node_modules
 .DS_Store
+
+# Exported training history and the container it came from (devtools/).
+# This is a full personal lifting history — real dates, real bodyweight-adjacent
+# numbers — and the documented export command writes it into the repo root by
+# default. Never commit it.
+history*.json
+*.xcappdata/
+Overload.sqlite
+Overload.sqlite-wal
+Overload.sqlite-shm
