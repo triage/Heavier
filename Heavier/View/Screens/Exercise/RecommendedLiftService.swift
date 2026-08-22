@@ -40,11 +40,23 @@ public class RecommendedLiftService {
         case error
     }
 
-    /// Which recommender produced the value currently on screen. On-device is
-    /// preferred; the cloud function is the fallback.
-    enum Source {
-        case onDevice
+    /// Which recommender to ask. Also records which one produced the value
+    /// currently on screen.
+    ///
+    /// The order of `allCases` is the fallback order `fetchRecommendation()`
+    /// walks: on-device first because it is free, private, and works offline;
+    /// the cloud function when that is unavailable or unusable.
+    enum Source: String, CaseIterable, Sendable {
+        case onDevice = "on-device"
         case cloud
+    }
+
+    /// A cloud recommendation that never made it back as a recommendation.
+    enum CloudError: Error, Equatable {
+        /// Built against an SDK without FirebaseFunctions.
+        case unavailable
+        /// The callable answered with something that is not a recommendation.
+        case malformedResponse
     }
 
     private enum Constants {
@@ -242,15 +254,26 @@ public class RecommendedLiftService {
             return nil
         }
 
-        // On-device first: it is free, private, and works offline. The cloud
-        // function is the fallback for devices without Apple Intelligence and
-        // for the occasional unusable local answer.
-        if let onDevice = await onDeviceRecommendation(history: history, exerciseName: exerciseName) {
-            finish(with: onDevice, source: .onDevice)
-            return onDevice
+        for source in Source.allCases {
+            do {
+                let response = try await Self.request(
+                    source,
+                    exerciseName: exerciseName,
+                    lifts: history,
+                    onDeviceGenerator: onDeviceGenerator
+                )
+                finish(with: response, source: source)
+                return response
+            } catch {
+                // Every source is allowed to decline — on-device because the
+                // device cannot serve it, cloud because the network is down.
+                // Only running out of sources is a failure.
+                print("\(source.rawValue) recommendation unavailable: \(error)")
+            }
         }
 
-        return await cloudRecommendation(history: history)
+        state = .error
+        return nil
     }
 
     private func finish(with response: RecommendedLiftResponse, source: Source) {
@@ -260,60 +283,71 @@ public class RecommendedLiftService {
         state = .ready
     }
 
-    /// - Returns: `nil` whenever the cloud should be asked instead — the model is
-    ///   unavailable on this device, or it produced something we won't show.
-    private func onDeviceRecommendation(
-        history: [RecommendedLiftHistoryDay],
-        exerciseName: String?
-    ) async -> RecommendedLiftResponse? {
-        guard onDeviceGenerator.isAvailable else { return nil }
+    // MARK: - Asking a specific recommender
 
-        let input = RecommendedLiftInput(
-            exerciseName: exerciseName,
-            history: history,
-            goal: Settings.shared.goal,
-            units: Settings.shared.units,
-            preferredLanguage: Locale.preferredLanguages.first ?? "en"
-        )
-
-        do {
-            return try await onDeviceGenerator.recommendation(for: input)
-        } catch {
-            print("On-device recommendation unavailable, falling back to cloud: \(error)")
-            return nil
+    /// Ask one named recommender for a daily goal.
+    ///
+    /// `fetchRecommendation()` walks `Source.allCases` through this; tests call
+    /// it directly with each source to put the two answers side by side.
+    /// Nothing here touches the main actor or Core Data — everything the
+    /// recommenders need arrives as value types — so a caller can supply a
+    /// synthetic history without standing up a managed object context.
+    ///
+    /// - Parameters:
+    ///   - source: which recommender to ask.
+    ///   - exerciseName: used by the on-device prompt. The cloud function is
+    ///     never told which exercise this is, so it ignores this.
+    ///   - lifts: recent training days, newest first.
+    ///   - onDeviceGenerator: seam for tests; ignored when `source` is `.cloud`.
+    /// - Throws: `OnDeviceRecommendationError` or `CloudError` when the chosen
+    ///   recommender cannot answer.
+    nonisolated static func request(
+        _ source: Source,
+        exerciseName: String?,
+        lifts: [RecommendedLiftHistoryDay],
+        goal: Settings.Goal = Settings.shared.goal,
+        units: Settings.Units = Settings.shared.units,
+        preferredLanguage: String = Locale.preferredLanguages.first ?? "en",
+        onDeviceGenerator: RecommendedLiftGenerating = OnDeviceRecommendedLiftGenerator()
+    ) async throws -> RecommendedLiftResponse {
+        switch source {
+        case .onDevice:
+            return try await onDeviceGenerator.recommendation(
+                for: RecommendedLiftInput(
+                    exerciseName: exerciseName,
+                    history: lifts,
+                    goal: goal,
+                    units: units,
+                    preferredLanguage: preferredLanguage
+                )
+            )
+        case .cloud:
+            return try await cloudRecommendation(
+                lifts: lifts,
+                goal: goal,
+                preferredLanguage: preferredLanguage
+            )
         }
     }
 
-    private func cloudRecommendation(
-        history: [RecommendedLiftHistoryDay]
-    ) async -> RecommendedLiftResponse? {
+    private nonisolated static func cloudRecommendation(
+        lifts: [RecommendedLiftHistoryDay],
+        goal: Settings.Goal,
+        preferredLanguage: String
+    ) async throws -> RecommendedLiftResponse {
         #if canImport(FirebaseFunctions)
-        do {
-            let goal = Settings.shared.goal.jsonDescription
-            let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-            let response = try await Functions.functions().httpsCallable("exercise_goal").call([
-                "lifts": Self.payload(from: history),
-                "goal": goal,
-                "preferredLanguage": preferredLanguage
-            ])
-            guard let dict = response.data as? [String: Any] else {
-                state = .error
-                return nil
-            }
-            let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
-            let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
-
-            finish(with: decoded, source: .cloud)
-
-            return decoded
-        } catch {
-            print("Network error: \(error)")
-            state = .error
-            return nil
+        let response = try await Functions.functions().httpsCallable("exercise_goal").call([
+            "lifts": payload(from: lifts),
+            "goal": goal.jsonDescription,
+            "preferredLanguage": preferredLanguage
+        ])
+        guard let dict = response.data as? [String: Any] else {
+            throw CloudError.malformedResponse
         }
+        let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
+        return try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
         #else
-        state = .idle
-        return nil
+        throw CloudError.unavailable
         #endif
     }
 }

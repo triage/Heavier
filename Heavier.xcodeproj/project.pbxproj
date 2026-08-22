@@ -278,8 +278,9 @@
 		07AD10042F0000000000AB04 /* OnDeviceRecommendedLiftGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */; };
 		07AD10042F0000000000AC04 /* OnDeviceRecommendedLiftGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */; };
 		07AD10052F0000000000AD05 /* OnDeviceRecommendedLiftTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10052F0000000000AA05 /* OnDeviceRecommendedLiftTests.swift */; };
-		07AD10062F0000000000AD06 /* OnDeviceRecommendedLiftIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10062F0000000000AA06 /* OnDeviceRecommendedLiftIntegrationTests.swift */; };
+		07AD10062F0000000000AD06 /* RecommendedLiftSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10062F0000000000AA06 /* RecommendedLiftSourceTests.swift */; };
 		07AD10072F0000000000AE07 /* exercise_goal_scenarios.json in Resources */ = {isa = PBXBuildFile; fileRef = 07AD10072F0000000000AA07 /* exercise_goal_scenarios.json */; };
+		07AD10092F0000000000AD09 /* ScenarioCorpus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AD10092F0000000000AA09 /* ScenarioCorpus.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -501,8 +502,9 @@
 		07AD10032F0000000000AA03 /* RecommendedLiftPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftPrompt.swift; sourceTree = "<group>"; };
 		07AD10042F0000000000AA04 /* OnDeviceRecommendedLiftGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceRecommendedLiftGenerator.swift; sourceTree = "<group>"; };
 		07AD10052F0000000000AA05 /* OnDeviceRecommendedLiftTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceRecommendedLiftTests.swift; sourceTree = "<group>"; };
-		07AD10062F0000000000AA06 /* OnDeviceRecommendedLiftIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceRecommendedLiftIntegrationTests.swift; sourceTree = "<group>"; };
+		07AD10062F0000000000AA06 /* RecommendedLiftSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftSourceTests.swift; sourceTree = "<group>"; };
 		07AD10072F0000000000AA07 /* exercise_goal_scenarios.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = exercise_goal_scenarios.json; path = Fixtures/exercise_goal_scenarios.json; sourceTree = SOURCE_ROOT; };
+		07AD10092F0000000000AA09 /* ScenarioCorpus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenarioCorpus.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -656,7 +658,8 @@
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
 				07AD10052F0000000000AA05 /* OnDeviceRecommendedLiftTests.swift */,
-				07AD10062F0000000000AA06 /* OnDeviceRecommendedLiftIntegrationTests.swift */,
+				07AD10062F0000000000AA06 /* RecommendedLiftSourceTests.swift */,
+				07AD10092F0000000000AA09 /* ScenarioCorpus.swift */,
 			);
 			path = OverloadTests;
 			sourceTree = "<group>";
@@ -1535,7 +1538,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				07AD10062F0000000000AD06 /* OnDeviceRecommendedLiftIntegrationTests.swift in Sources */,
+				07AD10092F0000000000AD09 /* ScenarioCorpus.swift in Sources */,
+				07AD10062F0000000000AD06 /* RecommendedLiftSourceTests.swift in Sources */,
 				07AD10052F0000000000AD05 /* OnDeviceRecommendedLiftTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
 				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,

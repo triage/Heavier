@@ -2,14 +2,22 @@
 
 ## `exercise_goal_scenarios.json`
 
-A shared corpus of lift histories used to compare the two recommenders behind
+A corpus of lift histories used to compare the two recommenders behind
 `RecommendedLiftService`:
 
-- the `exercise_goal` cloud function (Claude, via `API/functions`), and
-- Apple's on-device foundation model (`OnDeviceRecommendedLiftGenerator`).
+- `.cloud` — the `exercise_goal` cloud function (Claude, in `API/functions`)
+- `.onDevice` — Apple's on-device foundation model
 
-Both read this file, both are graded by the same bounds, and both write reports
-in the same shape so the answers can be diffed directly.
+Both are reached through the same entry point, so one Swift test asks each of
+them the same questions and prints the answers side by side:
+
+```swift
+let cloud    = try await RecommendedLiftService.request(.cloud,    exerciseName: …, lifts: …)
+let onDevice = try await RecommendedLiftService.request(.onDevice, exerciseName: …, lifts: …)
+```
+
+The file is a build resource of the `HeavierTests` target and is decoded by
+`OverloadTests/ScenarioCorpus.swift`.
 
 ### Shape
 
@@ -18,7 +26,7 @@ in the same shape so the answers can be diffed directly.
   "version": 1,
   "scenarios": [
     {
-      "id": "hypertrophy-completed-clean",   // stable; report rows join on this
+      "id": "hypertrophy-completed-clean",
       "exercise": "Bench Press",
       "goal": "hypertrophy",                 // hypertrophy | strength | endurance
       "units": "lb",                         // lb | kg
@@ -44,55 +52,49 @@ in the same shape so the answers can be diffed directly.
 ```
 
 `lifts` is exactly the payload the app sends to `exercise_goal` — the same
-structure `RecommendedLiftService.payload(from:)` produces. Weights are in the
-scenario's display units, already localized.
+structure `RecommendedLiftService.payload(from:)` produces — so the corpus can
+go to the cloud verbatim and be decoded into `RecommendedLiftHistoryDay` values
+for the on-device prompt. `scenarioHistoryRoundTripsThroughTheCloudPayload`
+pins that both ways.
+
+Weights are in the scenario's display units, already localized.
 
 Bounds should be generous. They are there to catch an answer that is *wrong*
 (a warmup weight, eight sets, a deload mid-progression), not to pin a specific
-number. Both models are allowed to disagree inside the bounds — that
-disagreement is what the comparison report is for.
-
-`API/functions/tests/test_exercise_goal_scenarios.py` enforces the structural
-rules above and runs without an API key, so a malformed scenario fails in
-seconds rather than halfway through a paid run.
+number. Both recommenders are allowed to disagree inside the bounds — that
+disagreement is what the comparison table reports rather than fails on.
 
 ### Running the comparison
 
-Cloud half, from `API/functions`:
+The comparison makes real network and model calls, so it is opt-in:
 
 ```sh
-ANTHROPIC_API_KEY=sk-... EXERCISE_GOAL_REPORT=/tmp/cloud.json \
-    pytest -m integration tests/test_exercise_goal_integration.py
+RUN_RECOMMENDATION_COMPARISON=1 xcodebuild test -scheme Heavier \
+    -only-testing:HeavierTests/RecommendedLiftSourceTests
 ```
 
-On-device half, from the repo root, on a device or simulator with Apple
-Intelligence enabled:
+It prints a table per scenario plus agreement rates on weight, reps, sets, and
+the change label. Each source's answers are asserted against the scenario
+bounds; divergence between the two is reported, not failed.
 
-```sh
-RUN_ONDEVICE_INTEGRATION=1 EXERCISE_GOAL_REPORT=/tmp/on-device.json \
-    xcodebuild test -scheme Heavier \
-    -only-testing:HeavierTests/OnDeviceRecommendedLiftIntegrationTests
-```
-
-Then diff them:
-
-```sh
-python scripts/compare_recommended_lift.py /tmp/cloud.json /tmp/on-device.json
-```
-
-Add `--max-weight-drift 10` to make the script exit non-zero when the two
-models land more than 10 units apart on any scenario.
+On a machine without Apple Intelligence the run falls back to cloud-only and
+says so, rather than failing. Every other test in
+`RecommendedLiftSourceTests` — corpus structure, payload round-trip, the
+expectation checks, request routing through a stub generator — runs on any
+machine, offline, with no opt-in.
 
 ### Adding a scenario
 
 1. Add the entry here, keeping sessions newest-first and entries heaviest-first.
-2. Run `pytest tests/test_exercise_goal_scenarios.py` from `API/functions` —
-   it will tell you if `total_sets`, ordering, or the bounds are off.
-3. Bump `version` if you change or remove an existing scenario. The comparison
-   script refuses to diff reports from different corpus versions, which stops
-   you from reading a stale on-device run against a fresh cloud one.
+2. Run `RecommendedLiftSourceTests` without the opt-in. The structural tests
+   will tell you if `total_sets`, ordering, or the bounds are off.
+3. Bump `version` when you change or remove an existing scenario, so a stale
+   comparison is recognisable.
 
-Keep `scenario_corpus.check_expectations` (Python) and
-`ScenarioExpectation.violations(for:)` (Swift) in step. They produce identical
-violation strings on purpose; if they drift, the two reports stop being
-comparable.
+### Known asymmetry
+
+The cloud function is never told the user's units — `exercise_goal` receives
+only `lifts`, `goal`, and `preferredLanguage`. The on-device prompt does state
+them, and the on-device guardrails round to the matching plate increment. The
+`metric-squat` scenario exists to keep that difference visible in the
+comparison table.
