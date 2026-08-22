@@ -314,3 +314,47 @@ def test_english_locale_adds_no_translation_instruction(conn):
 def test_user_notes_are_included_when_present(conn):
     prompt = core.build_user_prompt(overview(conn), user_notes="recovering from shoulder injury")
     assert "shoulder injury" in prompt
+
+
+# --------------------------------------------------------------------------
+# The prompt must stay importable without the agent stack
+# --------------------------------------------------------------------------
+
+def test_prompt_module_imports_nothing_heavy():
+    """Regression: --dry-run is the free local check, and it broke once because
+    prompt assembly lived beside the agent and dragged in pydantic-ai,
+    firebase-functions and logfire just to build a string.
+
+    Runs in a subprocess with those packages shadowed by modules that raise on
+    import, which is what "not installed" looks like from Python's side.
+    """
+    import subprocess
+    import sys
+    import textwrap
+    from pathlib import Path
+
+    functions_dir = Path(__file__).resolve().parent.parent
+    blocked = functions_dir / "tests" / "_blocked_imports"
+    blocked.mkdir(exist_ok=True)
+    for name in ("pydantic_ai", "firebase_functions", "logfire", "firebase_admin"):
+        (blocked / f"{name}.py").write_text(
+            f'raise ModuleNotFoundError("No module named {name}", name="{name}")\n'
+        )
+
+    script = textwrap.dedent("""
+        import history_analysis_prompt as p
+        assert p.build_user_prompt({"movement_type_coverage": {"classified_fraction": 1.0}})
+        assert "NEVER state a number" in p._SYSTEM_PROMPT
+        print("ok")
+    """)
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=functions_dir,
+        env={"PATH": "/usr/bin:/bin", "PYTHONPATH": f"{blocked}:{functions_dir}"},
+        capture_output=True, text=True,
+    )
+    assert proc.returncode == 0, (
+        "history_analysis_prompt pulled in a dependency it should not need:\n"
+        + proc.stderr
+    )
+    assert "ok" in proc.stdout

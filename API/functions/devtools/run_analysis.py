@@ -62,8 +62,6 @@ def print_trace(messages: list[Any]) -> int:
 
 
 def print_cost(usage: Any, model_id: str) -> None:
-    from usage_logger import _compute_cost
-
     inp = getattr(usage, "input_tokens", 0) or 0
     out = getattr(usage, "output_tokens", 0) or 0
     cache_read = getattr(usage, "cache_read_tokens", 0) or 0
@@ -77,9 +75,12 @@ def print_cost(usage: Any, model_id: str) -> None:
         print(f"  cache read    {cache_read:,}")
         print(f"  cache write   {cache_write:,}")
     try:
+        # Imported here, not at module scope: the run has already been paid for
+        # by this point, so a pricing lookup failing must not lose the report.
+        from usage_logger import _compute_cost
         print(f"  cost          ${_compute_cost(model_id, inp, out):.4f}")
-    except Exception:  # noqa: BLE001 — a missing pricing row shouldn't kill the run
-        print("  cost          (no pricing row for this model)")
+    except Exception:  # noqa: BLE001 — missing pricing row or missing dependency
+        print("  cost          (unavailable)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -109,15 +110,18 @@ def main(argv: list[str] | None = None) -> int:
         print("error: that export contains no lifts.", file=sys.stderr)
         return 1
 
-    import history_analysis_core as core
+    # Prompt assembly is pure string work and lives in a module with no
+    # pydantic-ai or Firebase imports, so --dry-run inspects a real export with
+    # nothing installed beyond the standard library.
+    import history_analysis_prompt as prompt_module
 
-    prompt = core.build_user_prompt(digest, args.language, args.notes)
+    prompt = prompt_module.build_user_prompt(digest, args.language, args.notes)
 
     print(f"{RULE}\nSEED DIGEST\n{RULE}")
     print(json.dumps(digest, ensure_ascii=False, indent=2))
 
     coverage = digest["movement_type_coverage"]["classified_fraction"]
-    if coverage < core.MIN_CLASSIFIED_FRACTION:
+    if coverage < prompt_module.MIN_CLASSIFIED_FRACTION:
         print(
             f"\n  NOTE: movement type known for only {coverage:.0%} of set-groups. "
             "The prompt will tell the model to caveat push/pull/legs/core conclusions."
@@ -128,6 +132,19 @@ def main(argv: list[str] | None = None) -> int:
         print(prompt)
         print(f"\n{RULE}\nDry run — nothing was sent. Drop --dry-run to spend ~$0.23.")
         return 0
+
+    # Only the real run needs the agent framework. Import it here so a missing
+    # dependency can be explained rather than surfacing as a bare traceback.
+    try:
+        import history_analysis_core as core
+    except ModuleNotFoundError as exc:
+        print(
+            f"error: the real run needs the backend dependencies ({exc.name} is missing).\n"
+            "       pip install -r API/functions/requirements.txt\n"
+            "       --dry-run works without them.",
+            file=sys.stderr,
+        )
+        return 1
 
     model_id = args.model or None
     print(f"\n{RULE}\nRunning… (12–14 tool calls, expect 45–110s)\n{RULE}")
