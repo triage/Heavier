@@ -24,5 +24,7 @@ from workout_trends_stream import workout_trends_stream
 from workout_progress_check import workout_progress_check
 from workout_plan import workout_plan
 from speech_parse_lifts import speech_parse_lifts
+from history_analysis_submit import history_analysis_submit
+from history_analysis_worker import history_analysis_worker
 
 initialize_app()

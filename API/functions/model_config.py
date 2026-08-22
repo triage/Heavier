@@ -9,7 +9,17 @@ CLAUDE_SONNET_MODEL = "claude-sonnet-4-5-20250929"
 # Economy model for simple classification and extraction tasks
 CLAUDE_HAIKU_MODEL = "claude-haiku-4-5-20251001"
 
+# Frontier models for the agentic whole-history analysis. These reason across
+# many tool calls, so they are chosen for reasoning quality rather than context
+# size — both are 1M, and the agentic design means raw history never enters the
+# window anyway. NOTE: undated IDs. Unlike the Sonnet 4.5 constant above, these
+# model families reject date-suffixed identifiers.
+CLAUDE_OPUS_MODEL = "claude-opus-5"
+CLAUDE_FABLE_MODEL = "claude-fable-5"
+
 # Max tokens configuration
 MAX_TOKENS_DEFAULT = 1024
 MAX_TOKENS_LONG_RESPONSE = 2048
+# Whole-history analysis: a multi-section report plus room for the tool loop.
+MAX_TOKENS_ANALYSIS = 8192
 

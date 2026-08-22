@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// Analysis jobs are written exclusively by the Admin SDK inside Cloud
+// Functions. Clients read their own and nothing else.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/analyses/{jobId} {
+      // The owning uid is a path segment, so ownership is a comparison rather
+      // than a document read. A client-minted job id therefore cannot collide
+      // with another user's, or be used to probe whether theirs exists.
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      // Submissions go through the history_analysis_submit callable, which
+      // validates the id, enforces rate limits, and checks the history is
+      // worth analysing. Direct client writes would bypass all of it.
+      allow write: if false;
+
+      // The uploaded history. Never readable by the client - it is the client's
+      // own upload, it is deleted as soon as the run finishes, and exposing it
+      // only widens the surface.
+      match /payload/{document=**} {
+        allow read, write: if false;
+      }
+    }
+
+    // Nothing else in this database is client-accessible.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

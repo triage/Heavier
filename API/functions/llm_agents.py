@@ -19,7 +19,7 @@ import json
 import queue
 import threading
 from functools import lru_cache
-from typing import Any, Callable, Iterator
+from typing import Any, Callable, Iterator, Sequence
 
 from firebase_functions import logger
 from pydantic_ai import Agent
@@ -43,13 +43,35 @@ def build_agent(
     output_type: Any,
     max_tokens: int,
     system_prompt: str | None = None,
+    deps_type: Any = None,
+    tools: Sequence[Any] | None = None,
+    model_settings: ModelSettings | None = None,
+    retries: int | None = None,
 ) -> Agent:
+    """Construct an Agent.
+
+    `deps_type` and `tools` exist for tool-using agents (see
+    `history_analysis_core.py`): the agent is built once and cached, so any
+    per-request state — a database connection, for instance — has to arrive
+    through `RunContext.deps` at call time rather than being captured in a
+    closure at construction time.
+
+    `model_settings` overrides the default when a caller needs
+    provider-specific settings (thinking, effort, task budgets). Callers that
+    pass it are responsible for including `max_tokens` themselves.
+    """
     kwargs: dict[str, Any] = {
         "output_type": output_type,
-        "model_settings": ModelSettings(max_tokens=max_tokens),
+        "model_settings": model_settings or ModelSettings(max_tokens=max_tokens),
     }
     if system_prompt is not None:
         kwargs["system_prompt"] = system_prompt
+    if deps_type is not None:
+        kwargs["deps_type"] = deps_type
+    if tools:
+        kwargs["tools"] = list(tools)
+    if retries is not None:
+        kwargs["retries"] = retries
     return Agent(_model(model_id), **kwargs)
 
 
@@ -59,6 +81,10 @@ def lazy_agent(
     output_type: Any,
     max_tokens: int,
     system_prompt: str | None = None,
+    deps_type: Any = None,
+    tools: Sequence[Any] | None = None,
+    model_settings: ModelSettings | None = None,
+    retries: int | None = None,
 ) -> Callable[[], Agent]:
     """Defer agent construction until first call.
 
@@ -76,6 +102,10 @@ def lazy_agent(
                 output_type=output_type,
                 system_prompt=system_prompt,
                 max_tokens=max_tokens,
+                deps_type=deps_type,
+                tools=tools,
+                model_settings=model_settings,
+                retries=retries,
             )
         return cached
 
