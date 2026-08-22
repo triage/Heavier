@@ -20,11 +20,12 @@ a tool result.
 """
 from __future__ import annotations
 
+import functools
 import re
 import sqlite3
 from typing import Any, Literal
 
-from history_db import MOVEMENT_TYPES, UNKNOWN
+from history_db import MOVEMENT_TYPES, UNKNOWN, locked
 
 # Caps so a single tool result can't blow out the context window it exists to protect.
 MAX_QUERY_ROWS = 200
@@ -44,6 +45,21 @@ class ToolError(ValueError):
     """A tool was called with unusable arguments. Returned to the model as text."""
 
 
+def _serialized(fn):
+    """Hold the connection lock for the whole call.
+
+    The model issues tool calls in parallel and the agent runs each on its own
+    thread against one shared connection, which `sqlite3` does not tolerate
+    however `check_same_thread` is set. Applied as a decorator rather than
+    inside each body so a new tool cannot quietly omit it.
+    """
+    @functools.wraps(fn)
+    def wrapper(conn: sqlite3.Connection, *args: Any, **kwargs: Any) -> Any:
+        with locked(conn):
+            return fn(conn, *args, **kwargs)
+    return wrapper
+
+
 def _e1rm_sql(weight: str = "weight", reps: str = "reps") -> str:
     """Epley, inline. Bodyweight rows collapse to NULL so MAX() skips them."""
     return f"CASE WHEN {weight} > 0 THEN {weight} * (1.0 + {reps} / 30.0) END"
@@ -61,6 +77,7 @@ def _weeks_between(first_day: str, last_day: str) -> float:
 # 1. overview — the deterministic seed digest
 # --------------------------------------------------------------------------
 
+@_serialized
 def overview(conn: sqlite3.Connection) -> dict[str, Any]:
     """A compact, exact orientation of the whole history (~600 tokens serialized).
 
@@ -167,6 +184,7 @@ def _top_exercises(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 # 2. query — the workhorse
 # --------------------------------------------------------------------------
 
+@_serialized
 def query(conn: sqlite3.Connection, sql: str) -> dict[str, Any]:
     """Run a read-only SELECT against `lift_rows` / `lifts` / `exercises`.
 
@@ -185,6 +203,8 @@ def query(conn: sqlite3.Connection, sql: str) -> dict[str, Any]:
         raise ToolError("statement contains a forbidden keyword; this database is read-only")
 
     # Abort a runaway query rather than burning the worker's timeout on it.
+    # This mutates connection-level state, which is safe only because
+    # @_serialized holds the connection lock for the whole call.
     steps = {"n": 0}
 
     def _guard() -> int:
@@ -235,6 +255,7 @@ _BUCKET_SQL = {
 }
 
 
+@_serialized
 def exercise_progression(
     conn: sqlite3.Connection,
     exercise: str,
@@ -312,6 +333,7 @@ def exercise_progression(
 # 4. movement_type_frequency
 # --------------------------------------------------------------------------
 
+@_serialized
 def movement_type_frequency(
     conn: sqlite3.Connection,
     start: str | None = None,
@@ -376,6 +398,7 @@ def movement_type_frequency(
 # 5. detect_plateaus
 # --------------------------------------------------------------------------
 
+@_serialized
 def detect_plateaus(
     conn: sqlite3.Connection,
     min_weeks: int = 8,

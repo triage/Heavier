@@ -21,7 +21,9 @@ including the free-form `query()` — is physically incapable of mutating it.
 from __future__ import annotations
 
 import sqlite3
-from typing import Any
+import threading
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 # Guard against a malformed or hostile payload. A decade of dense training is
 # well under this; see the sizing table in docs/history-analysis-feasibility.md.
@@ -60,6 +62,49 @@ CREATE VIEW lift_rows AS
 
 class PayloadError(ValueError):
     """The uploaded history is malformed. Surfaced to the client as a 400."""
+
+
+class HistoryConnection(sqlite3.Connection):
+    """A connection that carries its own lock.
+
+    The model issues tool calls **in parallel** — four `exercise_progression`
+    calls in the same turn is normal — and the agent runs each on its own
+    worker thread against this one shared connection. `check_same_thread=False`
+    lets those threads in, but it does not make concurrent use safe:
+    `sqlite3.Connection` keeps per-connection state (notably the progress
+    handler and the last error) that two threads will corrupt between them.
+    In practice that surfaced as `SQL error: not an error` followed by
+    `SystemError: <Connection> returned NULL without setting an exception`.
+
+    Serializing on this lock costs nothing worth measuring — every query here
+    runs against an in-memory database in well under a millisecond — and the
+    model still gets to *request* calls in parallel, which is where the latency
+    saving actually is.
+
+    Reentrant because `overview()` composes other tools that take the same lock.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.lock = threading.RLock()
+
+
+# Connections built anywhere other than `build_db` (a hand-rolled test fixture,
+# say) have no lock of their own; one shared fallback keeps them correct at the
+# cost of over-serializing, which beats racing.
+_FALLBACK_LOCK = threading.RLock()
+
+
+@contextmanager
+def locked(conn: sqlite3.Connection) -> Iterator[None]:
+    """Hold the connection's lock for the duration of a query.
+
+    Every tool must use this. Anything touching connection-level state — and
+    `query()` sets a progress handler, which is connection-level — is unsafe
+    without it the moment two tool calls overlap.
+    """
+    with getattr(conn, "lock", _FALLBACK_LOCK):
+        yield
 
 
 def _require(condition: bool, message: str) -> None:
@@ -108,7 +153,7 @@ def build_db(payload: dict) -> sqlite3.Connection:
     # means the underlying library is compiled serialized and shares connections
     # safely. Combined with `query_only` below there are no writes to serialize
     # anyway. Without this, the first tool call fails at runtime.
-    conn = sqlite3.connect(":memory:", check_same_thread=False)
+    conn = sqlite3.connect(":memory:", check_same_thread=False, factory=HistoryConnection)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
 

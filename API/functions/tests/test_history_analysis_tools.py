@@ -358,3 +358,53 @@ def test_malformed_day_is_rejected():
     }
     with pytest.raises(PayloadError):
         build_db(payload)
+
+
+def test_tools_survive_parallel_calls_on_one_connection(conn):
+    """Regression: the model issues tool calls in parallel.
+
+    A real run showed four `exercise_progression` calls dispatched in the same
+    turn, each on its own worker thread against this one shared connection.
+    `check_same_thread=False` lets those threads in but does not make concurrent
+    use safe — `sqlite3.Connection` carries per-connection state, and `query()`
+    sets a progress handler on it. Overlapping calls corrupted that state,
+    surfacing as "SQL error: not an error" and then
+    "SystemError: <Connection> returned NULL without setting an exception",
+    and at other times simply deadlocking.
+
+    Before the fix this hung well past two minutes; it now finishes in about a
+    second, so the timeout is generous rather than tight.
+    """
+    import threading
+
+    errors: list[str] = []
+    completed: list[int] = []
+
+    def hammer(i: int) -> None:
+        try:
+            for _ in range(20):
+                query(conn, "SELECT movement_type, COUNT(*) FROM lift_rows GROUP BY movement_type")
+                exercise_progression(conn, "Incline Bench Press", "quarter")
+                movement_type_frequency(conn)
+                detect_plateaus(conn)
+            completed.append(i)
+        except BaseException as exc:  # noqa: BLE001 — reported by the assertion below
+            errors.append(f"{type(exc).__name__}: {exc}")
+
+    threads = [threading.Thread(target=hammer, args=(i,), daemon=True) for i in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+
+    assert not errors, f"concurrent tool calls raised: {errors[:3]}"
+    assert len(completed) == 8, "a thread deadlocked or died silently"
+
+
+def test_overview_composes_locked_tools_without_deadlocking(conn):
+    """`overview` calls other tools that take the same lock, so it must be reentrant.
+
+    A plain Lock here would deadlock the seed digest — which runs on every
+    single analysis, before the model is even involved.
+    """
+    assert overview(conn)["set_groups"] > 0
