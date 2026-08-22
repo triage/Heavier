@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -93,6 +94,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--language", default="", help="preferredLanguage, e.g. es")
     parser.add_argument("--notes", default="", help="User context, as the app would send")
     parser.add_argument("--save", type=Path, default=None, help="Write the report to a file")
+    parser.add_argument("--effort", choices=("low", "medium", "high", "xhigh", "max"), default=None,
+                        help="Override reasoning effort. Lower is markedly faster and cheaper; "
+                             "the default is high, which can take several minutes.")
+    parser.add_argument("--timeout", type=float, default=None,
+                        help="Per-request timeout in seconds. Without one a stalled request "
+                             "hangs until the SDK's 10-minute default.")
     args = parser.parse_args(argv)
 
     try:
@@ -147,31 +154,77 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     model_id = args.model or None
-    print(f"\n{RULE}\nRunning… (12–14 tool calls, expect 45–110s)\n{RULE}")
+    started = time.monotonic()
+
+    def elapsed() -> str:
+        return f"{time.monotonic() - started:6.1f}s"
+
+    # Live progress. Without this the process prints nothing between "Running…"
+    # and the finished report, so a slow run is indistinguishable from a hang —
+    # which is exactly how this first looked in practice. Adaptive thinking at
+    # high effort makes each turn slow, so silence here is normal but alarming.
+    async def on_event(ctx: Any, stream: Any) -> None:
+        async for event in stream:
+            kind = getattr(event, "event_kind", "")
+            if kind == "function_tool_call":
+                print(f"  {elapsed()}  → {event.part.tool_name}({_fmt(event.part.args, 90)})",
+                      flush=True)
+            elif kind == "function_tool_result":
+                # The result lives on the part; a rejected call arrives here as a
+                # RetryPromptPart instead, which is worth seeing distinctly.
+                part = getattr(event, "part", None)
+                content = getattr(part, "content", None)
+                label = "RETRY" if type(part).__name__ == "RetryPromptPart" else "←    "
+                print(f"  {elapsed()}  {label} {_fmt(content, 90)}", flush=True)
 
     agent = core.AGENT()
+    settings = core.model_settings()
+    if args.effort:
+        settings = dict(settings)
+        settings["anthropic_effort"] = args.effort
+    if args.timeout:
+        settings = dict(settings)
+        settings["timeout"] = args.timeout
+
+    print(f"\n{RULE}\nRunning — model={model_id or 'claude-opus-5'} "
+          f"effort={settings.get('anthropic_effort')}\n"
+          f"Adaptive thinking makes turns slow; several minutes is normal.\n{RULE}", flush=True)
+
     try:
         result = agent.run_sync(
             prompt,
             deps=conn,
             usage_limits=core.USAGE_LIMITS,
+            model_settings=settings,
+            event_stream_handler=on_event,
             **({"model": model_id} if model_id else {}),
         )
+    except KeyboardInterrupt:
+        print(f"\ninterrupted after {elapsed()}. Partial spend is not recoverable.",
+              file=sys.stderr)
+        return 130
     except Exception as exc:  # noqa: BLE001 — surface the real failure to a human
-        print(f"\nrun failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(f"\nrun failed after {elapsed()}: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
+    print(f"\n  done in {elapsed()}")
     calls = print_trace(result.all_messages())
 
     print(f"\n{RULE}\nREPORT\n{RULE}\n")
     print(result.output)
 
-    print_cost(result.usage(), model_id or "claude-opus-5")
-    print(f"  tool calls    {calls}")
-
+    # `usage` is a property in pydantic-ai 2.x and was a method in earlier
+    # versions. Tolerate both: this runs after the API has already been paid
+    # for, so an accessor mismatch must not be what loses the report.
+    # Save before anything else that could fail. The run is already paid for by
+    # this point, so persisting the report takes precedence over reporting cost.
     if args.save:
         args.save.write_text(result.output)
         print(f"\n  saved to      {args.save}")
+
+    usage = result.usage() if callable(result.usage) else result.usage
+    print_cost(usage, model_id or "claude-opus-5")
+    print(f"  tool calls    {calls}")
 
     print(
         f"\n{RULE}\nCheck every number in the report against the tool calls above.\n"
