@@ -80,6 +80,8 @@
 		0784FF5C2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */; };
 		0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */; };
 		0784FF5E2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */; };
+		07A11500000000000000AA03 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA01 /* AnalysisView.swift */; };
+		07A11500000000000000AA04 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA01 /* AnalysisView.swift */; };
 		0784FF612F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF622F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
@@ -379,6 +381,7 @@
 		0784FF562F269E130037EECF /* ExerciseLookupIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupIntent.swift; sourceTree = "<group>"; };
 		0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryService.swift; sourceTree = "<group>"; };
 		0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutSummaryView.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA01 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
 		0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionView.swift; sourceTree = "<group>"; };
 		0784FF632F2C5CC80037EECF /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		0784FF682F2E6E800037EECF /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = Base; path = "Base.lproj/exercises-default.json"; sourceTree = "<group>"; };
@@ -684,6 +687,7 @@
 		076487E7257672EB00E22030 /* Screens */ = {
 			isa = PBXGroup;
 			children = (
+				07A11500000000000000AA02 /* Analysis */,
 				0784FF602F2C5CA10037EECF /* Notifications */,
 				0784FF5A2F2C5C840037EECF /* WorkoutSummary */,
 				0725E24D2F094F1B001DAA93 /* WorkoutTrends */,
@@ -742,6 +746,14 @@
 				0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */,
 			);
 			path = WorkoutSummary;
+			sourceTree = "<group>";
+		};
+		07A11500000000000000AA02 /* Analysis */ = {
+			isa = PBXGroup;
+			children = (
+				07A11500000000000000AA01 /* AnalysisView.swift */,
+			);
+			path = Analysis;
 			sourceTree = "<group>";
 		};
 		0784FF602F2C5CA10037EECF /* Notifications */ = {
@@ -1378,6 +1390,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07A11500000000000000AA03 /* AnalysisView.swift in Sources */,
 				60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */,
 				E3AF63E829869543CA7AB250 /* ExerciseChartsView.swift in Sources */,
 				E45A0B27382FD1BBF81BF8A6 /* ExerciseChartsService.swift in Sources */,
@@ -1511,6 +1524,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07A11500000000000000AA04 /* AnalysisView.swift in Sources */,
 				5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */,
 				FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */,
 				D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */,

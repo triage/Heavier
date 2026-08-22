@@ -238,6 +238,10 @@ struct ExerciseView: View {
             }
         }
         .navigationTitle(exercise.name ?? "")
+        // Owned here rather than at the call sites: ExerciseView is pushed from
+        // the exercises list, from the calendar's day view, and from the trends
+        // sheet, so hiding the bar once here covers every path.
+        .toolbar(.hidden, for: .tabBar)
         .toolbar(
             content: {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
