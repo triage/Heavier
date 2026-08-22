@@ -3,11 +3,14 @@
 Developer tool, not deployed. This is how the report's quality gets judged
 before the Firestore pipeline is built around it.
 
+Run it by path, from anywhere (the `-m devtools.run_analysis` form also works,
+but only with the working directory set to `API/functions`):
+
     # free: shows the digest and prompt, calls nothing
-    python -m devtools.run_analysis history.json --dry-run
+    python API/functions/devtools/run_analysis.py history.json --dry-run
 
     # real run, ~$0.23
-    ANTHROPIC_API_KEY=sk-... python -m devtools.run_analysis history.json
+    ANTHROPIC_API_KEY=sk-... python API/functions/devtools/run_analysis.py history.json
 
 The tool-call trace is the point. The acceptance criterion for this feature is
 that every number in the report traces back to a tool result, so the trace is

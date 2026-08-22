@@ -12,7 +12,15 @@ Getting the store:
 That produces a `.xcappdata` bundle; point this script at the bundle and it
 finds `Overload.sqlite` inside. A direct path to the .sqlite also works.
 
-    python -m devtools.coredata_export ~/Downloads/Heavier.xcappdata -o history.json
+Run it by path, from anywhere:
+
+    python API/functions/devtools/coredata_export.py \
+        ~/Downloads/Heavier.xcappdata -o history.json
+
+The `-m devtools.coredata_export` form also works, but only with the working
+directory set to `API/functions` — Python resolves `-m` against the path before
+any of this file runs, so from elsewhere it fails with a bare
+"No module named 'devtools'" that points at the wrong problem.
 
 Four things about Core Data's schema are easy to get wrong, and each would
 silently corrupt every conclusion drawn from the export, so each is handled
