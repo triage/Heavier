@@ -6,6 +6,7 @@
       "runtime": "python313",
       "ignore": [
         "venv",
+        "devtools",
         ".git",
         "firebase-debug.log",
         "firebase-debug.*.log"
