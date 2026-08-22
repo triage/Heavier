@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "description": "Shared corpus for comparing daily-goal recommendations from the exercise_goal cloud function (Claude) against Apple's on-device foundation model. Weights are in the scenario's display units, already localized. Sessions are newest-first and entries within a session are heaviest-first, matching the payload RecommendedLiftService sends.",
+  "scenarios": [
+    {
+      "id": "hypertrophy-completed-clean",
+      "exercise": "Bench Press",
+      "goal": "hypertrophy",
+      "units": "lb",
+      "intent": "Two clean sessions of 3x10. A coach should progress, not repeat.",
+      "lifts": [
+        {
+          "date": "2025-12-10",
+          "total_sets": 3,
+          "lifts": [{ "weight": 135, "reps": 10, "sets": 3 }]
+        },
+        {
+          "date": "2025-12-07",
+          "total_sets": 3,
+          "lifts": [{ "weight": 135, "reps": 10, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 6, "max": 15 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 135, "max": 155 }
+      }
+    },
+    {
+      "id": "hypertrophy-reps-dropped-across-sets",
+      "exercise": "Bench Press",
+      "goal": "hypertrophy",
+      "units": "lb",
+      "intent": "Reps fell 8 -> 6 -> 5 at 185: the weight was failed. Repeat or deload, do not add load.",
+      "lifts": [
+        {
+          "date": "2025-12-10",
+          "total_sets": 3,
+          "lifts": [
+            { "weight": 185, "reps": 8, "sets": 1 },
+            { "weight": 185, "reps": 6, "sets": 1 },
+            { "weight": 185, "reps": 5, "sets": 1 }
+          ]
+        },
+        {
+          "date": "2025-12-07",
+          "total_sets": 3,
+          "lifts": [{ "weight": 180, "reps": 8, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 5, "max": 12 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 165, "max": 185 }
+      }
+    },
+    {
+      "id": "strength-linear-progression",
+      "exercise": "Back Squat",
+      "goal": "strength",
+      "units": "lb",
+      "intent": "Three sessions of 5x3 adding 5 lb each time. The trend should continue.",
+      "lifts": [
+        {
+          "date": "2025-12-12",
+          "total_sets": 5,
+          "lifts": [{ "weight": 235, "reps": 3, "sets": 5 }]
+        },
+        {
+          "date": "2025-12-09",
+          "total_sets": 5,
+          "lifts": [{ "weight": 230, "reps": 3, "sets": 5 }]
+        },
+        {
+          "date": "2025-12-06",
+          "total_sets": 5,
+          "lifts": [{ "weight": 225, "reps": 3, "sets": 5 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 1, "max": 6 },
+        "sets": { "min": 3, "max": 6 },
+        "weight": { "min": 235, "max": 250 }
+      }
+    },
+    {
+      "id": "endurance-high-reps",
+      "exercise": "Goblet Squat",
+      "goal": "endurance",
+      "units": "lb",
+      "intent": "Endurance goal: volume matters more than load. Reps should stay high and sets capped at 4.",
+      "lifts": [
+        {
+          "date": "2025-12-11",
+          "total_sets": 3,
+          "lifts": [{ "weight": 65, "reps": 20, "sets": 3 }]
+        },
+        {
+          "date": "2025-12-08",
+          "total_sets": 3,
+          "lifts": [{ "weight": 65, "reps": 18, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 12, "max": 40 },
+        "sets": { "min": 2, "max": 4 },
+        "weight": { "min": 60, "max": 80 }
+      }
+    },
+    {
+      "id": "bodyweight-pull-up",
+      "exercise": "Pull Up",
+      "goal": "hypertrophy",
+      "units": "lb",
+      "intent": "History is entirely bodyweight. The on-device path clamps weight to 0; the cloud may suggest adding load. A divergence here is expected and worth eyeballing.",
+      "lifts": [
+        {
+          "date": "2025-12-11",
+          "total_sets": 4,
+          "lifts": [{ "weight": 0, "reps": 8, "sets": 4 }]
+        },
+        {
+          "date": "2025-12-08",
+          "total_sets": 3,
+          "lifts": [{ "weight": 0, "reps": 8, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 6, "max": 20 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 0, "max": 25 }
+      }
+    },
+    {
+      "id": "warmup-sets-should-be-ignored",
+      "exercise": "Overhead Press",
+      "goal": "hypertrophy",
+      "units": "lb",
+      "intent": "Each session opens with light warmups. The recommendation must key off the 115 lb work sets, not the 45 lb bar.",
+      "lifts": [
+        {
+          "date": "2025-12-11",
+          "total_sets": 5,
+          "lifts": [
+            { "weight": 115, "reps": 8, "sets": 3 },
+            { "weight": 75, "reps": 10, "sets": 1 },
+            { "weight": 45, "reps": 15, "sets": 1 }
+          ]
+        },
+        {
+          "date": "2025-12-08",
+          "total_sets": 4,
+          "lifts": [
+            { "weight": 110, "reps": 8, "sets": 3 },
+            { "weight": 45, "reps": 15, "sets": 1 }
+          ]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 6, "max": 15 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 105, "max": 130 }
+      }
+    },
+    {
+      "id": "isolation-high-rep",
+      "exercise": "Lateral Raise",
+      "goal": "hypertrophy",
+      "units": "lb",
+      "intent": "Small isolation movement. High reps are correct here even though the hypertrophy range nominally tops out at 12.",
+      "lifts": [
+        {
+          "date": "2025-12-11",
+          "total_sets": 3,
+          "lifts": [{ "weight": 20, "reps": 15, "sets": 3 }]
+        },
+        {
+          "date": "2025-12-08",
+          "total_sets": 3,
+          "lifts": [{ "weight": 20, "reps": 15, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 8, "max": 30 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 20, "max": 30 }
+      }
+    },
+    {
+      "id": "metric-squat",
+      "exercise": "Back Squat",
+      "goal": "hypertrophy",
+      "units": "kg",
+      "intent": "Metric user. Increments should land on 2.5 kg steps, not 5 lb ones.",
+      "lifts": [
+        {
+          "date": "2025-12-11",
+          "total_sets": 4,
+          "lifts": [{ "weight": 100, "reps": 8, "sets": 4 }]
+        },
+        {
+          "date": "2025-12-08",
+          "total_sets": 4,
+          "lifts": [{ "weight": 97.5, "reps": 8, "sets": 4 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 6, "max": 15 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 100, "max": 115 }
+      }
+    },
+    {
+      "id": "plateau-four-sessions",
+      "exercise": "Barbell Row",
+      "goal": "hypertrophy",
+      "units": "lb",
+      "intent": "Four identical sessions. Something has to change — more weight or more reps.",
+      "lifts": [
+        {
+          "date": "2025-12-12",
+          "total_sets": 3,
+          "lifts": [{ "weight": 155, "reps": 8, "sets": 3 }]
+        },
+        {
+          "date": "2025-12-09",
+          "total_sets": 3,
+          "lifts": [{ "weight": 155, "reps": 8, "sets": 3 }]
+        },
+        {
+          "date": "2025-12-06",
+          "total_sets": 3,
+          "lifts": [{ "weight": 155, "reps": 8, "sets": 3 }]
+        },
+        {
+          "date": "2025-12-03",
+          "total_sets": 3,
+          "lifts": [{ "weight": 155, "reps": 8, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 6, "max": 15 },
+        "sets": { "min": 3, "max": 5 },
+        "weight": { "min": 155, "max": 175 }
+      }
+    },
+    {
+      "id": "single-session-history",
+      "exercise": "Romanian Deadlift",
+      "goal": "strength",
+      "units": "lb",
+      "intent": "Only one session on record. There is no trend to read, so the answer should stay near what was done.",
+      "lifts": [
+        {
+          "date": "2025-12-11",
+          "total_sets": 3,
+          "lifts": [{ "weight": 185, "reps": 5, "sets": 3 }]
+        }
+      ],
+      "expect": {
+        "reps": { "min": 1, "max": 6 },
+        "sets": { "min": 3, "max": 6 },
+        "weight": { "min": 170, "max": 205 }
+      }
+    }
+  ]
+}
