@@ -101,7 +101,14 @@ def build_db(payload: dict) -> sqlite3.Connection:
     _require(len(exercises) <= MAX_EXERCISE_ROWS, f"too many exercises (max {MAX_EXERCISE_ROWS})")
     _require(len(lifts) <= MAX_LIFT_ROWS, f"too many lifts (max {MAX_LIFT_ROWS})")
 
-    conn = sqlite3.connect(":memory:")
+    # `check_same_thread=False` is required, not an optimization: the agent loop
+    # runs async and dispatches sync tools onto worker threads, so the thread
+    # that builds this database is not the thread that queries it. Python's
+    # same-thread guard is the conservative default; `sqlite3.threadsafety == 3`
+    # means the underlying library is compiled serialized and shares connections
+    # safely. Combined with `query_only` below there are no writes to serialize
+    # anyway. Without this, the first tool call fails at runtime.
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
 

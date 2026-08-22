@@ -1,0 +1,44 @@
+name: API Unit Tests
+
+# Separate from api-integration-tests.yml on purpose: these tests make no API
+# calls, so they need no secrets (and therefore work on forks), cost nothing,
+# and can run on every push rather than only on PRs into main.
+on:
+  push:
+    paths:
+      - 'API/functions/**'
+      - '.github/workflows/api-unit-tests.yml'
+  pull_request:
+    paths:
+      - 'API/functions/**'
+      - '.github/workflows/api-unit-tests.yml'
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: |
+          cd API/functions
+          python -m venv venv
+          source venv/bin/activate
+          pip install -r requirements.txt
+          pip install pytest
+
+      # Marker-based, not filename-based: any test not marked `integration` is
+      # picked up automatically, so a new unit-test file can't silently go
+      # unrun because of how it was named.
+      - name: Run unit tests
+        run: |
+          cd API/functions
+          source venv/bin/activate
+          pytest -v -m "not integration"

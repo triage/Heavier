@@ -252,6 +252,32 @@ def test_database_is_physically_read_only(conn):
         conn.execute("DELETE FROM lifts")
 
 
+def test_tools_work_from_a_different_thread(conn):
+    """Regression: the agent loop dispatches sync tools onto worker threads.
+
+    SQLite connections are thread-bound by default, so without
+    `check_same_thread=False` the very first tool call fails at runtime — in the
+    deployed worker, after the user has already paid for the job.
+    """
+    import threading
+
+    captured: dict = {}
+
+    def call_from_worker():
+        try:
+            captured["rows"] = query(conn, "SELECT COUNT(*) FROM lifts")["rows"]
+            captured["plateaus"] = len(detect_plateaus(conn))
+        except Exception as exc:  # noqa: BLE001 — the assertion below reports it
+            captured["error"] = exc
+
+    t = threading.Thread(target=call_from_worker)
+    t.start()
+    t.join()
+
+    assert "error" not in captured, f"tool failed off-thread: {captured.get('error')}"
+    assert captured["rows"][0][0] > 0
+
+
 # --------------------------------------------------------------------------
 # overview + payload handling
 # --------------------------------------------------------------------------
