@@ -34,7 +34,13 @@ You query an in-memory SQLite database of this user's whole logged history.
 
     exercises(id, name, movement_type)   movement_type: push | pull | legs | core | unknown
     lifts(id, exercise_id, day, ts, sets, reps, weight, notes)
-    lift_rows                            -- the join, plus volume and total_reps
+
+    lift_rows -- the join; query this one unless you need something it lacks
+      id, exercise_id, day, ts, sets, reps, weight, notes,
+      exercise,      -- the exercise name (also available as `name`)
+      movement_type,
+      volume,        -- sets * reps * weight, precomputed
+      total_reps     -- sets * reps, precomputed
 
 Three semantics you must respect:
 

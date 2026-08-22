@@ -408,3 +408,34 @@ def test_overview_composes_locked_tools_without_deadlocking(conn):
     single analysis, before the model is even involved.
     """
     assert overview(conn)["set_groups"] > 0
+
+
+def test_lift_rows_exposes_the_exercise_name_under_both_names(conn):
+    """Regression: a real run wasted a turn on `SELECT name FROM lift_rows`.
+
+    `exercises` calls the column `name`, so a model told that `lift_rows` is
+    "the join" reasonably writes `name`. It only existed as `exercise`, so the
+    query failed with "no such column: name" and burned a retry. Both work now.
+    """
+    by_alias = query(conn, "SELECT exercise FROM lift_rows LIMIT 1")["rows"][0][0]
+    by_name = query(conn, "SELECT name FROM lift_rows LIMIT 1")["rows"][0][0]
+    assert by_alias == by_name
+
+
+def test_lift_rows_exposes_exercise_id_for_joining_back(conn):
+    assert query(conn, "SELECT exercise_id FROM lift_rows LIMIT 1")["row_count"] == 1
+
+
+def test_prompt_documents_every_lift_rows_column(conn):
+    """The prompt is the only schema the model sees; drift here costs real turns.
+
+    A column the model is never told about is one it either never uses or
+    guesses at wrongly, and a wrong guess is a wasted round trip on a paid run.
+    """
+    import history_analysis_prompt as prompt_module
+
+    cursor = conn.execute("SELECT * FROM lift_rows LIMIT 1")
+    columns = [description[0] for description in cursor.description]
+
+    undocumented = [c for c in columns if c not in prompt_module._SYSTEM_PROMPT]
+    assert not undocumented, f"columns the model is never told about: {undocumented}"

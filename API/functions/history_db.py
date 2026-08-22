@@ -52,8 +52,13 @@ CREATE TABLE lifts (
 CREATE INDEX idx_lifts_day ON lifts(day);
 CREATE INDEX idx_lifts_ex_day ON lifts(exercise_id, day);
 CREATE VIEW lift_rows AS
-    SELECT l.id, l.day, l.ts, l.sets, l.reps, l.weight, l.notes,
-           e.name AS exercise, e.movement_type,
+    SELECT l.id, l.exercise_id, l.day, l.ts, l.sets, l.reps, l.weight, l.notes,
+           -- Exposed under both names on purpose. `exercises` calls it `name`,
+           -- so a model told this view is "the join" reasonably writes
+           -- `SELECT name FROM lift_rows`; that guess cost a wasted turn and a
+           -- retry in a real run. An alias is cheaper than expecting the model
+           -- to remember which side of the join renamed the column.
+           e.name AS exercise, e.name AS name, e.movement_type,
            (l.sets * l.reps * l.weight) AS volume,
            (l.sets * l.reps)            AS total_reps
     FROM lifts l JOIN exercises e ON e.id = l.exercise_id;
