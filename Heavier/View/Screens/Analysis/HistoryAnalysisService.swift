@@ -8,6 +8,8 @@
 import Foundation
 import CoreData
 import UIKit
+import OSLog
+import SwiftUI
 import FirebaseAuth
 import FirebaseCore
 import FirebaseFirestore
@@ -72,7 +74,17 @@ final class HistoryAnalysisService {
 
         static let statusComplete = "complete"
         static let statusFailed = "failed"
+
+        /// Every phase change — idle↔submitting↔running↔complete/failed — slides
+        /// rather than cuts, regardless of what triggered it (a tap, a Firestore
+        /// snapshot, a background retry). Applied via `withAnimation` at the
+        /// mutation site rather than a view-level `.animation(value:)`, which is
+        /// unreliable for state that changes from outside a direct user gesture
+        /// (async `Task`s, Firestore listener callbacks).
+        static let transitionAnimation: Animation = .easeInOut(duration: 0.25)
     }
+
+    private static let logger = Logger(subsystem: "com.strategicinformationservices.Overload", category: "HistoryAnalysis")
 
     private(set) var state: State = .idle
 
@@ -138,25 +150,35 @@ final class HistoryAnalysisService {
         guard let inFlight = UserDefaults.standard.string(forKey: Constants.inFlightJobIdKey) else {
             return
         }
-        state = .running(progress: [])
+        Self.logger.info("restore(): reattaching to in-flight job \(inFlight, privacy: .public)")
+        withAnimation(Constants.transitionAnimation) {
+            state = .running(progress: [])
+        }
         await observe(jobId: inFlight)
     }
 
     /// Submits the user's history for analysis and starts watching the job.
     func generate() async {
         guard !isBusy, canGenerateNewReport else {
+            Self.logger.warning(
+                "generate(): ignored — isBusy=\(self.isBusy) canGenerateNewReport=\(self.canGenerateNewReport)"
+            )
             return
         }
-        state = .submitting
+        withAnimation(Constants.transitionAnimation) {
+            state = .submitting
+        }
 
         // Mint and persist the id before anything can fail. With a server-issued
         // id, a response lost in transit orphans a job that is running and being
         // paid for, and that the client can never find again.
         let jobId = UUID().uuidString.lowercased()
         UserDefaults.standard.set(jobId, forKey: Constants.inFlightJobIdKey)
+        Self.logger.info("generate(): starting, jobId=\(jobId, privacy: .public)")
 
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: Constants.submitFunctionName)
         defer {
+            Self.logger.info("generate(): defer — ending background task \(backgroundTask.rawValue)")
             if backgroundTask != .invalid {
                 UIApplication.shared.endBackgroundTask(backgroundTask)
             }
@@ -166,6 +188,7 @@ final class HistoryAnalysisService {
         do {
             history = try await exportHistory()
         } catch {
+            Self.logger.error("generate(): exportHistory failed — \(String(describing: error), privacy: .public)")
             fail(message: error.localizedDescription)
             return
         }
@@ -177,15 +200,30 @@ final class HistoryAnalysisService {
                 // Listen to the one the server named, not the one we sent.
                 UserDefaults.standard.set(effectiveJobId, forKey: Constants.inFlightJobIdKey)
             }
-            state = .running(progress: [])
+            withAnimation(Constants.transitionAnimation) {
+                state = .running(progress: [])
+            }
             await observe(jobId: effectiveJobId)
         } catch let error as NSError where isDefinitiveRejection(error) {
+            Self.logger.error("""
+                generate(): submit rejected — domain=\(error.domain, privacy: .public) \
+                code=\(error.code) message=\(error.localizedDescription, privacy: .public) \
+                userInfo=\(error.userInfo, privacy: .public)
+                """)
             fail(message: error.localizedDescription)
-        } catch {
+        } catch(let error) {
             // The call failed, but the job may exist — the server could have
             // written it and lost the response. Attach and let the watchdog
             // decide; it costs nothing and saves a run we already paid for.
-            state = .running(progress: [])
+//            let nsError = error as NSError
+//            Self.logger.warning("""
+//                generate(): submit call failed non-definitively, attaching anyway — \
+//                domain=\(nsError.domain, privacy: .public) code=\(nsError.code) \
+//                message=\(error.localizedDescription, privacy: .public)
+//                """)
+            withAnimation(Constants.transitionAnimation) {
+                state = .running(progress: [])
+            }
             await observe(jobId: jobId)
         }
     }
@@ -198,7 +236,9 @@ final class HistoryAnalysisService {
     func retry() async {
         stopObserving()
         UserDefaults.standard.removeObject(forKey: Constants.inFlightJobIdKey)
-        state = .idle
+        withAnimation(Constants.transitionAnimation) {
+            state = .idle
+        }
         await generate()
     }
 
@@ -207,7 +247,9 @@ final class HistoryAnalysisService {
     private func submit(jobId: String, history: String) async throws -> String {
         // Sign in before the call rather than after an UNAUTHENTICATED bounce:
         // the callable rejects an unauthenticated request outright.
-        _ = try await authenticatedUid()
+        Self.logger.info("submit(): awaiting authenticatedUid()")
+        let uid = try await authenticatedUid()
+        Self.logger.info("submit(): authenticated as \(uid, privacy: .public)")
 
         var params: [String: Any] = [
             "jobId": jobId,
@@ -224,11 +266,13 @@ final class HistoryAnalysisService {
             params["lastReportDate"] = Self.dayFormatter.string(from: lastReportDate)
         }
 
+        Self.logger.info("submit(): calling \(Constants.submitFunctionName, privacy: .public) for job \(jobId, privacy: .public)")
         let response = try await Functions.functions()
             .httpsCallable(Constants.submitFunctionName)
             .call(params)
 
         let data = response.data as? [String: Any]
+        Self.logger.info("submit(): response — \(String(describing: data), privacy: .public)")
         return data?["jobId"] as? String ?? jobId
     }
 
@@ -237,14 +281,19 @@ final class HistoryAnalysisService {
     /// accepted trade for not asking a lifter to make an account.
     private func authenticatedUid() async throws -> String {
         if let uid = Auth.auth().currentUser?.uid, !uid.isEmpty {
+            Self.logger.info("authenticatedUid(): reusing existing session \(uid, privacy: .public)")
             return uid
         }
-        return try await Auth.auth().signInAnonymously().user.uid
+        Self.logger.info("authenticatedUid(): no cached user, calling signInAnonymously()")
+        let uid = try await Auth.auth().signInAnonymously().user.uid
+        Self.logger.info("authenticatedUid(): signInAnonymously() returned \(uid, privacy: .public)")
+        return uid
     }
 
     private func exportHistory() async throws -> String {
+        Self.logger.info("exportHistory(): building payload")
         let builder = payloadBuilder
-        return try await withCheckedThrowingContinuation { continuation in
+        let payload = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
             container.performBackgroundTask { context in
                 do {
                     continuation.resume(returning: try builder.encodedPayload(context: context))
@@ -253,6 +302,8 @@ final class HistoryAnalysisService {
                 }
             }
         }
+        Self.logger.info("exportHistory(): built payload, \(payload.count) base64 chars")
+        return payload
     }
 
     /// Errors the server means: the request was understood and refused, so
@@ -304,6 +355,7 @@ final class HistoryAnalysisService {
 
     private func handle(snapshot: DocumentSnapshot?, error: Error?) {
         if let error {
+            Self.logger.error("handle(snapshot:): listener error — \(String(describing: error), privacy: .public)")
             fail(message: error.localizedDescription)
             return
         }
@@ -320,8 +372,11 @@ final class HistoryAnalysisService {
             let report = data["report"] as? String ?? ""
             finish(report: report)
         case Constants.statusFailed:
-            fail(message: data["error"] as? String ?? Self.genericFailureMessage)
+            let serverMessage = data["error"] as? String ?? Self.genericFailureMessage
+            Self.logger.error("handle(snapshot:): job failed server-side — \(serverMessage, privacy: .public)")
+            fail(message: serverMessage)
         default:
+            // Still queued/running: same phase, no transition, so no animation.
             state = .running(progress: data["progress"] as? [String] ?? [])
         }
     }
@@ -381,15 +436,20 @@ final class HistoryAnalysisService {
         stopObserving()
         UserDefaults.standard.removeObject(forKey: Constants.inFlightJobIdKey)
         persist(ReportRecord(date: Date(), report: report))
-        state = .complete(report: report)
+        withAnimation(Constants.transitionAnimation) {
+            state = .complete(report: report)
+        }
     }
 
     private func fail(message: String) {
+        Self.logger.error("fail(): \(message, privacy: .public)")
         stopObserving()
         // Clearing the in-flight id is what stops the next launch re-attaching
         // to a job that has already ended.
         UserDefaults.standard.removeObject(forKey: Constants.inFlightJobIdKey)
-        state = .failed(message: message)
+        withAnimation(Constants.transitionAnimation) {
+            state = .failed(message: message)
+        }
     }
 
     private func stopObserving() {

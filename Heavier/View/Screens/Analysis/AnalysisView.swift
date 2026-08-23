@@ -13,20 +13,6 @@ import CoreData
 /// history you've built, the analysis running, and the report it produced.
 struct AnalysisView: View {
 
-    private enum Constants {
-        /// How long the empty↔progress slide takes. Matches the duration used
-        /// elsewhere for sheet-adjacent transitions in this app.
-        static let transitionDuration: TimeInterval = 0.25
-    }
-
-    /// Case-only mirror of `HistoryAnalysisService.State`, so the transition
-    /// animation below has something `Equatable` to key off without the
-    /// service's associated values (a progress array, a report string) forcing
-    /// an animated re-render on every content change within one phase.
-    private enum Phase: Equatable {
-        case idle, submitting, running, complete, failed
-    }
-
     @Environment(\.managedObjectContext) private var context
 
     @State private var service = HistoryAnalysisService()
@@ -34,16 +20,6 @@ struct AnalysisView: View {
 
     private var statsService: AnalysisStatsService {
         AnalysisStatsService(context: context)
-    }
-
-    private var phase: Phase {
-        switch service.state {
-        case .idle: return .idle
-        case .submitting: return .submitting
-        case .running: return .running
-        case .complete: return .complete
-        case .failed: return .failed
-        }
     }
 
     var body: some View {
@@ -76,7 +52,6 @@ struct AnalysisView: View {
                 .transition(.move(edge: .top))
             }
         }
-        .animation(.easeInOut(duration: Constants.transitionDuration), value: phase)
         .task {
             // Totals first: they are a local read and the empty state needs
             // them, while restoring a job may wait on the network.

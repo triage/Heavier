@@ -57,7 +57,11 @@ struct RootView: View {
     @State private var trendsModalDate: Date = Date()
     @State private var showNotificationPermissionPrompt: Bool = false
     @State private var showWorkoutSummary: Bool = false
-    
+    /// Whether the brain/analysis tab is shown at all. The tab submits a
+    /// user's whole history to a paid agent run, so it stays hidden — not
+    /// just disabled — until there's enough history for that to be worth it.
+    @State private var isAnalysisEligible: Bool = false
+
 #if !APPCLIP
     private let exerciseLookupSiriTip = ExerciseLookupSiriTip()
     private let recordLiftSiriTip = RecordLiftSiriTip()
@@ -81,6 +85,22 @@ struct RootView: View {
     private var todayWorkoutStatusService: TodayWorkoutStatusService {
         TodayWorkoutStatusService(context: context)
     }
+
+#if !APPCLIP
+    private var analysisStatsService: AnalysisStatsService {
+        AnalysisStatsService(context: context)
+    }
+
+    /// Re-derives tab eligibility from the current history. Cheap (a
+    /// dictionary fetch, no `Lift` faulting), so it's fine to call on every
+    /// save rather than only once per launch.
+    private func refreshAnalysisEligibility() {
+        isAnalysisEligible = analysisStatsService.stats().isEligibleForAnalysis
+        if !isAnalysisEligible, selectedTab == .analysis {
+            selectedTab = .exercises
+        }
+    }
+#endif
 
     var trendsToolbarItem: AnyView? {
         switch trendsService.state {
@@ -145,14 +165,18 @@ struct RootView: View {
 #if !APPCLIP
             // Full app only: the analysis submits the user's whole history and
             // watches a job in Firestore, neither of which belongs in a clip.
-            Tab(value: RootTab.analysis) {
-                NavigationStack {
-                    AnalysisView()
-                        .toolbar { rootToolbar }
+            // Hidden, not just disabled, until there's enough history for the
+            // server to accept a job at all — see `isAnalysisEligible`.
+            if isAnalysisEligible {
+                Tab(value: RootTab.analysis) {
+                    NavigationStack {
+                        AnalysisView()
+                            .toolbar { rootToolbar }
+                    }
+                } label: {
+                    RootTab.analysis.icon
+                        .accessibilityLabel(RootTab.analysis.accessibilityLabel)
                 }
-            } label: {
-                RootTab.analysis.icon
-                    .accessibilityLabel(RootTab.analysis.accessibilityLabel)
             }
 #endif
         }
@@ -162,6 +186,9 @@ struct RootView: View {
         })
         .onAppear {
             let _ = UserFeatureMessaging.shared
+#if !APPCLIP
+            refreshAnalysisEligibility()
+#endif
             Task {
 #if !APPCLIP
                 await ExerciseLookupSiriTip.appForegrounded.donate()
@@ -175,12 +202,23 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+#if !APPCLIP
+            refreshAnalysisEligibility()
+#endif
             Task {
 #if !APPCLIP
                 await ExerciseLookupSiriTip.appForegrounded.donate()
 #endif
             }
         }
+#if !APPCLIP
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
+            // Catches a lifter crossing the eligibility threshold mid-session
+            // (e.g. logging their 20th training day) without waiting for a
+            // background/foreground cycle.
+            refreshAnalysisEligibility()
+        }
+#endif
         .onReceive(trendsService.$trends) { markdown in
             // Present the trends modal when the service publishes a non-nil markdown string,
             // but only once per calendar date.
