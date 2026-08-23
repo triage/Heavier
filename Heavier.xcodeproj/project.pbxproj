@@ -81,7 +81,6 @@
 		0784FF5D2F2C5C840037EECF /* WorkoutSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF592F2C5C840037EECF /* WorkoutSummaryView.swift */; };
 		0784FF5E2F2C5C840037EECF /* WorkoutSummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF582F2C5C840037EECF /* WorkoutSummaryService.swift */; };
 		07A11500000000000000AA03 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA01 /* AnalysisView.swift */; };
-		07A11500000000000000AA04 /* AnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA01 /* AnalysisView.swift */; };
 		0784FF612F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF622F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
@@ -271,6 +270,18 @@
 		60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
 		5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
 		010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */; };
+		07A11500000000000000AA11 /* AnalysisStatsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA10 /* AnalysisStatsService.swift */; };
+		07A11500000000000000AA13 /* AnalysisEmptyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA12 /* AnalysisEmptyView.swift */; };
+		07A11500000000000000AA15 /* AnalysisProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA14 /* AnalysisProgressView.swift */; };
+		07A11500000000000000AA17 /* AnalysisReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA16 /* AnalysisReportView.swift */; };
+		07A11500000000000000AA19 /* HistoryPayloadBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA18 /* HistoryPayloadBuilder.swift */; };
+		07A11500000000000000AA1B /* HistoryAnalysisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA1A /* HistoryAnalysisService.swift */; };
+		07A11500000000000000AA1D /* Data+Gzip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA1C /* Data+Gzip.swift */; };
+		07A11500000000000000AA21 /* AnalysisStatsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */; };
+		07A11500000000000000AA23 /* HistoryPayloadBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA22 /* HistoryPayloadBuilderTests.swift */; };
+		07A11500000000000000AA25 /* DataGzipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA24 /* DataGzipTests.swift */; };
+		07A11500000000000000AA31 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA30 /* FirebaseAuth */; };
+		07A11500000000000000AA33 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA32 /* FirebaseFirestore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -488,6 +499,16 @@
 		326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsServiceTests.swift; sourceTree = "<group>"; };
 		66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
 		9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTimeRangeTests.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA10 /* AnalysisStatsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisStatsService.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA12 /* AnalysisEmptyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisEmptyView.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA14 /* AnalysisProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisProgressView.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA16 /* AnalysisReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisReportView.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA18 /* HistoryPayloadBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPayloadBuilder.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA1A /* HistoryAnalysisService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAnalysisService.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA1C /* Data+Gzip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Data+Gzip.swift"; sourceTree = "<group>"; };
+		07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisStatsServiceTests.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA22 /* HistoryPayloadBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryPayloadBuilderTests.swift; sourceTree = "<group>"; };
+		07A11500000000000000AA24 /* DataGzipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataGzipTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -495,6 +516,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07A11500000000000000AA33 /* FirebaseFirestore in Frameworks */,
+				07A11500000000000000AA31 /* FirebaseAuth in Frameworks */,
 				0723C32C2D1526A2002F5E22 /* ConfettiSwiftUI in Frameworks */,
 				0753DCB12D1F4B2400507CDC /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */,
 				0702215E256DFA2C00456C4C /* HorizonCalendar in Frameworks */,
@@ -551,6 +574,7 @@
 		0702218E2572BA6B00456C4C /* Foundation */ = {
 			isa = PBXGroup;
 			children = (
+				07A11500000000000000AA1C /* Data+Gzip.swift */,
 				070221902572BA8800456C4C /* DateComponents+Range.swift */,
 				079331FA269BD33700D37202 /* Date+Month.swift */,
 				079376232579EA3F00382DB1 /* JSONSerialization+Load.swift */,
@@ -633,6 +657,9 @@
 		071E3918251AF3F900A35799 /* OverloadTests */ = {
 			isa = PBXGroup;
 			children = (
+				07A11500000000000000AA24 /* DataGzipTests.swift */,
+				07A11500000000000000AA22 /* HistoryPayloadBuilderTests.swift */,
+				07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */,
 				9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */,
 				326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */,
 				071E391B251AF3F900A35799 /* Info.plist */,
@@ -751,6 +778,12 @@
 		07A11500000000000000AA02 /* Analysis */ = {
 			isa = PBXGroup;
 			children = (
+				07A11500000000000000AA1A /* HistoryAnalysisService.swift */,
+				07A11500000000000000AA18 /* HistoryPayloadBuilder.swift */,
+				07A11500000000000000AA16 /* AnalysisReportView.swift */,
+				07A11500000000000000AA14 /* AnalysisProgressView.swift */,
+				07A11500000000000000AA12 /* AnalysisEmptyView.swift */,
+				07A11500000000000000AA10 /* AnalysisStatsService.swift */,
 				07A11500000000000000AA01 /* AnalysisView.swift */,
 			);
 			path = Analysis;
@@ -1169,6 +1202,8 @@
 			);
 			name = Heavier;
 			packageProductDependencies = (
+				07A11500000000000000AA30 /* FirebaseAuth */,
+				07A11500000000000000AA32 /* FirebaseFirestore */,
 				0702215D256DFA2C00456C4C /* HorizonCalendar */,
 				796A43F12586CDF20066A2F3 /* SwiftlySearch */,
 				79DF5E5125A16DE2000067E4 /* SwiftUIPager */,
@@ -1390,6 +1425,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07A11500000000000000AA1D /* Data+Gzip.swift in Sources */,
+				07A11500000000000000AA1B /* HistoryAnalysisService.swift in Sources */,
+				07A11500000000000000AA19 /* HistoryPayloadBuilder.swift in Sources */,
+				07A11500000000000000AA17 /* AnalysisReportView.swift in Sources */,
+				07A11500000000000000AA15 /* AnalysisProgressView.swift in Sources */,
+				07A11500000000000000AA13 /* AnalysisEmptyView.swift in Sources */,
+				07A11500000000000000AA11 /* AnalysisStatsService.swift in Sources */,
 				07A11500000000000000AA03 /* AnalysisView.swift in Sources */,
 				60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */,
 				E3AF63E829869543CA7AB250 /* ExerciseChartsView.swift in Sources */,
@@ -1510,6 +1552,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07A11500000000000000AA25 /* DataGzipTests.swift in Sources */,
+				07A11500000000000000AA23 /* HistoryPayloadBuilderTests.swift in Sources */,
+				07A11500000000000000AA21 /* AnalysisStatsServiceTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
 				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
@@ -1524,7 +1569,6 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				07A11500000000000000AA04 /* AnalysisView.swift in Sources */,
 				5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */,
 				FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */,
 				D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */,
@@ -2164,6 +2208,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AA84FF082F2100000037EEC8 /* XCRemoteSwiftPackageReference "lottie-ios" */;
 			productName = Lottie;
+		};
+		07A11500000000000000AA30 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		07A11500000000000000AA32 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
 		};
 /* End XCSwiftPackageProductDependency section */
 

@@ -142,6 +142,9 @@ struct RootView: View {
                     .accessibilityLabel(RootTab.calendar.accessibilityLabel)
             }
 
+#if !APPCLIP
+            // Full app only: the analysis submits the user's whole history and
+            // watches a job in Firestore, neither of which belongs in a clip.
             Tab(value: RootTab.analysis) {
                 NavigationStack {
                     AnalysisView()
@@ -151,6 +154,7 @@ struct RootView: View {
                 RootTab.analysis.icon
                     .accessibilityLabel(RootTab.analysis.accessibilityLabel)
             }
+#endif
         }
         .accentColor(Color(.accent))
         .sheet(isPresented: $settingsVisible, content: {
