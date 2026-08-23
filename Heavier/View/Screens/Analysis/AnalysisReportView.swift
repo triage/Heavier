@@ -26,28 +26,22 @@ struct AnalysisReportView: View {
         VStack(spacing: 0) {
             ScrollView {
                 Markdown(report)
-                    .markdownTextStyle(\.strong) {
+                    .markdownTextStyle(\.emphasis) {
+                        FontFamilyVariant(.normal)
                         FontWeight(.bold)
+                        BackgroundColor(Color(.textInverseBackground))
+                        ForegroundColor(Color(.textInverse))
+                    }
+                    .markdownTextStyle(\.strong) {
+                        FontFamilyVariant(.normal)
+                        FontWeight(.bold)
+                        BackgroundColor(Color(.textInverseBackground))
+                        ForegroundColor(Color(.textInverse))
                     }
                     .padding(.horizontal, Theme.Spacing.edgesDefault)
                     .padding(.vertical, Theme.Spacing.large)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            Button(action: onRegenerate) {
-                HStack {
-                    Image(systemName: "arrow.clockwise")
-                    Text("New analysis")
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
-                }
-                .padding(Theme.Spacing.medium)
-                .frame(maxWidth: .infinity)
-                .foregroundColor(Color(.textInverse))
-                .background(Color(.accent))
-                .cornerRadius(Constants.buttonCornerRadius)
-            }
-            .padding(.horizontal, Theme.Spacing.edgesDefault)
-            .padding(.bottom, Theme.Spacing.large)
         }
         .background(Color(.systemBackground))
     }

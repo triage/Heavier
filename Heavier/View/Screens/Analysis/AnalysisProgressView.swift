@@ -49,7 +49,7 @@ struct AnalysisProgressView: View {
                 .scaleEffect(Constants.spinnerScale)
                 .padding(.bottom, Theme.Spacing.medium)
 
-            Text("Analysing your training history")
+            Text("Analyzing your training history")
                 .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, Theme.Spacing.edgesDefault)

@@ -91,7 +91,7 @@ struct AnalysisEmptyView: View {
                 }
                 .padding(Theme.Spacing.medium)
                 .frame(maxWidth: .infinity)
-                .foregroundColor(Color(.textInverse))
+                .foregroundColor(Color(.white))
                 .background(stats.isEligibleForAnalysis ? Color(.blue) : Color(.secondaryLabel))
                 .cornerRadius(Constants.buttonCornerRadius)
             }
