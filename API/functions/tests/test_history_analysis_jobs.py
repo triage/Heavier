@@ -174,6 +174,15 @@ def test_new_job_starts_queued_and_carries_an_expiry():
     assert doc["report"] is None and doc["error"] is None
     assert doc["expiresAt"] > doc["createdAt"], "reports must self-delete"
     assert doc["attempt"] == 0
+    assert doc["lastReportDate"] is None, "a first report has nothing to compare against"
+
+
+def test_new_job_carries_the_last_report_date_when_given():
+    doc = new_job_document(
+        uid="u1", job_id=VALID_UUID, fingerprint="abc", model="claude-opus-5",
+        last_report_date="2026-08-08",
+    )
+    assert doc["lastReportDate"] == "2026-08-08"
 
 
 def test_only_a_queued_job_may_run():

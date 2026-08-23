@@ -1,5 +1,5 @@
 //
-//  ContentView.swift
+//  RootView.swift
 //  Overload
 //
 //  Created by Eric Schulte on 9/22/20.
@@ -12,66 +12,42 @@ import AppIntents
 import StoreKit
 import TipKit
 
-struct ContentView: View {
-
-    let viewType: RootView.ViewType
-
-    private var searchHidden: Bool = true
-
-    @Environment(\.managedObjectContext) var context
-
-    @State var daySelected: DateComponents?
-    @State private var safeAreaInsets: EdgeInsets = .init()
-
-
-    init(viewType: RootView.ViewType) {
-        self.viewType = viewType
-        searchHidden = viewType == .calendar
-    }
-
-    var body: some View {
-        VStack {
-            if viewType == .calendar {
-                RootCalendarView(context: context)
-            } else {
-                ListView()
-                    .navigationTitle("Exercises")
-            }
-        }
-        .readSafeAreaInsets(into: $safeAreaInsets)
-    }
-}
-
 struct RootView: View {
 
-    enum ViewType {
-        case list
+    /// The three root destinations. Named `RootTab` rather than `Tab` so it does
+    /// not shadow SwiftUI's `Tab`, which builds the tabs themselves below.
+    enum RootTab: Hashable {
+        case exercises
         case calendar
+        case analysis
 
         var icon: Image {
-            if self == .calendar {
-                return Image(systemName: "calendar")
-            } else {
+            switch self {
+            case .exercises:
                 return Image(systemName: "list.dash")
+            case .calendar:
+                return Image(systemName: "calendar")
+            case .analysis:
+                return Image(systemName: "brain")
             }
         }
 
-        func toggled() -> ViewType {
-            return self == .calendar ? .list : .calendar
-        }
-
-        mutating func toggle() {
-            if self == .calendar {
-                self = .list
-            } else {
-                self = .calendar
+        /// VoiceOver only - the tabs themselves are deliberately icon-only.
+        var accessibilityLabel: Text {
+            switch self {
+            case .exercises:
+                return Text("Exercises")
+            case .calendar:
+                return Text("Calendar")
+            case .analysis:
+                return Text("Analysis")
             }
         }
     }
 
     @Environment(\.managedObjectContext) var context
 
-    @State var viewType: ViewType = .list
+    @State private var selectedTab: RootTab = .exercises
     @State var settingsVisible: Bool = false
 
     @StateObject private var trendsService = WorkoutTrendsService()
@@ -81,7 +57,11 @@ struct RootView: View {
     @State private var trendsModalDate: Date = Date()
     @State private var showNotificationPermissionPrompt: Bool = false
     @State private var showWorkoutSummary: Bool = false
-    
+    /// Whether the brain/analysis tab is shown at all. The tab submits a
+    /// user's whole history to a paid agent run, so it stays hidden — not
+    /// just disabled — until there's enough history for that to be worth it.
+    @State private var isAnalysisEligible: Bool = false
+
 #if !APPCLIP
     private let exerciseLookupSiriTip = ExerciseLookupSiriTip()
     private let recordLiftSiriTip = RecordLiftSiriTip()
@@ -106,6 +86,22 @@ struct RootView: View {
         TodayWorkoutStatusService(context: context)
     }
 
+#if !APPCLIP
+    private var analysisStatsService: AnalysisStatsService {
+        AnalysisStatsService(context: context)
+    }
+
+    /// Re-derives tab eligibility from the current history. Cheap (a
+    /// dictionary fetch, no `Lift` faulting), so it's fine to call on every
+    /// save rather than only once per launch.
+    private func refreshAnalysisEligibility() {
+        isAnalysisEligible = analysisStatsService.stats().isEligibleForAnalysis
+        if !isAnalysisEligible, selectedTab == .analysis {
+            selectedTab = .exercises
+        }
+    }
+#endif
+
     var trendsToolbarItem: AnyView? {
         switch trendsService.state {
         case .loading, .dismissed, .ready:
@@ -125,36 +121,74 @@ struct RootView: View {
     
     @Environment(\.requestReview) var requestReview
     
+    /// Sparkles + gear, shared by every tab. Each tab owns its own
+    /// `NavigationStack`, so this is applied three times rather than once.
+    @ToolbarContentBuilder
+    private var rootToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigationBarTrailing) {
+            if let trendsItem = trendsToolbarItem {
+                trendsItem
+            }
+            Button(action: {
+                settingsVisible.toggle()
+            }) {
+                Image(systemName: "gear")
+            }
+        }
+    }
+
     var body: some View {
-        NavigationStack {
-            ContentView(viewType: viewType)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button(action: {
-                            viewType.toggle()
-                        }) {
-                            viewType.toggled().icon
-                        }
-                    }
-                    ToolbarItemGroup(placement: .navigationBarTrailing) {
-                        if let trendsItem = trendsToolbarItem {
-                            trendsItem
-                        }
-                        Button(action: {
-                            settingsVisible.toggle()
-                        }) {
-                            Image(systemName: "gear")
-                        }
-                    }
+        // Each tab holds its own NavigationStack. That is what lets a pushed
+        // ExerciseView hide the tab bar via `.toolbar(.hidden, for: .tabBar)`;
+        // a single stack wrapping the TabView could not.
+        TabView(selection: $selectedTab) {
+            Tab(value: RootTab.exercises) {
+                NavigationStack {
+                    ListView()
+                        .toolbar { rootToolbar }
                 }
+            } label: {
+                RootTab.exercises.icon
+                    .accessibilityLabel(RootTab.exercises.accessibilityLabel)
+            }
+
+            Tab(value: RootTab.calendar) {
+                NavigationStack {
+                    RootCalendarView(context: context)
+                        .toolbar { rootToolbar }
+                }
+            } label: {
+                RootTab.calendar.icon
+                    .accessibilityLabel(RootTab.calendar.accessibilityLabel)
+            }
+
+#if !APPCLIP
+            // Full app only: the analysis submits the user's whole history and
+            // watches a job in Firestore, neither of which belongs in a clip.
+            // Hidden, not just disabled, until there's enough history for the
+            // server to accept a job at all — see `isAnalysisEligible`.
+            if isAnalysisEligible {
+                Tab(value: RootTab.analysis) {
+                    NavigationStack {
+                        AnalysisView()
+                            .toolbar { rootToolbar }
+                    }
+                } label: {
+                    RootTab.analysis.icon
+                        .accessibilityLabel(RootTab.analysis.accessibilityLabel)
+                }
+            }
+#endif
         }
         .accentColor(Color(.accent))
-        .edgesIgnoringSafeArea([.top, .bottom])
         .sheet(isPresented: $settingsVisible, content: {
             SettingsView()
         })
         .onAppear {
             let _ = UserFeatureMessaging.shared
+#if !APPCLIP
+            refreshAnalysisEligibility()
+#endif
             Task {
 #if !APPCLIP
                 await ExerciseLookupSiriTip.appForegrounded.donate()
@@ -168,12 +202,23 @@ struct RootView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+#if !APPCLIP
+            refreshAnalysisEligibility()
+#endif
             Task {
 #if !APPCLIP
                 await ExerciseLookupSiriTip.appForegrounded.donate()
 #endif
             }
         }
+#if !APPCLIP
+        .onReceive(NotificationCenter.default.publisher(for: .NSManagedObjectContextDidSave)) { _ in
+            // Catches a lifter crossing the eligibility threshold mid-session
+            // (e.g. logging their 20th training day) without waiting for a
+            // background/foreground cycle.
+            refreshAnalysisEligibility()
+        }
+#endif
         .onReceive(trendsService.$trends) { markdown in
             // Present the trends modal when the service publishes a non-nil markdown string,
             // but only once per calendar date.
@@ -286,8 +331,7 @@ struct RootView_Previews: PreviewProvider {
             RootView()
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
-            RootView(viewType: .calendar)
-            RootView(viewType: .calendar)
+            RootView()
                 .environment(\.colorScheme, ColorScheme.dark)
         }.environment(\.managedObjectContext, PersistenceController.preview.container.viewContext)
     }

@@ -19,13 +19,26 @@ struct ExerciseView: View {
     /// The three ways of looking at one exercise's history. All show the same lifts;
     /// only the shape changes, which is why they sit behind a segmented control
     /// rather than becoming separate screens.
+    /// Case order is the segmented control's order.
     enum Section: String, CaseIterable, Identifiable {
+        case history
         case calendar
         case charts
-        case history
 
         var id: String { rawValue }
 
+        var icon: String {
+            switch self {
+            case .history:
+                return "clock"
+            case .calendar:
+                return "calendar"
+            case .charts:
+                return "chart.xyaxis.line"
+            }
+        }
+
+        /// VoiceOver only - the control itself is icon-only.
         var label: String {
             switch self {
             case .calendar:
@@ -45,12 +58,16 @@ struct ExerciseView: View {
         /// Clearance above the bottom edge. Without it the control lands on the
         /// home indicator, where the system's edge gesture swallows taps on it.
         static let pickerBottomClearance: CGFloat = 28.0
+        /// Carries the reader's last section choice across every ExerciseView
+        /// and across launches, so returning to any exercise resumes the view
+        /// they were last reading in.
+        static let sectionStorageKey = "exercise_section"
     }
 
     let exercise: Exercise
     let recommendedLift: RecommendedLiftResponse?
 
-    @State private var section: Section = .calendar
+    @AppStorage(Constants.sectionStorageKey) private var section: Section = .history
     @State private var confettiCounter: Int = 10
     @State private var liftViewPresented = false
     /// Set by the calendar or the history list; drives the push to a single date.
@@ -147,7 +164,9 @@ struct ExerciseView: View {
     private var sectionPicker: some View {
         Picker(String(localized: "Section", comment: "Exercise section picker"), selection: $section) {
             ForEach(Section.allCases) { section in
-                Text(section.label).tag(section)
+                Image(systemName: section.icon)
+                    .accessibilityLabel(Text(section.label))
+                    .tag(section)
             }
         }
         .pickerStyle(.segmented)
@@ -238,6 +257,10 @@ struct ExerciseView: View {
             }
         }
         .navigationTitle(exercise.name ?? "")
+        // Owned here rather than at the call sites: ExerciseView is pushed from
+        // the exercises list, from the calendar's day view, and from the trends
+        // sheet, so hiding the bar once here covers every path.
+        .toolbar(.hidden, for: .tabBar)
         .toolbar(
             content: {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {

@@ -89,6 +89,17 @@ import Combine
                 return String(localized: "kg", comment: "Kilograms (abbreviation")
             }
         }
+
+        /// Spelled-out unit name for prose. `label` is the abbreviation used in
+        /// dense numeric UI; this one reads as part of a sentence.
+        var pluralName: String {
+            switch self {
+            case .imperial:
+                return String(localized: "pounds", comment: "Pounds (plural, spelled out)")
+            case .metric:
+                return String(localized: "kilograms", comment: "Kilograms (plural, spelled out)")
+            }
+        }
     }
 
     enum Goal: Int, CustomStringConvertible, CaseIterable, Identifiable {
