@@ -181,6 +181,7 @@ def new_job_document(
     fingerprint: str,
     model: str,
     language: str = "",
+    last_report_date: str = "",
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """The document as first written. `status` starts queued; the worker moves it."""
@@ -192,6 +193,7 @@ def new_job_document(
         "historyFingerprint": fingerprint,
         "model": model,
         "language": language,
+        "lastReportDate": last_report_date or None,
         "progress": [],
         "report": None,
         "error": None,

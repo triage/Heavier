@@ -316,6 +316,16 @@ def test_user_notes_are_included_when_present(conn):
     assert "shoulder injury" in prompt
 
 
+def test_last_report_date_steers_toward_whats_changed(conn):
+    prompt = core.build_user_prompt(overview(conn), last_report_date="2026-08-08")
+    assert "2026-08-08" in prompt
+    assert "changed since then" in prompt
+
+
+def test_no_last_report_date_adds_no_instruction(conn):
+    assert "previous analysis" not in core.build_user_prompt(overview(conn))
+
+
 # --------------------------------------------------------------------------
 # The prompt must stay importable without the agent stack
 # --------------------------------------------------------------------------

@@ -57,7 +57,9 @@ let result = try await Functions.functions()
         "jobId": jobId,        // UUID string you minted and persisted FIRST
         "history": base64Gzip, // base64(gzip(json)) — shape in §5
         "language": "en",      // optional, Locale.preferredLanguages.first
-        "notes": "..."         // optional, ≤200 chars, same as WorkoutTrends
+        "notes": "...",        // optional, ≤200 chars, same as WorkoutTrends
+        "lastReportDate": "2026-08-08" // optional, date of this user's most recent
+                                        // finished report — omit for a first report
     ])
 ```
 
@@ -139,6 +141,7 @@ shows the finished report.
 | `historyFingerprint` | string | Internal dedup key |
 | `attempt` | int | Worker claim count; >1 means a redelivery |
 | `model`, `language`, `notes` | string | As submitted |
+| `lastReportDate` | string? | As submitted; steers the model toward what changed since that date |
 
 `complete` and `failed` are the only terminal states. **Clear the persisted
 in-flight job id once one is reached**, or the next launch re-attaches to a

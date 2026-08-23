@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 import MarkdownUI
 
 /// The finished report.
@@ -20,7 +21,18 @@ struct AnalysisReportView: View {
     }
 
     let report: String
-    let onRegenerate: () -> Void
+    /// Whether the two-week cooldown since this report has elapsed.
+    let canGenerateNewReport: Bool
+    /// When `canGenerateNewReport` is false, the date the footer should name.
+    let nextEligibleDate: Date?
+    let onGenerate: () -> Void
+
+    private static let eligibleDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .long
+        formatter.timeStyle = .none
+        return formatter
+    }()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,8 +54,41 @@ struct AnalysisReportView: View {
                     .padding(.vertical, Theme.Spacing.large)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            footer
         }
         .background(Color(.systemBackground))
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        if canGenerateNewReport {
+            Button(action: {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                onGenerate()
+            }) {
+                HStack {
+                    Image(systemName: "sparkles")
+                    Text("Generate new analysis")
+                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                }
+                .padding(Theme.Spacing.medium)
+                .frame(maxWidth: .infinity)
+                .foregroundColor(Color(.white))
+                .background(Color(.blue))
+                .cornerRadius(Constants.buttonCornerRadius)
+            }
+            .padding(.horizontal, Theme.Spacing.edgesDefault)
+            .padding(.bottom, Theme.Spacing.large)
+        } else if let nextEligibleDate {
+            Text("Your next analysis is available \(Self.eligibleDateFormatter.string(from: nextEligibleDate))")
+                .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.Spacing.edgesDefault)
+                .padding(.bottom, Theme.Spacing.large)
+        }
     }
 }
 
@@ -67,12 +112,30 @@ struct AnalysisReportView_Previews: PreviewProvider {
 
     static var previews: some View {
         Group {
-            AnalysisReportView(report: sample, onRegenerate: {})
-                .previewDisplayName("Light")
+            AnalysisReportView(
+                report: sample,
+                canGenerateNewReport: true,
+                nextEligibleDate: nil,
+                onGenerate: {}
+            )
+            .previewDisplayName("Eligible")
 
-            AnalysisReportView(report: sample, onRegenerate: {})
-                .preferredColorScheme(.dark)
-                .previewDisplayName("Dark")
+            AnalysisReportView(
+                report: sample,
+                canGenerateNewReport: false,
+                nextEligibleDate: Date().addingTimeInterval(9 * 24 * 60 * 60),
+                onGenerate: {}
+            )
+            .previewDisplayName("Cooling down")
+
+            AnalysisReportView(
+                report: sample,
+                canGenerateNewReport: true,
+                nextEligibleDate: nil,
+                onGenerate: {}
+            )
+            .preferredColorScheme(.dark)
+            .previewDisplayName("Dark")
         }
     }
 }

@@ -91,11 +91,16 @@ def build_user_prompt(
     digest: dict[str, Any],
     preferred_language: str = "",
     user_notes: str = "",
+    last_report_date: str = "",
 ) -> str:
     """The dynamic, per-user turn: the seed digest plus any user context.
 
     Pre-seeding the digest rather than making the agent call `overview()` saves a
     round trip and guarantees it starts from the same orientation every time.
+
+    `last_report_date` (ISO 'YYYY-MM-DD', when this isn't the lifter's first
+    report) steers the agent toward what changed since then rather than
+    re-narrating the whole history again.
     """
     sections = [
         "Here is a deterministic summary of this lifter's complete history. "
@@ -103,6 +108,14 @@ def build_user_prompt(
         "anything that looks worth explaining.",
         "```json\n" + json.dumps(digest, ensure_ascii=False, indent=2) + "\n```",
     ]
+
+    if last_report_date:
+        sections.append(
+            f"This lifter's previous analysis was written on {last_report_date}. "
+            "Focus this report on what has changed since then — progress, new "
+            "plateaus, shifts in frequency or split — rather than re-covering "
+            "ground the earlier report already established."
+        )
 
     coverage = (digest.get("movement_type_coverage") or {}).get("classified_fraction")
     if coverage is not None and coverage < MIN_CLASSIFIED_FRACTION:

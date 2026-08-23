@@ -129,7 +129,9 @@ def _analyse(job_ref, job: dict) -> tuple[str, dict[str, Any]]:
     if digest.get("empty"):
         raise ValueError("history contains no lifts")
 
-    prompt = core.build_user_prompt(digest, job.get("language") or "", job.get("notes") or "")
+    prompt = core.build_user_prompt(
+        digest, job.get("language") or "", job.get("notes") or "", job.get("lastReportDate") or "",
+    )
 
     progress = _ProgressWriter(job_ref)
 

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// What the analysis tab shows before a report exists: the size of the history
 /// the user has built, then the offer to have it analysed.
@@ -83,7 +84,10 @@ struct AnalysisEmptyView: View {
                     .padding(.horizontal, Theme.Spacing.edgesDefault)
             }
 
-            Button(action: onGenerate) {
+            Button(action: {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                onGenerate()
+            }) {
                 HStack {
                     Image(systemName: "sparkles")
                     Text("Generate detailed analysis")

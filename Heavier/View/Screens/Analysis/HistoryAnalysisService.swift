@@ -24,7 +24,7 @@ import FirebaseFunctions
 @Observable
 final class HistoryAnalysisService {
 
-    enum State {
+    enum State: Equatable {
         case idle
         case submitting
         /// Tool names the worker has run so far. Coalesced by the server, so
@@ -32,6 +32,15 @@ final class HistoryAnalysisService {
         case running(progress: [String])
         case complete(report: String)
         case failed(message: String)
+    }
+
+    /// One finished report, kept locally so the report is available offline and
+    /// instantly on launch — no Firestore round trip to show the user something
+    /// they've already been sent. A value-type mirror of the `AnalysisReport`
+    /// managed object, so callers never touch a managed object off its context.
+    struct ReportRecord: Equatable {
+        let date: Date
+        let report: String
     }
 
     private enum Constants {
@@ -43,9 +52,6 @@ final class HistoryAnalysisService {
         /// the submit call, so a response lost to a backgrounded app still
         /// leaves us knowing where to listen.
         static let inFlightJobIdKey = "historyAnalysis.inFlightJobId"
-        /// The last job that finished, so relaunching shows the report again
-        /// rather than an empty state the user has already moved past.
-        static let lastCompletedJobIdKey = "historyAnalysis.lastCompletedJobId"
 
         /// The worker can be killed without ever running its own error path, and
         /// there is no server-side watchdog. Past this, a job still claiming to
@@ -60,6 +66,10 @@ final class HistoryAnalysisService {
         /// The server truncates notes at 200 characters; no reason to send more.
         static let maximumNotesLength = 200
 
+        /// A report describes trends over months; there is nothing new worth
+        /// paying to say again until enough time has passed to show movement.
+        static let regenerationCooldown: TimeInterval = 14 * 24 * 60 * 60
+
         static let statusComplete = "complete"
         static let statusFailed = "failed"
     }
@@ -68,6 +78,9 @@ final class HistoryAnalysisService {
 
     private let container: NSPersistentContainer
     private let payloadBuilder: HistoryPayloadBuilder
+
+    /// Oldest first. Only the latest is ever shown, but every report is kept.
+    private(set) var records: [ReportRecord]
 
     private var listener: ListenerRegistration?
     private var watchdog: Task<Void, Never>?
@@ -81,6 +94,13 @@ final class HistoryAnalysisService {
     ) {
         self.container = container
         self.payloadBuilder = payloadBuilder
+        self.records = Self.loadRecords(context: container.viewContext)
+        // A report already on disk means there is something to show the instant
+        // the view appears — no reason to start at `.idle` and flash an empty
+        // state the async `restore()` will immediately replace.
+        if let latest = records.last {
+            state = .complete(report: latest.report)
+        }
     }
 
     var isBusy: Bool {
@@ -92,24 +112,39 @@ final class HistoryAnalysisService {
         }
     }
 
-    /// Reconnects to whatever was happening last time the screen was open: a job
-    /// still running, or the report from the last one that finished.
+    /// The most recent report's date, if any — sent to the server so the model
+    /// can focus on what changed, and shown to gate the next generate button.
+    var lastReportDate: Date? {
+        records.last?.date
+    }
+
+    /// Once true, a new report may be requested. `records` starts empty, so a
+    /// first-time user is eligible from the start.
+    var canGenerateNewReport: Bool {
+        guard let lastReportDate else {
+            return true
+        }
+        return Date() >= lastReportDate.addingTimeInterval(Constants.regenerationCooldown)
+    }
+
+    /// When `canGenerateNewReport` is false, the date it turns true.
+    var nextEligibleDate: Date? {
+        lastReportDate?.addingTimeInterval(Constants.regenerationCooldown)
+    }
+
+    /// Reconnects to a job still running last time the screen was open. A
+    /// finished report needs no reconnection — `init` already restored it.
     func restore() async {
-        guard case .idle = state else {
+        guard let inFlight = UserDefaults.standard.string(forKey: Constants.inFlightJobIdKey) else {
             return
         }
-
-        if let inFlight = UserDefaults.standard.string(forKey: Constants.inFlightJobIdKey) {
-            state = .running(progress: [])
-            await observe(jobId: inFlight)
-        } else if let completed = UserDefaults.standard.string(forKey: Constants.lastCompletedJobIdKey) {
-            await loadFinishedReport(jobId: completed)
-        }
+        state = .running(progress: [])
+        await observe(jobId: inFlight)
     }
 
     /// Submits the user's history for analysis and starts watching the job.
     func generate() async {
-        guard !isBusy else {
+        guard !isBusy, canGenerateNewReport else {
             return
         }
         state = .submitting
@@ -167,13 +202,6 @@ final class HistoryAnalysisService {
         await generate()
     }
 
-    /// Discards the report on screen and returns to the empty state.
-    func dismissReport() {
-        stopObserving()
-        UserDefaults.standard.removeObject(forKey: Constants.lastCompletedJobIdKey)
-        state = .idle
-    }
-
     // MARK: - Submitting
 
     private func submit(jobId: String, history: String) async throws -> String {
@@ -189,6 +217,11 @@ final class HistoryAnalysisService {
         let notes = Settings.shared.userNotes
         if !notes.isEmpty {
             params["notes"] = String(notes.prefix(Constants.maximumNotesLength))
+        }
+        if let lastReportDate {
+            // The server only ever quotes this back to the model, so a plain
+            // calendar day is enough context for "what's changed since then".
+            params["lastReportDate"] = Self.dayFormatter.string(from: lastReportDate)
         }
 
         let response = try await Functions.functions()
@@ -293,28 +326,6 @@ final class HistoryAnalysisService {
         }
     }
 
-    /// Restores a finished report without attaching a listener. Firestore's
-    /// local cache usually answers this offline and instantly.
-    private func loadFinishedReport(jobId: String) async {
-        guard let uid = try? await authenticatedUid() else {
-            return
-        }
-        let document = Firestore.firestore()
-            .collection(Constants.usersCollection).document(uid)
-            .collection(Constants.analysesCollection).document(jobId)
-
-        guard let snapshot = try? await document.getDocument(),
-              let report = snapshot.data()?["report"] as? String,
-              !report.isEmpty else {
-            // The document has aged out of its 30-day TTL, or belongs to a uid
-            // this install no longer has. Nothing to show; the empty state is
-            // the honest answer.
-            UserDefaults.standard.removeObject(forKey: Constants.lastCompletedJobIdKey)
-            return
-        }
-        state = .complete(report: report)
-    }
-
     /// The client owns liveness: a worker killed by an eviction or an OOM never
     /// runs its own error path, and nothing server-side will notice.
     private func startWatchdog() {
@@ -369,9 +380,7 @@ final class HistoryAnalysisService {
     private func finish(report: String) {
         stopObserving()
         UserDefaults.standard.removeObject(forKey: Constants.inFlightJobIdKey)
-        if let jobId = observedJobId {
-            UserDefaults.standard.set(jobId, forKey: Constants.lastCompletedJobIdKey)
-        }
+        persist(ReportRecord(date: Date(), report: report))
         state = .complete(report: report)
     }
 
@@ -391,5 +400,44 @@ final class HistoryAnalysisService {
         observedJobId = nil
         observationStarted = nil
         documentSeen = false
+    }
+
+    // MARK: - Local persistence
+    //
+    // Reports live in Core Data (`AnalysisReport`, `Overload 10.xcdatamodel`)
+    // rather than UserDefaults: a report is user data worth backing up and
+    // inspecting like the rest of their history, not a preference.
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .iso8601)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    private static func loadRecords(context: NSManagedObjectContext) -> [ReportRecord] {
+        let request: NSFetchRequest<AnalysisReport> = AnalysisReport.fetchRequest()
+        request.sortDescriptors = [NSSortDescriptor(keyPath: \AnalysisReport.date, ascending: true)]
+        guard let managedReports = try? context.fetch(request) else {
+            return []
+        }
+        return managedReports.compactMap { managed in
+            guard let date = managed.date, let report = managed.report else {
+                return nil
+            }
+            return ReportRecord(date: date, report: report)
+        }
+    }
+
+    private func persist(_ record: ReportRecord) {
+        records.append(record)
+        let context = container.viewContext
+        let managed = AnalysisReport(context: context)
+        managed.id = UUID()
+        managed.date = record.date
+        managed.report = record.report
+        try? context.save()
     }
 }

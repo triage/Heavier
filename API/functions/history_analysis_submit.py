@@ -103,9 +103,14 @@ def history_analysis_submit(req: https_fn.CallableRequest) -> dict:
     _enforce_rate_limit(analyses, uid)
 
     language = str(data.get("language") or "")[:16]
+    # The client's record of when it last saw a finished report for this user.
+    # Free-text as far as this endpoint is concerned — the prompt only ever
+    # quotes it back, never parses it — so it's length-capped like `notes`
+    # rather than validated as a date.
+    last_report_date = str(data.get("lastReportDate") or "")[:32]
     document = new_job_document(
         uid=uid, job_id=job_id, fingerprint=fingerprint,
-        model=CLAUDE_OPUS_MODEL, language=language,
+        model=CLAUDE_OPUS_MODEL, language=language, last_report_date=last_report_date,
     )
     notes = data.get("notes")
     if notes:
