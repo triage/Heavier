@@ -48,6 +48,6 @@ jobs:
           source API/functions/venv/bin/activate
           python3.13 -V
           cd API
-          firebase deploy --only functions,firestore:rules,firestore:indexes --non-interactive
+          firebase deploy --only functions,firestore:rules,firestore:indexes --non-interactive --force
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
