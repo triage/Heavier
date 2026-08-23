@@ -92,17 +92,19 @@ def history_analysis_submit(req: https_fn.CallableRequest) -> dict:
         return {"jobId": job_id, "status": existing.to_dict().get("status"), "cached": False}
 
     fingerprint = history_fingerprint(payload)
+    language = str(data.get("language") or "")[:16]
 
     # Business idempotency, a different question: the data itself hasn't
     # changed, so there is nothing new to say and no reason to pay again.
-    previous = _completed_job_with_fingerprint(analyses, fingerprint)
+    # Keyed on language too — an unchanged history requested in a different
+    # language is a different report, not a repeat of the same request.
+    previous = _completed_job_with_fingerprint(analyses, fingerprint, language)
     if previous is not None:
         logger.info(f"history_analysis_submit: unchanged history, reusing {previous.id}")
         return {"jobId": previous.id, "status": STATUS_COMPLETE, "cached": True}
 
     _enforce_rate_limit(analyses, uid)
 
-    language = str(data.get("language") or "")[:16]
     # The client's record of when it last saw a finished report for this user.
     # Free-text as far as this endpoint is concerned — the prompt only ever
     # quotes it back, never parses it — so it's length-capped like `notes`
@@ -143,12 +145,17 @@ def history_analysis_submit(req: https_fn.CallableRequest) -> dict:
     return {"jobId": job_id, "status": document["status"], "cached": False}
 
 
-def _completed_job_with_fingerprint(analyses, fingerprint: str):
-    """The most recent successful analysis of byte-identical history, if any."""
+def _completed_job_with_fingerprint(analyses, fingerprint: str, language: str):
+    """The most recent successful analysis of byte-identical history in the
+    same language, if any. Language is part of the cache key, not just the
+    fingerprint — otherwise a request in a new language could silently be
+    answered with an old report written in a different one.
+    """
     hits = (
         analyses
         .where(filter=firestore.FieldFilter("historyFingerprint", "==", fingerprint))
         .where(filter=firestore.FieldFilter("status", "==", STATUS_COMPLETE))
+        .where(filter=firestore.FieldFilter("language", "==", language))
         .limit(1)
         .get()
     )

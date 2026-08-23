@@ -69,8 +69,9 @@ Response:
 { "jobId": "3f2504e0-...", "status": "queued", "cached": false }
 ```
 
-`cached: true` means an identical history was already analysed and you were
-handed that earlier job's id — attach your listener to the **returned** `jobId`,
+`cached: true` means an identical history, in the same `language`, was already
+analysed and you were handed that earlier job's id — attach your listener to
+the **returned** `jobId`,
 not the one you sent.
 
 ### Mint the job id before the network call
