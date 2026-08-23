@@ -97,4 +97,59 @@ struct HistoryAnalysisServiceTests {
 
         #expect(service.canGenerateNewReport)
     }
+
+    // MARK: - Push registration
+    //
+    // The permission dialog and the submit race freely: either can finish
+    // first. Whichever finishes second has to be the one that registers, or a
+    // user who answers the prompt slowly never gets their notification.
+
+    private final class SpyRegistrar: PushTokenRegistering {
+        private(set) var registered: [String] = []
+        func registerIfAuthorized(jobId: String) async {
+            registered.append(jobId)
+        }
+    }
+
+    @Test func registersThePushTokenWhenThePromptIsAnsweredBeforeTheJobIsKnown() async {
+        let registrar = SpyRegistrar()
+        let service = HistoryAnalysisService(container: createContainer(), pushTokenService: registrar)
+
+        await service.enablePushNotification()
+        await service.registerPushIfNeeded(jobId: "job-1")
+
+        #expect(registrar.registered == ["job-1"])
+    }
+
+    @Test func registersThePushTokenWhenTheJobIsKnownBeforeThePromptIsAnswered() async {
+        let registrar = SpyRegistrar()
+        let service = HistoryAnalysisService(container: createContainer(), pushTokenService: registrar)
+
+        await service.registerPushIfNeeded(jobId: "job-1")
+        await service.enablePushNotification()
+
+        #expect(registrar.registered == ["job-1"])
+    }
+
+    @Test func doesNotRegisterAPushTokenTheUserNeverAskedFor() async {
+        let registrar = SpyRegistrar()
+        let service = HistoryAnalysisService(container: createContainer(), pushTokenService: registrar)
+
+        await service.registerPushIfNeeded(jobId: "job-1")
+
+        #expect(registrar.registered.isEmpty)
+    }
+
+    @Test func registersAgainstTheJobIdTheServerNamed() async {
+        // A cached submit hands back an earlier job's id. The token has to go
+        // to the job that will actually complete, not the one we minted.
+        let registrar = SpyRegistrar()
+        let service = HistoryAnalysisService(container: createContainer(), pushTokenService: registrar)
+
+        await service.enablePushNotification()
+        await service.registerPushIfNeeded(jobId: "minted-id")
+        await service.registerPushIfNeeded(jobId: "server-id")
+
+        #expect(registrar.registered == ["minted-id", "server-id"])
+    }
 }

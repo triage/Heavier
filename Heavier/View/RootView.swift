@@ -295,6 +295,21 @@ struct RootView: View {
                 notificationCoordinator.showWorkoutSummary = false
             }
         }
+#if !APPCLIP
+        .onReceive(notificationCoordinator.$pendingAnalysisJobId) { jobId in
+            guard jobId != nil else {
+                return
+            }
+            // The tab is only hidden below the eligibility threshold, and a
+            // user who has a finished analysis is well past it — but the push
+            // can arrive before this launch has computed that.
+            refreshAnalysisEligibility()
+            selectedTab = .analysis
+            // `AnalysisView` reattaches to the in-flight job on appear, so the
+            // report is on screen without the id having to be threaded through.
+            notificationCoordinator.pendingAnalysisJobId = nil
+        }
+#endif
     }
 
     private func loadTrendsIfNeeded() async {
