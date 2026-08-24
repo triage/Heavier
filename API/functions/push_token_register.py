@@ -86,7 +86,10 @@ def job_document(uid: str, job_id: str):
 
 
 @https_fn.on_call(
-    memory=options.MemoryOption.MB_256,
+    # 256 MiB is not enough: the Firestore client alone takes an instance just
+    # past it ("Memory limit of 256 MiB exceeded with 257 MiB used"). Matches
+    # `history_analysis_submit`.
+    memory=options.MemoryOption.MB_512,
     timeout_sec=30,
     # Consistent with `history_analysis_submit`: no client implements App Check
     # yet, so enforcing it here would reject every request. See the note there.
