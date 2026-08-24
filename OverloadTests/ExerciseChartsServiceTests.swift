@@ -193,4 +193,156 @@ struct ExerciseChartsServiceTests {
         let session = try #require(service().sessions(for: lifts).first)
         #expect(session.relativeIntensity == nil)
     }
+
+    // MARK: - Rep metrics
+
+    @Test func totalRepsMultipliesSetsByRepsAcrossTheSession() throws {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 10, weight: 0, timestamp: date(1)),
+            StubLift(sets: 1, reps: 8, weight: 0, timestamp: date(1))
+        ]
+
+        let session = try #require(service().sessions(for: lifts).first)
+        #expect(session.totalReps == 38)
+    }
+
+    @Test func bodyweightSessionsStillReportRepVolume() throws {
+        // The point of the rep charts: unloaded work has a number that moves.
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 10, weight: 0, timestamp: date(1))
+        ]
+
+        let session = try #require(service().sessions(for: lifts).first)
+        #expect(session.volume == 0)
+        #expect(session.totalReps == 30)
+    }
+
+    @Test func bestSetRepsIsTheLongestSingleSet() throws {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 8, weight: 0, timestamp: date(1)),
+            StubLift(sets: 1, reps: 14, weight: 0, timestamp: date(1))
+        ]
+
+        let session = try #require(service().sessions(for: lifts).first)
+        #expect(session.bestSetReps == 14)
+    }
+
+    @Test func averageRepsPerSetWeightsBySetCount() throws {
+        // 3×8 plus 1×14 is 38 reps over 4 sets: 9.5, not the 11 a naive mean gives.
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 8, weight: 0, timestamp: date(1)),
+            StubLift(sets: 1, reps: 14, weight: 0, timestamp: date(1))
+        ]
+
+        let session = try #require(service().sessions(for: lifts).first)
+        #expect(abs(session.averageRepsPerSet - 9.5) < 0.01)
+    }
+
+    @Test func averageRepsPerSetIsZeroWhenNoSetsWereRecorded() throws {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 0, reps: 0, weight: 0, timestamp: date(1))
+        ]
+
+        let session = try #require(service().sessions(for: lifts).first)
+        #expect(session.averageRepsPerSet == 0)
+    }
+
+    // MARK: - Rep intensity
+
+    @Test func repIntensityComparesBestSetToBestSetSoFar() throws {
+        // Day 1 sets the benchmark at 20 reps. Day 2's best of 15 is 75% of it.
+        let lifts: [AnyLift] = [
+            StubLift(sets: 1, reps: 20, weight: 0, timestamp: date(1)),
+            StubLift(sets: 1, reps: 15, weight: 0, timestamp: date(2))
+        ]
+
+        let sessions = service().sessions(for: lifts)
+        let intensity = try #require(sessions.last?.repIntensity)
+        #expect(abs(intensity - 75) < 0.01)
+    }
+
+    @Test func repIntensityReadsFullOnEveryRepPersonalRecord() throws {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 1, reps: 10, weight: 0, timestamp: date(1)),
+            StubLift(sets: 1, reps: 12, weight: 0, timestamp: date(2))
+        ]
+
+        let sessions = service().sessions(for: lifts)
+        let intensity = try #require(sessions.last?.repIntensity)
+        #expect(abs(intensity - 100) < 0.01)
+    }
+
+    @Test func repIntensityIgnoresLaterSessionsWhenSettingTheBenchmark() throws {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 1, reps: 10, weight: 0, timestamp: date(1)),
+            StubLift(sets: 1, reps: 30, weight: 0, timestamp: date(2))
+        ]
+
+        let sessions = service().sessions(for: lifts)
+        let intensity = try #require(sessions.first?.repIntensity)
+        #expect(abs(intensity - 100) < 0.01)
+    }
+
+    @Test func sessionsWithoutRepsHaveNoRepIntensity() throws {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 1, reps: 0, weight: 0, timestamp: date(1))
+        ]
+
+        let session = try #require(service().sessions(for: lifts).first)
+        #expect(session.repIntensity == nil)
+    }
+
+    // MARK: - Chart style
+
+    @Test func unloadedHistoryIsChartedByReps() {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 10, weight: 0, timestamp: date(1)),
+            StubLift(sets: 3, reps: 11, weight: 0, timestamp: date(2))
+        ]
+
+        #expect(service().style(for: lifts) == .bodyweight)
+    }
+
+    @Test func loadedHistoryIsChartedByWeight() {
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 5, weight: 100, timestamp: date(1)),
+            StubLift(sets: 3, reps: 5, weight: 105, timestamp: date(2))
+        ]
+
+        #expect(service().style(for: lifts) == .loaded)
+    }
+
+    @Test func aFewWeightedSessionsDoNotFlipAMostlyUnloadedHistory() {
+        // Adding a belt to the last of ten sessions of pull-ups should not put the
+        // other nine back on an axis where they read as zero.
+        var lifts: [AnyLift] = (1...9).map { day in
+            StubLift(sets: 3, reps: 10, weight: 0, timestamp: date(day))
+        }
+        lifts.append(StubLift(sets: 3, reps: 6, weight: 10, timestamp: date(10)))
+
+        #expect(service().style(for: lifts) == .bodyweight)
+    }
+
+    @Test func aMostlyWeightedHistoryStaysOnWeightCharts() {
+        var lifts: [AnyLift] = (1...9).map { day in
+            StubLift(sets: 3, reps: 6, weight: 10, timestamp: date(day))
+        }
+        lifts.append(StubLift(sets: 3, reps: 10, weight: 0, timestamp: date(10)))
+
+        #expect(service().style(for: lifts) == .loaded)
+    }
+
+    @Test func anEvenSplitStaysOnWeightCharts() {
+        // A tie means the load is a real part of the history, so keep the weight axes.
+        let lifts: [AnyLift] = [
+            StubLift(sets: 3, reps: 10, weight: 0, timestamp: date(1)),
+            StubLift(sets: 3, reps: 6, weight: 10, timestamp: date(2))
+        ]
+
+        #expect(service().style(for: lifts) == .loaded)
+    }
+
+    @Test func anEmptyHistoryDefaultsToWeightCharts() {
+        #expect(service().style(for: []) == .loaded)
+    }
 }
