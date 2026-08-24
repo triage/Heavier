@@ -84,6 +84,8 @@
 		0784FF612F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF622F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
+		07A11500000000000000BB05 /* PushTokenService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000BB04 /* PushTokenService.swift */; };
+		07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000BB06 /* PushTokenServiceTests.swift */; };
 		0784FF652F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
 		0784FF662F2C5DBF0037EECF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCB22D1F4DF900507CDC /* AppDelegate.swift */; };
 		0784FF672F2C5DBF0037EECF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCB22D1F4DF900507CDC /* AppDelegate.swift */; };
@@ -283,6 +285,7 @@
 		07A11500000000000000AA27 /* HistoryAnalysisServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA26 /* HistoryAnalysisServiceTests.swift */; };
 		07A11500000000000000AA31 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA30 /* FirebaseAuth */; };
 		07A11500000000000000AA33 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA32 /* FirebaseFirestore */; };
+		07A11500000000000000BB03 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000BB02 /* FirebaseMessaging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -397,6 +400,8 @@
 		07A11500000000000000AA01 /* AnalysisView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisView.swift; sourceTree = "<group>"; };
 		0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionView.swift; sourceTree = "<group>"; };
 		0784FF632F2C5CC80037EECF /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		07A11500000000000000BB04 /* PushTokenService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushTokenService.swift; sourceTree = "<group>"; };
+		07A11500000000000000BB06 /* PushTokenServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushTokenServiceTests.swift; sourceTree = "<group>"; };
 		0784FF682F2E6E800037EECF /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = Base; path = "Base.lproj/exercises-default.json"; sourceTree = "<group>"; };
 		0784FF6C2F2E6E850037EECF /* en */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = en; path = "en.lproj/exercises-default.json"; sourceTree = "<group>"; };
 		0784FF6D2F2E726A0037EECF /* Exercises.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Exercises.xcstrings; sourceTree = "<group>"; };
@@ -520,6 +525,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				07A11500000000000000AA33 /* FirebaseFirestore in Frameworks */,
+				07A11500000000000000BB03 /* FirebaseMessaging in Frameworks */,
 				07A11500000000000000AA31 /* FirebaseAuth in Frameworks */,
 				0723C32C2D1526A2002F5E22 /* ConfettiSwiftUI in Frameworks */,
 				0753DCB12D1F4B2400507CDC /* FirebaseAnalyticsWithoutAdIdSupport in Frameworks */,
@@ -663,6 +669,7 @@
 				07A11500000000000000AA24 /* DataGzipTests.swift */,
 				07A11500000000000000AA22 /* HistoryPayloadBuilderTests.swift */,
 				07A11500000000000000AA26 /* HistoryAnalysisServiceTests.swift */,
+				07A11500000000000000BB06 /* PushTokenServiceTests.swift */,
 				07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */,
 				9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */,
 				326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */,
@@ -998,6 +1005,7 @@
 			isa = PBXGroup;
 			children = (
 				0784FF632F2C5CC80037EECF /* NotificationManager.swift */,
+				07A11500000000000000BB04 /* PushTokenService.swift */,
 				07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */,
 				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
 			);
@@ -1208,6 +1216,7 @@
 			packageProductDependencies = (
 				07A11500000000000000AA30 /* FirebaseAuth */,
 				07A11500000000000000AA32 /* FirebaseFirestore */,
+				07A11500000000000000BB02 /* FirebaseMessaging */,
 				0702215D256DFA2C00456C4C /* HorizonCalendar */,
 				796A43F12586CDF20066A2F3 /* SwiftlySearch */,
 				79DF5E5125A16DE2000067E4 /* SwiftUIPager */,
@@ -1497,6 +1506,7 @@
 				0721F3192D24F56900E4515B /* ExerciseDataBackfiller.swift in Sources */,
 				07834FE12F37967D0060FF31 /* ExerciseLookupSiriTip.swift in Sources */,
 				0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */,
+				07A11500000000000000BB05 /* PushTokenService.swift in Sources */,
 				0705CFB425373AAA00756220 /* Exercise+FetchRequest.swift in Sources */,
 				3A217D2428B1590400E4EA29 /* Binding+MapToBool.swift in Sources */,
 				079E746F256A0A8A00D87F98 /* NavigationLazyView.swift in Sources */,
@@ -1559,6 +1569,7 @@
 				07A11500000000000000AA25 /* DataGzipTests.swift in Sources */,
 				07A11500000000000000AA23 /* HistoryPayloadBuilderTests.swift in Sources */,
 				07A11500000000000000AA27 /* HistoryAnalysisServiceTests.swift in Sources */,
+				07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */,
 				07A11500000000000000AA21 /* AnalysisStatsServiceTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
 				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,
@@ -2223,6 +2234,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		07A11500000000000000BB02 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 79B6BA0125ADEBA6008EC2DC /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 

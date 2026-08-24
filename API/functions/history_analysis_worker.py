@@ -86,7 +86,21 @@ def history_analysis_worker(event: firestore_fn.Event[firestore_fn.DocumentSnaps
         "finishedAt": datetime.now(timezone.utc),
     })
     _delete_payload(job_ref)
+    _notify(job_ref)
     logger.info(f"history_analysis_worker: {job_id} complete ({usage.get('toolCalls')} tool calls)")
+
+
+def _notify(job_ref) -> None:
+    """Tell the user their report is ready.
+
+    Imported here rather than at module scope for the same reason as the agent
+    stack: a cold instance that never completes a job should not pay for it.
+    Failures are contained inside `notify_complete` — a job that has produced a
+    report is finished, whatever happens to the push.
+    """
+    from history_analysis_push import notify_complete
+
+    notify_complete(job_ref)
 
 
 def _claim(job_ref) -> bool:

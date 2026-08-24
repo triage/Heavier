@@ -23,3 +23,25 @@ FUNCTIONS_DIR = Path(__file__).resolve().parent.parent
 
 if str(FUNCTIONS_DIR) not in sys.path:
     sys.path.insert(0, str(FUNCTIONS_DIR))
+
+
+def use_real_firebase_modules() -> None:
+    """Undo the `sys.modules` mocking other test modules install at import time.
+
+    Several older test modules replace `firebase_functions` (and sometimes
+    `firebase_admin`) with a `MagicMock` when they are imported, and pytest
+    collects alphabetically — so a module that needs the *real* thing gets
+    whatever the run happened to leave behind. A test asserting on
+    `https_fn.HttpsError` then passes alone and fails in a full run.
+
+    Dropping the mocks lets the next import bind the real module. Modules
+    already imported against a mock keep the mock they captured, which is what
+    those tests want.
+    """
+    import sys
+    from unittest.mock import MagicMock
+
+    for name in list(sys.modules):
+        if name.split(".")[0] in ("firebase_functions", "firebase_admin"):
+            if isinstance(sys.modules[name], MagicMock):
+                del sys.modules[name]

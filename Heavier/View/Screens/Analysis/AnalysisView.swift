@@ -65,7 +65,19 @@ struct AnalysisView: View {
     /// delay the submit, and a slow submit must not delay the prompt.
     private func beginGenerating() {
         Task { await service.generate() }
-        Task { await NotificationManager.shared.requestPermission() }
+        Task {
+            let manager = NotificationManager.shared
+            // `optIn: false`: this asks for permission to deliver one push the
+            // user just requested, not to subscribe them to workout summaries.
+            await manager.requestPermission(optIn: false)
+            await manager.refreshAuthorizationStatus()
+            // The status rather than the call's result, because a user who
+            // granted permission on an earlier run sees no dialog at all.
+            guard manager.authorizationStatus == .authorized else {
+                return
+            }
+            await service.enablePushNotification()
+        }
     }
 }
 

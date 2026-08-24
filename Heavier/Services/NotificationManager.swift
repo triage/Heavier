@@ -16,12 +16,21 @@ protocol NotificationManaging: AnyObject, ObservableObject {
     var isOptedIn: Bool { get set }
     
     func refreshAuthorizationStatus() async
-    func requestPermission() async -> Bool
+    func requestPermission(optIn: Bool) async -> Bool
     func subscribe() async
     func unsubscribe()
     func openAppSettings()
     func scheduleWorkoutSummaryNotification()
     func cancelWorkoutSummaryNotification()
+}
+
+extension NotificationManaging {
+    /// The common case: asking for permission *is* the opt-in. Protocol
+    /// requirements cannot carry default arguments, so this supplies it.
+    @discardableResult
+    func requestPermission() async -> Bool {
+        await requestPermission(optIn: true)
+    }
 }
 
 /// Manages local notifications for workout summaries
@@ -32,6 +41,9 @@ final class NotificationManager: NSObject, ObservableObject, NotificationManagin
 
     /// Notification category identifier for workout summary
     static let workoutSummaryCategory = "WORKOUT_SUMMARY"
+    /// Category of the remote push sent when a history analysis finishes.
+    /// Matches `CATEGORY` in `history_analysis_push.py`.
+    static let analysisCompleteCategory = "ANALYSIS_COMPLETE"
     /// Notification identifier for the scheduled workout summary
     static let workoutSummaryNotificationId = "workout_summary_notification"
 
@@ -58,9 +70,16 @@ final class NotificationManager: NSObject, ObservableObject, NotificationManagin
     }
 
     /// Request notification permissions
+    ///
+    /// - Parameter optIn: Whether granting also subscribes the user to the
+    ///   workout summary notification. True for the Settings toggle and the
+    ///   summary prompt, which are asking for exactly that. False for the
+    ///   analysis screen, which needs authorization for a push the user has
+    ///   already requested by starting a job — enrolling them in an unrelated
+    ///   recurring notification is not part of what they agreed to.
     /// - Returns: Whether permission was granted
     @discardableResult
-    func requestPermission() async -> Bool {
+    func requestPermission(optIn: Bool = true) async -> Bool {
         do {
             let granted = try await UNUserNotificationCenter.current().requestAuthorization(
                 options: [.alert, .sound, .badge]
@@ -68,8 +87,13 @@ final class NotificationManager: NSObject, ObservableObject, NotificationManagin
             await refreshAuthorizationStatus()
 
             if granted {
-                isOptedIn = true
+                if optIn {
+                    isOptedIn = true
+                }
                 setupNotificationCategories()
+                // Remote pushes need an APNs registration; local notifications
+                // do not. Harmless when nothing ever sends one.
+                UIApplication.shared.registerForRemoteNotifications()
             }
 
             return granted
@@ -81,13 +105,19 @@ final class NotificationManager: NSObject, ObservableObject, NotificationManagin
 
     /// Setup notification categories for handling actions
     private func setupNotificationCategories() {
-        let category = UNNotificationCategory(
+        let summary = UNNotificationCategory(
             identifier: Self.workoutSummaryCategory,
             actions: [],
             intentIdentifiers: [],
             options: .customDismissAction
         )
-        UNUserNotificationCenter.current().setNotificationCategories([category])
+        let analysis = UNNotificationCategory(
+            identifier: Self.analysisCompleteCategory,
+            actions: [],
+            intentIdentifiers: [],
+            options: .customDismissAction
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([summary, analysis])
     }
 
     /// Schedule a workout summary notification for one hour from now
@@ -178,9 +208,11 @@ final class MockNotificationManager: ObservableObject, NotificationManaging {
     }
     
     @discardableResult
-    func requestPermission() async -> Bool {
+    func requestPermission(optIn: Bool = true) async -> Bool {
         authorizationStatus = .authorized
-        isOptedIn = true
+        if optIn {
+            isOptedIn = true
+        }
         return true
     }
     

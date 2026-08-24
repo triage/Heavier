@@ -55,7 +55,7 @@ let result = try await Functions.functions()
     .httpsCallable("history_analysis_submit")
     .call([
         "jobId": jobId,        // UUID string you minted and persisted FIRST
-        "history": base64Gzip, // base64(gzip(json)) — shape in §5
+        "history": base64Gzip, // base64(gzip(json)) — shape in §6
         "language": "en",      // optional, Locale.preferredLanguages.first
         "notes": "...",        // optional, ≤200 chars, same as WorkoutTrends
         "lastReportDate": "2026-08-08" // optional, date of this user's most recent
@@ -169,7 +169,77 @@ A run makes 10–20 calls, so expect repeats.
 
 ---
 
-## 4. Failure and retry
+## 4. Be told when it finishes
+
+The run outlives the app, so the interesting case is the one where nobody is
+watching the listener. Register a push token against the job and the worker
+sends a notification when the report is stored.
+
+Callable: **`push_token_register`**
+
+```swift
+_ = try await Functions.functions()
+    .httpsCallable("push_token_register")
+    .call([
+        "jobId": jobId,   // the EFFECTIVE id — see below
+        "token": fcmToken // Messaging.messaging().token()
+    ])
+```
+
+Response: `{ "ok": true }`
+
+### Call it with the effective job id
+
+A `cached: true` submit hands back an earlier job's id. Register against the id
+the server named, not the one you minted — the job that will actually complete
+is the one that sends the push.
+
+### When to call it
+
+After the user has granted notification permission, which may be well after the
+submit: the permission dialog and the submit run in parallel. Both orderings are
+normal, so register once *both* the grant and the effective job id are known.
+
+Calling with no authorization at all is not an error — simply don't call. A job
+with no registered token sends nothing.
+
+### The push
+
+```json
+{
+  "aps": {
+    "alert": { "title-loc-key": "analysis.push.title", "loc-key": "analysis.push.body" },
+    "sound": "default",
+    "category": "ANALYSIS_COMPLETE"
+  },
+  "type": "analysis_complete",
+  "jobId": "3f2504e0-..."
+}
+```
+
+The alert is **localization keys, not text** — resolve them against the app's
+own string catalog. `type` and `jobId` are what the tap handler routes on.
+
+Only `status: complete` sends. A failed job does not: the client is already
+showing that failure, and a push about it adds nothing.
+
+### Errors
+
+| Code | Meaning | Suggested handling |
+|---|---|---|
+| `UNAUTHENTICATED` | No auth | Sign in anonymously and retry |
+| `INVALID_ARGUMENT` | Bad `jobId` or malformed `token` | Bug — log it |
+| `NOT_FOUND` | No such job for this user | The job id is wrong, or it has expired |
+
+### Where the token lives
+
+On the job document, not on the user. It expires with the job's own 30-day
+retention rather than accumulating into a standing registry of device tokens,
+and a token Apple reports as retired is cleared on the spot.
+
+---
+
+## 5. Failure and retry
 
 Three ways a run ends badly, and the client must handle all three:
 
@@ -187,7 +257,7 @@ Three ways a run ends badly, and the client must handle all three:
 
 ---
 
-## 5. The history payload
+## 6. The history payload
 
 `base64(gzip(utf8(json)))` of:
 
@@ -249,7 +319,7 @@ output against.
 
 ---
 
-## 6. Deploying
+## 7. Deploying
 
 ```bash
 cd API
@@ -266,7 +336,7 @@ existing functions).
 
 ---
 
-## 7. Security — read before shipping publicly
+## 8. Security — read before shipping publicly
 
 **App Check is not enforced yet.** `history_analysis_submit` sets
 `enforce_app_check=False`, because enabling it before a client implements App
@@ -292,7 +362,7 @@ there is no `PrivacyInfo.xcprivacy` manifest in the repo.
 
 ---
 
-## 8. Testing without the app
+## 9. Testing without the app
 
 ```bash
 # One-off: pull your own history off a device

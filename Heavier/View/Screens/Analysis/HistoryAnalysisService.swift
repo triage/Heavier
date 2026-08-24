@@ -90,6 +90,7 @@ final class HistoryAnalysisService {
 
     private let container: NSPersistentContainer
     private let payloadBuilder: HistoryPayloadBuilder
+    private let pushTokenService: PushTokenRegistering
 
     /// Oldest first. Only the latest is ever shown, but every report is kept.
     private(set) var records: [ReportRecord]
@@ -100,12 +101,21 @@ final class HistoryAnalysisService {
     private var observationStarted: Date?
     private var documentSeen = false
 
+    /// Set once the user has been asked for, and granted, notification
+    /// permission. Until then no token is fetched and none is sent.
+    private var pushRequested = false
+    /// The job a token should be registered against. Set when observation
+    /// starts, which may be before or after the permission dialog is answered.
+    private var pushJobId: String?
+
     init(
         container: NSPersistentContainer = PersistenceController.shared.container,
-        payloadBuilder: HistoryPayloadBuilder = HistoryPayloadBuilder()
+        payloadBuilder: HistoryPayloadBuilder = HistoryPayloadBuilder(),
+        pushTokenService: PushTokenRegistering? = nil
     ) {
         self.container = container
         self.payloadBuilder = payloadBuilder
+        self.pushTokenService = pushTokenService ?? PushTokenService()
         self.records = Self.loadRecords(context: container.viewContext)
         // A report already on disk means there is something to show the instant
         // the view appears — no reason to start at `.idle` and flash an empty
@@ -336,6 +346,7 @@ final class HistoryAnalysisService {
         }
 
         observedJobId = jobId
+        await registerPushIfNeeded(jobId: jobId)
         observationStarted = Date()
         documentSeen = false
 
@@ -499,5 +510,35 @@ final class HistoryAnalysisService {
         managed.date = record.date
         managed.report = record.report
         try? context.save()
+    }
+}
+
+// MARK: - Push registration
+//
+// The permission dialog and the submit run in parallel and either can finish
+// first, so both entry points below do the same thing: record what they know,
+// and register once both halves are known. Whichever arrives second sends.
+extension HistoryAnalysisService {
+
+    /// The user has granted permission. Register if a job is already running.
+    func enablePushNotification() async {
+        pushRequested = true
+        guard let pushJobId else {
+            return
+        }
+        await pushTokenService.registerIfAuthorized(jobId: pushJobId)
+    }
+
+    /// A job is now being observed. Register if permission is already granted.
+    ///
+    /// Called with the *effective* job id — a cached submit hands back an
+    /// earlier job's id, and the token has to reach the job that will actually
+    /// complete.
+    func registerPushIfNeeded(jobId: String) async {
+        pushJobId = jobId
+        guard pushRequested else {
+            return
+        }
+        await pushTokenService.registerIfAuthorized(jobId: jobId)
     }
 }
