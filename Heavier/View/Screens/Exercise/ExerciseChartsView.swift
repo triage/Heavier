@@ -10,20 +10,24 @@ import Charts
 
 /// Four stacked charts describing how an exercise has progressed over time.
 ///
+/// Which four depends on the history: exercises that carry external load are charted
+/// by weight, and exercises that do not — pull-ups, push-ups, dips — are charted by
+/// reps, where their progress actually shows up. Weight-based charts drawn for a
+/// bodyweight exercise are flat lines at zero.
+///
 /// All four share one pan/zoom window: pinch any chart and the rest follow.
 struct ExerciseChartsView: View {
 
     private enum Constants {
         /// Below two sessions there is no trend to draw.
         static let minimumSessionsForCharts = 2
-        /// Reference line on the intensity chart, at the lifter's benchmark.
-        static let benchmarkIntensity: Float = 100.0
         /// How close the window must be to a preset before that preset counts as
         /// selected. A day of slack absorbs month-length differences.
         static let rangeMatchTolerance: TimeInterval = 60.0 * 60.0 * 24.0
     }
 
     private let sessions: [ExerciseSession]
+    private let style: ExerciseChartStyle
     private let bounds: ClosedRange<Date>
 
     /// Owned by the hosting screen so the reader's zoom survives leaving the charts
@@ -37,6 +41,7 @@ struct ExerciseChartsView: View {
     ) {
         let sessions = service.sessions(for: lifts)
         self.sessions = sessions
+        self.style = service.style(for: lifts)
         _storedWindow = window
 
         // A single-session range would be empty, which Swift Charts cannot scroll.
@@ -93,19 +98,6 @@ struct ExerciseChartsView: View {
         .labelsHidden()
     }
 
-    private var units: String {
-        Settings.shared.units.label
-    }
-
-    /// Volume is a weight total, so it needs the same metric-to-local conversion as a lift.
-    private func localized(_ weight: Float) -> Double {
-        Double(Lift.localize(weight: weight))
-    }
-
-    private var intensitySessions: [ExerciseSession] {
-        sessions.filter { $0.relativeIntensity != nil }
-    }
-
     var body: some View {
         if sessions.count < Constants.minimumSessionsForCharts {
             emptyState
@@ -115,10 +107,12 @@ struct ExerciseChartsView: View {
                 if availableRanges.count > 1 {
                     rangePicker
                 }
-                volumeChart
-                estimatedOneRepMaxChart
-                topSetChart
-                relativeIntensityChart
+                switch style {
+                case .loaded:
+                    LoadedExerciseCharts(sessions: sessions, bounds: bounds, window: window)
+                case .bodyweight:
+                    BodyweightExerciseCharts(sessions: sessions, bounds: bounds, window: window)
+                }
             }
             .padding(.horizontal, Theme.Spacing.medium)
         }
@@ -130,100 +124,6 @@ struct ExerciseChartsView: View {
             .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Theme.Spacing.medium)
-    }
-
-    private var volumeChart: some View {
-        ExerciseChartCard(
-            title: "Volume load",
-            subtitle: "Total tonnage per session (\(units))",
-            bounds: bounds,
-            window: window
-        ) {
-            ForEach(sessions) { session in
-                BarMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Volume", localized(session.volume))
-                )
-                .foregroundStyle(Color(.calendarDayLifts))
-            }
-        }
-    }
-
-    private var estimatedOneRepMaxChart: some View {
-        ExerciseChartCard(
-            title: "Estimated 1RM",
-            subtitle: "Best set of each session, Epley estimate (\(units))",
-            bounds: bounds,
-            window: window
-        ) {
-            ForEach(sessions) { session in
-                LineMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Estimated 1RM", localized(session.estimatedOneRepMax))
-                )
-                .foregroundStyle(Color(.accent))
-                .interpolationMethod(.monotone)
-
-                PointMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Estimated 1RM", localized(session.estimatedOneRepMax))
-                )
-                .foregroundStyle(Color(.accent))
-            }
-        }
-    }
-
-    private var topSetChart: some View {
-        ExerciseChartCard(
-            title: "Top set",
-            subtitle: "Heaviest working weight per session (\(units))",
-            bounds: bounds,
-            window: window
-        ) {
-            ForEach(sessions) { session in
-                LineMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Top set", localized(session.topSetWeight))
-                )
-                .foregroundStyle(Color(.highlight))
-                .interpolationMethod(.stepEnd)
-
-                PointMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Top set", localized(session.topSetWeight))
-                )
-                .foregroundStyle(Color(.highlight))
-            }
-        }
-    }
-
-    private var relativeIntensityChart: some View {
-        ExerciseChartCard(
-            title: "Relative intensity",
-            subtitle: "Top set as a share of your best estimated 1RM",
-            bounds: bounds,
-            window: window
-        ) {
-            RuleMark(y: .value("Benchmark", Constants.benchmarkIntensity))
-                .foregroundStyle(Color(.faint))
-                .lineStyle(StrokeStyle(lineWidth: 1.0, dash: [4.0, 4.0]))
-
-            ForEach(intensitySessions) { session in
-                AreaMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Intensity", session.relativeIntensity ?? 0.0)
-                )
-                .foregroundStyle(Color(.pull).opacity(0.25))
-                .interpolationMethod(.monotone)
-
-                LineMark(
-                    x: .value("Date", session.date, unit: .day),
-                    y: .value("Intensity", session.relativeIntensity ?? 0.0)
-                )
-                .foregroundStyle(Color(.pull))
-                .interpolationMethod(.monotone)
-            }
-        }
     }
 }
 
@@ -256,16 +156,34 @@ private enum ExerciseChartsPreviewData {
         return lifts
     }
 
-    static var bodyweightLifts: [AnyLift] {
+    /// Unloaded work that progresses by adding reps, with the odd heavier-then-easier
+    /// week so the rep-per-set and effort charts have something to show.
+    static func bodyweightLifts(sessions: Int = 16) -> [AnyLift] {
         let secondsPerDay: TimeInterval = 60.0 * 60.0 * 24.0
-        let sessions = 12
         var lifts = [AnyLift]()
 
         for index in 0..<sessions {
             let daysAgo = Double(sessions - index) * 3.0
             let date = Date().addingTimeInterval(-daysAgo * secondsPerDay)
-            let reps = Int16(8 + index / 3)
-            lifts.append(PreviewLift(sets: 3, reps: reps, weight: 0.0, timestamp: date))
+            let isBackOff = index % 5 == 4
+            let topSet = Int16(8 + index / 2)
+            let working = isBackOff ? Int16(Float(topSet) * 0.7) : topSet - 1
+
+            lifts.append(PreviewLift(sets: 1, reps: topSet, weight: 0.0, timestamp: date))
+            lifts.append(PreviewLift(sets: 3, reps: working, weight: 0.0, timestamp: date))
+        }
+        return lifts
+    }
+
+    /// Mostly unloaded, with a belt added only in the last few sessions — the case
+    /// that must still chart by reps rather than by a run of zeroes and one spike.
+    static var mostlyBodyweightLifts: [AnyLift] {
+        let secondsPerDay: TimeInterval = 60.0 * 60.0 * 24.0
+        var lifts = bodyweightLifts()
+
+        for index in 0..<3 {
+            let date = Date().addingTimeInterval(-Double(2 - index) * secondsPerDay)
+            lifts.append(PreviewLift(sets: 3, reps: 6, weight: Float(5 + index * 2), timestamp: date))
         }
         return lifts
     }
@@ -297,7 +215,11 @@ private struct ChartsPreviewHost: View {
 }
 
 #Preview("Bodyweight") {
-    ChartsPreviewHost(lifts: ExerciseChartsPreviewData.bodyweightLifts)
+    ChartsPreviewHost(lifts: ExerciseChartsPreviewData.bodyweightLifts())
+}
+
+#Preview("Bodyweight, recently weighted") {
+    ChartsPreviewHost(lifts: ExerciseChartsPreviewData.mostlyBodyweightLifts)
 }
 
 #Preview("Not enough data") {

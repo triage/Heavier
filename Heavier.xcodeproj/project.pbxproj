@@ -269,7 +269,11 @@
 		03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */; };
 		D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */; };
 		FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 188AF71335DF5B872108D44A /* ExerciseChartsView.swift */; };
+		A1B2C3D40001E5F600000002 /* LoadedExerciseCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001E5F600000001 /* LoadedExerciseCharts.swift */; };
+		A1B2C3D40002E5F600000002 /* BodyweightExerciseCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40002E5F600000001 /* BodyweightExerciseCharts.swift */; };
 		60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
+		A1B2C3D40001E5F600000003 /* LoadedExerciseCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40001E5F600000001 /* LoadedExerciseCharts.swift */; };
+		A1B2C3D40002E5F600000003 /* BodyweightExerciseCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40002E5F600000001 /* BodyweightExerciseCharts.swift */; };
 		5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
 		010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */; };
 		07A11500000000000000AA11 /* AnalysisStatsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA10 /* AnalysisStatsService.swift */; };
@@ -507,6 +511,8 @@
 		F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsService.swift; sourceTree = "<group>"; };
 		188AF71335DF5B872108D44A /* ExerciseChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsView.swift; sourceTree = "<group>"; };
 		326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartsServiceTests.swift; sourceTree = "<group>"; };
+		A1B2C3D40001E5F600000001 /* LoadedExerciseCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadedExerciseCharts.swift; sourceTree = "<group>"; };
+		A1B2C3D40002E5F600000001 /* BodyweightExerciseCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyweightExerciseCharts.swift; sourceTree = "<group>"; };
 		66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
 		9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTimeRangeTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000AA10 /* AnalysisStatsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisStatsService.swift; sourceTree = "<group>"; };
@@ -1155,6 +1161,8 @@
 		79F72E6C25AB5B1A00C38F2E /* Exercise */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D40001E5F600000001 /* LoadedExerciseCharts.swift */,
+				A1B2C3D40002E5F600000001 /* BodyweightExerciseCharts.swift */,
 				66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */,
 				188AF71335DF5B872108D44A /* ExerciseChartsView.swift */,
 				F963EEE08F8115171D3AF216 /* ExerciseChartsService.swift */,
@@ -1457,6 +1465,8 @@
 				07A11500000000000000AA13 /* AnalysisEmptyView.swift in Sources */,
 				07A11500000000000000AA11 /* AnalysisStatsService.swift in Sources */,
 				07A11500000000000000AA03 /* AnalysisView.swift in Sources */,
+				A1B2C3D40001E5F600000002 /* LoadedExerciseCharts.swift in Sources */,
+				A1B2C3D40002E5F600000002 /* BodyweightExerciseCharts.swift in Sources */,
 				60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */,
 				E3AF63E829869543CA7AB250 /* ExerciseChartsView.swift in Sources */,
 				E45A0B27382FD1BBF81BF8A6 /* ExerciseChartsService.swift in Sources */,
@@ -1597,6 +1607,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D40001E5F600000003 /* LoadedExerciseCharts.swift in Sources */,
+				A1B2C3D40002E5F600000003 /* BodyweightExerciseCharts.swift in Sources */,
 				5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */,
 				FC3DE86046F00AC69368D573 /* ExerciseChartsView.swift in Sources */,
 				D244BA08768A804C09AAFFCB /* ExerciseChartsService.swift in Sources */,
