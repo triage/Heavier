@@ -187,6 +187,11 @@ private struct AnalysisPreviewHost: View {
 }
 
 struct AnalysisView_Previews: PreviewProvider {
+
+    /// Older than the service's two-week regeneration cooldown, so a report
+    /// dated this far back leaves the user eligible for a new one.
+    private static let outOfCooldown = Date().addingTimeInterval(-30 * 24 * 60 * 60)
+
     static var previews: some View {
         Group {
             AnalysisPreviewHost(.mock(.success()))
@@ -199,6 +204,14 @@ struct AnalysisView_Previews: PreviewProvider {
                 ]
             ))
             .previewDisplayName("Existing report, in cooldown")
+
+            AnalysisPreviewHost(.mock(
+                .success(),
+                existingReports: [
+                    .init(date: outOfCooldown, report: MockAnalysisBackend.sampleReport)
+                ]
+            ))
+            .previewDisplayName("Existing report, new one available")
 
             AnalysisPreviewHost(.mock(.serverFailure()))
                 .previewDisplayName("Fails")
