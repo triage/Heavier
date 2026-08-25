@@ -15,48 +15,124 @@ struct AnalysisView: View {
 
     @Environment(\.managedObjectContext) private var context
 
-    @State private var service = HistoryAnalysisService()
+    @State private var service: HistoryAnalysisService
     @State private var stats: AnalysisStats = .empty
+
+    /// Pass `.mock(...)` to drive the whole screen off canned data — no
+    /// Firebase, no paid agent run. See `MockAnalysisBackend`.
+    @MainActor
+    init() {
+#if DEBUG
+        // `-mockAnalysis <scenario>` in the scheme runs the whole screen off
+        // canned data. Absent, this is the real service.
+        _service = State(initialValue: HistoryAnalysisService.launchArgumentConfigured() ?? HistoryAnalysisService())
+#else
+        _service = State(initialValue: HistoryAnalysisService())
+#endif
+    }
+
+    @MainActor
+    init(service: HistoryAnalysisService) {
+        _service = State(initialValue: service)
+    }
 
     private var statsService: AnalysisStatsService {
         AnalysisStatsService(context: context)
     }
 
-    var body: some View {
-        Group {
-            switch service.state {
-            case .idle:
-                AnalysisEmptyView(stats: stats) {
-                    beginGenerating()
-                }
-                .transition(.move(edge: .top))
-            case .failed(let message):
-                AnalysisEmptyView(stats: stats, errorMessage: message) {
-                    Task { await service.retry() }
-                }
-                .transition(.move(edge: .top))
-            case .submitting:
-                AnalysisProgressView(progress: [], isSubmitting: true)
-                    .transition(.move(edge: .bottom))
-            case .running(let progress):
-                AnalysisProgressView(progress: progress, isSubmitting: false)
-                    .transition(.move(edge: .bottom))
-            case .complete(let report):
-                AnalysisReportView(
-                    report: report,
-                    canGenerateNewReport: service.canGenerateNewReport,
-                    nextEligibleDate: service.nextEligibleDate
-                ) {
-                    beginGenerating()
-                }
-                .transition(.move(edge: .top))
-            }
+    private enum Constants {
+        /// Every phase change slides rather than cuts.
+        static let slide: Animation = .easeInOut(duration: 0.25)
+    }
+
+    /// The three screens, stacked top to bottom in the order the flow visits
+    /// them. Which one is showing is a matter of how far the strip has been
+    /// scrolled, so moving between them is a change of offset — not a change
+    /// of view.
+    private enum Page: Int, Equatable {
+        case empty
+        case progress
+        case report
+    }
+
+    private var page: Page {
+        switch service.state {
+        case .idle, .failed:
+            return .empty
+        case .submitting, .running:
+            return .progress
+        case .complete:
+            return .report
         }
+    }
+
+    var body: some View {
+        // A filmstrip, not a `switch` between transitions. All three screens
+        // are always laid out, one per screen-height, and the strip slides to
+        // put the current one in the window: the outgoing screen leaves the top
+        // edge exactly as the incoming one arrives from the bottom, in one
+        // movement. Transitions on `switch` branches can't promise that — the
+        // old view is removed as the new one is inserted, and when SwiftUI
+        // can't pair the two (previews are the usual place it can't) the change
+        // renders as a cut.
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                AnalysisEmptyView(stats: stats, errorMessage: errorMessage) {
+                    if case .failed = service.state {
+                        Task { await service.retry() }
+                    } else {
+                        beginGenerating()
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+
+                AnalysisProgressView(
+                    progress: service.state.progress,
+                    isSubmitting: service.state == .submitting
+                )
+                .frame(width: proxy.size.width, height: proxy.size.height)
+
+                reportPage
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .offset(y: -CGFloat(page.rawValue) * proxy.size.height)
+            // Belt and braces: the service already wraps its own phase changes
+            // in the same animation, and this catches any that reach the view
+            // by another route.
+            .animation(Constants.slide, value: page)
+        }
+        .clipped()
         .task {
             // Totals first: they are a local read and the empty state needs
             // them, while restoring a job may wait on the network.
             stats = statsService.stats()
             await service.restore()
+        }
+    }
+
+    /// The message the empty state shows after a failure, if there was one.
+    private var errorMessage: String? {
+        guard case .failed(let message) = service.state else {
+            return nil
+        }
+        return message
+    }
+
+    /// Empty until there is a report: the strip's third slot has to exist for
+    /// the geometry to line up, but there is nothing to render — or pay the
+    /// markdown rendering for — until a report arrives.
+    @ViewBuilder
+    private var reportPage: some View {
+        if let report = service.records.last?.report {
+            AnalysisReportView(
+                report: report,
+                canGenerateNewReport: service.canGenerateNewReport,
+                nextEligibleDate: service.nextEligibleDate
+            ) {
+                beginGenerating()
+            }
+        } else {
+            Color(.systemBackground)
         }
     }
 
@@ -81,12 +157,45 @@ struct AnalysisView: View {
     }
 }
 
+/// Hosts a preview of the screen with its mock service's store in the
+/// environment. `AnalysisView` reads lifetime totals from
+/// `\.managedObjectContext`, and a preview that leaves that unset gets
+/// SwiftUI's placeholder context, whose fetches trap on a missing entity.
+private struct AnalysisPreviewHost: View {
+
+    private let service: HistoryAnalysisService
+
+    init(_ service: HistoryAnalysisService) {
+        self.service = service
+    }
+
+    var body: some View {
+        AnalysisView(service: service)
+            .environment(\.managedObjectContext, service.viewContext)
+    }
+}
+
 struct AnalysisView_Previews: PreviewProvider {
     static var previews: some View {
         Group {
-            AnalysisView()
-                .previewDisplayName("Light")
-            AnalysisView()
+            AnalysisPreviewHost(.mock(.success()))
+                .previewDisplayName("Runs then completes")
+
+            AnalysisPreviewHost(.mock(
+                .success(),
+                existingReports: [
+                    .init(date: Date(), report: MockAnalysisBackend.sampleReport)
+                ]
+            ))
+            .previewDisplayName("Existing report, in cooldown")
+
+            AnalysisPreviewHost(.mock(.serverFailure()))
+                .previewDisplayName("Fails")
+
+            AnalysisPreviewHost(.mock(.success(), seedHistory: false))
+                .previewDisplayName("Not enough history yet")
+
+            AnalysisPreviewHost(.mock(.success()))
                 .colorScheme(.dark)
                 .previewDisplayName("Dark")
         }

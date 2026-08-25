@@ -95,6 +95,16 @@ struct RootView: View {
     /// dictionary fetch, no `Lift` faulting), so it's fine to call on every
     /// save rather than only once per launch.
     private func refreshAnalysisEligibility() {
+#if DEBUG
+        // `-mockAnalysis` runs the tab off canned data, so the store it would
+        // normally be judged on is beside the point — show the tab regardless.
+        if ProcessInfo.processInfo.arguments.contains("-mockAnalysis") {
+            isAnalysisEligible = true
+            // Nothing else in a mock run is interesting; open straight onto it.
+            selectedTab = .analysis
+            return
+        }
+#endif
         isAnalysisEligible = analysisStatsService.stats().isEligibleForAnalysis
         if !isAnalysisEligible, selectedTab == .analysis {
             selectedTab = .exercises

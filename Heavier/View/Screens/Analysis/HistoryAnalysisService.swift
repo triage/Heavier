@@ -10,10 +10,6 @@ import CoreData
 import UIKit
 import OSLog
 import SwiftUI
-import FirebaseAuth
-import FirebaseCore
-import FirebaseFirestore
-import FirebaseFunctions
 
 /// Drives the whole-history analysis: submit a job, then watch it.
 ///
@@ -34,6 +30,15 @@ final class HistoryAnalysisService {
         case running(progress: [String])
         case complete(report: String)
         case failed(message: String)
+
+        /// Tool names to show, for the states that have any. Lets the view
+        /// treat submitting and running as one screen.
+        var progress: [String] {
+            guard case .running(let progress) = self else {
+                return []
+            }
+            return progress
+        }
     }
 
     /// One finished report, kept locally so the report is available offline and
@@ -81,21 +86,27 @@ final class HistoryAnalysisService {
         /// mutation site rather than a view-level `.animation(value:)`, which is
         /// unreliable for state that changes from outside a direct user gesture
         /// (async `Task`s, Firestore listener callbacks).
-        static let transitionAnimation: Animation = .easeInOut(duration: 0.25)
+        static let transitionAnimation: Animation = .easeInOut(duration: 0.45)
     }
+
+    /// Mirror of `Constants.inFlightJobIdKey`, reachable from the mock
+    /// assembly in another file.
+    static let inFlightJobIdKey = Constants.inFlightJobIdKey
 
     private static let logger = Logger(subsystem: "com.strategicinformationservices.Overload", category: "HistoryAnalysis")
 
     private(set) var state: State = .idle
 
     private let container: NSPersistentContainer
-    private let payloadBuilder: HistoryPayloadBuilder
+    private let payloadBuilder: any HistoryExporting
     private let pushTokenService: PushTokenRegistering
+    /// Everything that leaves the phone. Swap it for `MockAnalysisBackend` to
+    /// drive the whole flow without a network or a paid run.
+    private let backend: AnalysisBackend
 
     /// Oldest first. Only the latest is ever shown, but every report is kept.
     private(set) var records: [ReportRecord]
 
-    private var listener: ListenerRegistration?
     private var watchdog: Task<Void, Never>?
     private var observedJobId: String?
     private var observationStarted: Date?
@@ -110,12 +121,14 @@ final class HistoryAnalysisService {
 
     init(
         container: NSPersistentContainer = PersistenceController.shared.container,
-        payloadBuilder: HistoryPayloadBuilder = HistoryPayloadBuilder(),
-        pushTokenService: PushTokenRegistering? = nil
+        payloadBuilder: any HistoryExporting = HistoryPayloadBuilder(),
+        pushTokenService: PushTokenRegistering? = nil,
+        backend: AnalysisBackend? = nil
     ) {
         self.container = container
         self.payloadBuilder = payloadBuilder
         self.pushTokenService = pushTokenService ?? PushTokenService()
+        self.backend = backend ?? FirebaseAnalysisBackend()
         self.records = Self.loadRecords(context: container.viewContext)
         // A report already on disk means there is something to show the instant
         // the view appears — no reason to start at `.idle` and flash an empty
@@ -123,6 +136,14 @@ final class HistoryAnalysisService {
         if let latest = records.last {
             state = .complete(report: latest.report)
         }
+    }
+
+    /// The context the screen's lifetime totals should be read from. Matters
+    /// for a mock service, whose store is a seeded in-memory one — a preview
+    /// has to put this into the environment or the totals fetch has no model
+    /// to resolve against and traps.
+    var viewContext: NSManagedObjectContext {
+        container.viewContext
     }
 
     var isBusy: Bool {
@@ -214,23 +235,17 @@ final class HistoryAnalysisService {
                 state = .running(progress: [])
             }
             await observe(jobId: effectiveJobId)
-        } catch let error as NSError where isDefinitiveRejection(error) {
-            Self.logger.error("""
-                generate(): submit rejected — domain=\(error.domain, privacy: .public) \
-                code=\(error.code) message=\(error.localizedDescription, privacy: .public) \
-                userInfo=\(error.userInfo, privacy: .public)
-                """)
+        } catch let error as AnalysisBackendError where error.isDefinitiveRejection {
+            Self.logger.error("generate(): submit rejected — \(error.localizedDescription, privacy: .public)")
             fail(message: error.localizedDescription)
-        } catch(let error) {
+        } catch {
             // The call failed, but the job may exist — the server could have
             // written it and lost the response. Attach and let the watchdog
             // decide; it costs nothing and saves a run we already paid for.
-//            let nsError = error as NSError
-//            Self.logger.warning("""
-//                generate(): submit call failed non-definitively, attaching anyway — \
-//                domain=\(nsError.domain, privacy: .public) code=\(nsError.code) \
-//                message=\(error.localizedDescription, privacy: .public)
-//                """)
+            Self.logger.warning("""
+                generate(): submit call failed non-definitively, attaching anyway — \
+                \(error.localizedDescription, privacy: .public)
+                """)
             withAnimation(Constants.transitionAnimation) {
                 state = .running(progress: [])
             }
@@ -255,49 +270,17 @@ final class HistoryAnalysisService {
     // MARK: - Submitting
 
     private func submit(jobId: String, history: String) async throws -> String {
-        // Sign in before the call rather than after an UNAUTHENTICATED bounce:
-        // the callable rejects an unauthenticated request outright.
-        Self.logger.info("submit(): awaiting authenticatedUid()")
-        let uid = try await authenticatedUid()
-        Self.logger.info("submit(): authenticated as \(uid, privacy: .public)")
-
-        var params: [String: Any] = [
-            "jobId": jobId,
-            "history": history,
-            "language": Locale.preferredLanguages.first ?? "en"
-        ]
         let notes = Settings.shared.userNotes
-        if !notes.isEmpty {
-            params["notes"] = String(notes.prefix(Constants.maximumNotesLength))
-        }
-        if let lastReportDate {
+        let submission = AnalysisSubmission(
+            jobId: jobId,
+            history: history,
+            language: Locale.preferredLanguages.first ?? "en",
+            notes: notes.isEmpty ? nil : String(notes.prefix(Constants.maximumNotesLength)),
             // The server only ever quotes this back to the model, so a plain
             // calendar day is enough context for "what's changed since then".
-            params["lastReportDate"] = Self.dayFormatter.string(from: lastReportDate)
-        }
-
-        Self.logger.info("submit(): calling \(Constants.submitFunctionName, privacy: .public) for job \(jobId, privacy: .public)")
-        let response = try await Functions.functions()
-            .httpsCallable(Constants.submitFunctionName)
-            .call(params)
-
-        let data = response.data as? [String: Any]
-        Self.logger.info("submit(): response — \(String(describing: data), privacy: .public)")
-        return data?["jobId"] as? String ?? jobId
-    }
-
-    /// The uid owns the job and gates the security rule. Anonymous is enough,
-    /// and is per-install: reinstalling loses previous reports, which is the
-    /// accepted trade for not asking a lifter to make an account.
-    private func authenticatedUid() async throws -> String {
-        if let uid = Auth.auth().currentUser?.uid, !uid.isEmpty {
-            Self.logger.info("authenticatedUid(): reusing existing session \(uid, privacy: .public)")
-            return uid
-        }
-        Self.logger.info("authenticatedUid(): no cached user, calling signInAnonymously()")
-        let uid = try await Auth.auth().signInAnonymously().user.uid
-        Self.logger.info("authenticatedUid(): signInAnonymously() returned \(uid, privacy: .public)")
-        return uid
+            lastReportDate: lastReportDate.map(Self.dayFormatter.string(from:))
+        )
+        return try await backend.submit(submission)
     }
 
     private func exportHistory() async throws -> String {
@@ -316,28 +299,21 @@ final class HistoryAnalysisService {
         return payload
     }
 
-    /// Errors the server means: the request was understood and refused, so
-    /// there is no job to attach to and nothing to wait for.
-    private func isDefinitiveRejection(_ error: NSError) -> Bool {
-        guard error.domain == FunctionsErrorDomain,
-              let code = FunctionsErrorCode(rawValue: error.code) else {
-            return false
-        }
-        switch code {
-        case .invalidArgument, .failedPrecondition, .outOfRange, .resourceExhausted,
-             .unauthenticated, .permissionDenied:
-            return true
-        default:
-            return false
-        }
-    }
-
     // MARK: - Observing
 
     private func observe(jobId: String) async {
         stopObserving()
 
-        guard let uid = try? await authenticatedUid() else {
+        observedJobId = jobId
+        await registerPushIfNeeded(jobId: jobId)
+        observationStarted = Date()
+        documentSeen = false
+
+        do {
+            try await backend.observe(jobId: jobId) { [weak self] update in
+                self?.handle(update)
+            }
+        } catch {
             fail(message: String(
                 localized: "Couldn't reach your analysis. Check your connection and try again.",
                 comment: "Analysis - error - no auth for listener"
@@ -345,50 +321,20 @@ final class HistoryAnalysisService {
             return
         }
 
-        observedJobId = jobId
-        await registerPushIfNeeded(jobId: jobId)
-        observationStarted = Date()
-        documentSeen = false
-
-        // Never poll: the listener tears down on background and re-establishes
-        // on foreground, delivering whatever changed meanwhile.
-        listener = Firestore.firestore()
-            .collection(Constants.usersCollection).document(uid)
-            .collection(Constants.analysesCollection).document(jobId)
-            .addSnapshotListener { [weak self] snapshot, error in
-                Task { @MainActor [weak self] in
-                    self?.handle(snapshot: snapshot, error: error)
-                }
-            }
-
         startWatchdog()
     }
 
-    private func handle(snapshot: DocumentSnapshot?, error: Error?) {
-        if let error {
-            Self.logger.error("handle(snapshot:): listener error — \(String(describing: error), privacy: .public)")
-            fail(message: error.localizedDescription)
-            return
-        }
-        guard let data = snapshot?.data() else {
-            // The worker writes the payload before the job document exists, so
-            // an empty snapshot early on is normal. The watchdog owns the case
-            // where it stays empty.
-            return
-        }
+    private func handle(_ update: AnalysisJobUpdate) {
         documentSeen = true
 
-        switch data["status"] as? String {
-        case Constants.statusComplete:
-            let report = data["report"] as? String ?? ""
+        switch update {
+        case .complete(let report):
             finish(report: report)
-        case Constants.statusFailed:
-            let serverMessage = data["error"] as? String ?? Self.genericFailureMessage
-            Self.logger.error("handle(snapshot:): job failed server-side — \(serverMessage, privacy: .public)")
-            fail(message: serverMessage)
-        default:
+        case .failed(let message):
+            fail(message: message)
+        case .running(let progress):
             // Still queued/running: same phase, no transition, so no animation.
-            state = .running(progress: data["progress"] as? [String] ?? [])
+            state = .running(progress: progress)
         }
     }
 
@@ -436,7 +382,7 @@ final class HistoryAnalysisService {
 
     // MARK: - Terminal states
 
-    private static var genericFailureMessage: String {
+    static var genericFailureMessage: String {
         String(
             localized: "Your analysis couldn't be completed. Try again.",
             comment: "Analysis - error - generic failure"
@@ -464,8 +410,7 @@ final class HistoryAnalysisService {
     }
 
     private func stopObserving() {
-        listener?.remove()
-        listener = nil
+        backend.stopObserving()
         watchdog?.cancel()
         watchdog = nil
         observedJobId = nil
