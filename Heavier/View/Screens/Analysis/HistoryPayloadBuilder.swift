@@ -38,6 +38,15 @@ enum HistoryPayloadError: LocalizedError {
 /// one, and the conversion factor lives on the global.
 private typealias MetricImperial = Constants.Measurement.Conversion.MetricImperialConversion
 
+/// Builds the history payload the submit callable consumes.
+///
+/// A seam, so a fake can hand back a canned payload without touching Core Data
+/// — see `MockHistoryExporter`.
+protocol HistoryExporting: Sendable {
+    /// The payload as `base64(gzip(json))`, ready to hand to the callable.
+    func encodedPayload(context: NSManagedObjectContext) throws -> String
+}
+
 /// Exports the user's whole training history in the shape
 /// `history_analysis_submit` consumes, documented in `docs/history-analysis-api.md`.
 ///
@@ -45,7 +54,7 @@ private typealias MetricImperial = Constants.Measurement.Conversion.MetricImperi
 /// rather than failing loudly if it's wrong: weights go out in *display* units
 /// (Core Data stores kilograms), one lift row is a set-group rather than a set,
 /// `weight: 0` means bodyweight, and `day` is the local calendar day.
-struct HistoryPayloadBuilder {
+struct HistoryPayloadBuilder: HistoryExporting {
 
     private enum Constants {
         /// Server's `MAX_PAYLOAD_BYTES`, checked here so an oversized history
