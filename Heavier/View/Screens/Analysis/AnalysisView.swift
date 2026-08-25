@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import CoreData
+import UIKit
 
 /// The analysis tab. Routes between the three things there are to show: the
 /// history you've built, the analysis running, and the report it produced.
@@ -102,6 +103,16 @@ struct AnalysisView: View {
             .animation(Constants.slide, value: page)
         }
         .clipped()
+        .onChange(of: page) { _, newPage in
+            // Only the report is worth a tap: it's the end of a run the user
+            // waited minutes for, and may well not be looking at the screen
+            // for. `onChange` fires on change alone, so opening the tab onto a
+            // report from a previous session stays silent.
+            guard newPage == .report else {
+                return
+            }
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
         .task {
             // Totals first: they are a local read and the empty state needs
             // them, while restoring a job may wait on the network.
