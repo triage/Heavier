@@ -127,6 +127,18 @@ enum ChartTimeRange: Int, CaseIterable, Identifiable {
     }
 }
 
+private extension View {
+    /// Pins the y-axis to `domain`, or leaves Swift Charts to choose when it is `nil`.
+    @ViewBuilder
+    func chartYDomain(_ domain: ClosedRange<Double>?) -> some View {
+        if let domain = domain {
+            chartYScale(domain: domain)
+        } else {
+            self
+        }
+    }
+}
+
 /// One titled chart, carrying the shared pan/zoom behaviour so the four charts
 /// on the screen behave identically.
 struct ExerciseChartCard<Content: ChartContent>: View {
@@ -135,6 +147,11 @@ struct ExerciseChartCard<Content: ChartContent>: View {
     let subtitle: String?
     let bounds: ClosedRange<Date>
     @Binding var window: ChartTimeWindow
+    /// Explicit y-axis range. Supplied when the automatic domain would flatten the
+    /// series — rep counts move in a narrow band well away from zero, and an axis
+    /// anchored at zero turns real progress into a straight line. `nil` leaves the
+    /// scale to Swift Charts, which suits totals that genuinely start at zero.
+    var yDomain: ClosedRange<Double>?
     @ChartContentBuilder let content: () -> Content
 
     /// Window width when the current pinch began, so magnification is applied to a
@@ -171,6 +188,7 @@ struct ExerciseChartCard<Content: ChartContent>: View {
                 content()
             }
             .frame(height: ChartCardConstants.chartHeight)
+            .chartYDomain(yDomain)
             .chartScrollableAxes(.horizontal)
             .chartXVisibleDomain(length: window.visibleDomain)
             .chartScrollPosition(x: $window.scrollPosition)
