@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+新機能のお知らせ！長期間のトレーニングを詳しく分析できるようになりました。停滞期を突破して、さらに強くなりましょう！

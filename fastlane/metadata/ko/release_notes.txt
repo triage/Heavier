@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+새로운 기능! 이제 장기간의 운동 기록을 상세하게 분석해 드립니다. 정체기를 돌파하고 더 강해지세요!
