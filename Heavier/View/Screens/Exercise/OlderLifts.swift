@@ -60,29 +60,23 @@ struct OlderLift: View {
     }
 }
 
+/// The exercise's history, grouped by day.
+///
+/// Deliberately *not* `Equatable`: it used to compare `exercise.lifts`, but both
+/// sides of that comparison were the same `Exercise` instance, so `==` was always
+/// true and SwiftUI skipped every update of this view - a lift added from this
+/// screen only appeared after popping back and re-entering `ExerciseView`.
+///
+/// The sections come from the host's `LiftsObservable` rather than a second
+/// fetched results controller of our own, so a newly inserted lift reaches the
+/// list through the same update that refreshes the rest of the screen.
 struct OlderLifts: View {
-    @Environment(\.managedObjectContext) var context
-    
-    @State private var lifts: LiftsObservable
-    
+    /// The host's observable - the same lifts the calendar and charts sections read.
+    let lifts: LiftsObservable
+
     /// Setting this pushes the screen for that date. The host registers the destination.
     @Binding var dateSelected: Date?
-    
-    private let exercise: Exercise
 
-    init(exercise: Exercise, dateSelected: Binding<Date?>, managedObjectContext: NSManagedObjectContext) {
-        self.exercise = exercise
-        self._dateSelected = dateSelected
-
-        _lifts = .init(
-            wrappedValue: LiftsObservable(
-                exercise: exercise,
-                context: managedObjectContext,
-                ascending: false
-            )
-        )
-    }
-    
     var body: some View {
         LazyVStack(alignment: .leading) {
             ForEach(lifts.sections, id: \.id) { section in
@@ -97,12 +91,6 @@ struct OlderLifts: View {
                 }
             }
         }
-    }
-}
-
-extension OlderLifts: Equatable {
-    static func == (lhs: OlderLifts, rhs: OlderLifts) -> Bool {
-        lhs.exercise.lifts == rhs.exercise.lifts
     }
 }
 
@@ -131,13 +119,16 @@ struct OlderLiftsPreviews: PreviewProvider {
             }
         }
         exercise.lifts = NSOrderedSet(array: lifts)
+
+        let observable = LiftsObservable(exercise: exercise, context: moc, ascending: false)
+
         return Group {
             NavigationStack {
-                OlderLifts(exercise: exercise, dateSelected: .constant(nil), managedObjectContext: moc)
+                OlderLifts(lifts: observable, dateSelected: .constant(nil))
             }
             .previewDisplayName("light")
             NavigationStack {
-                OlderLifts(exercise: exercise, dateSelected: .constant(nil), managedObjectContext: moc)
+                OlderLifts(lifts: observable, dateSelected: .constant(nil))
             }
             .previewDisplayName("dark")
             .colorScheme(.dark)
