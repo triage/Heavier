@@ -159,6 +159,8 @@
 		07E3EA1C2CF96F8F00E02286 /* RecordLiftIntentError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E3EA1B2CF96F8F00E02286 /* RecordLiftIntentError.swift */; };
 		07E3EA1E2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E3EA1D2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift */; };
 		07E3EA202CF9703C00E02286 /* RecordLiftIntent+ResolveParamsFromInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E3EA1F2CF9703B00E02286 /* RecordLiftIntent+ResolveParamsFromInput.swift */; };
+		07AA110000000000000E0AA2 /* LiftInputHeuristics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AA110000000000000E0AA1 /* LiftInputHeuristics.swift */; };
+		07AA110000000000000E0AA4 /* LiftInputHeuristicsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07AA110000000000000E0AA3 /* LiftInputHeuristicsTests.swift */; };
 		07E3EA222CF9708600E02286 /* LiftEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E3EA212CF9708600E02286 /* LiftEntity.swift */; };
 		07E822C52D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E822C42D01FAC5001E6953 /* Date+MonthDayRepresentation.swift */; };
 		07E822C62D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E822C42D01FAC5001E6953 /* Date+MonthDayRepresentation.swift */; };
@@ -465,6 +467,8 @@
 		07E3EA1B2CF96F8F00E02286 /* RecordLiftIntentError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntentError.swift; sourceTree = "<group>"; };
 		07E3EA1D2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordLiftIntent+ResolveExercise.swift"; sourceTree = "<group>"; };
 		07E3EA1F2CF9703B00E02286 /* RecordLiftIntent+ResolveParamsFromInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RecordLiftIntent+ResolveParamsFromInput.swift"; sourceTree = "<group>"; };
+		07AA110000000000000E0AA1 /* LiftInputHeuristics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftInputHeuristics.swift; sourceTree = "<group>"; };
+		07AA110000000000000E0AA3 /* LiftInputHeuristicsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftInputHeuristicsTests.swift; sourceTree = "<group>"; };
 		07E3EA212CF9708600E02286 /* LiftEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftEntity.swift; sourceTree = "<group>"; };
 		07E822C42D01FAC5001E6953 /* Date+MonthDayRepresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+MonthDayRepresentation.swift"; sourceTree = "<group>"; };
 		07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntentTests.swift; sourceTree = "<group>"; };
@@ -688,6 +692,7 @@
 				326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */,
 				071E391B251AF3F900A35799 /* Info.plist */,
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
+				07AA110000000000000E0AA3 /* LiftInputHeuristicsTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
 			);
@@ -1008,6 +1013,7 @@
 				077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */,
 				0749FE7B2D13CD1C00BF57F2 /* RecordLiftIntent+DisplayRepresentation+App.swift */,
 				07E3EA1F2CF9703B00E02286 /* RecordLiftIntent+ResolveParamsFromInput.swift */,
+				07AA110000000000000E0AA1 /* LiftInputHeuristics.swift */,
 				07E3EA1B2CF96F8F00E02286 /* RecordLiftIntentError.swift */,
 				07E3EA1D2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift */,
 				073150D92CFDFD080090F729 /* Lift+MostRecent.swift */,
@@ -1518,6 +1524,7 @@
 				79D77EA82599743B0051F03B /* MonthLabel.swift in Sources */,
 				07D4A3F526B726EE00C1F243 /* RootCalendarView.swift in Sources */,
 				07E3EA202CF9703C00E02286 /* RecordLiftIntent+ResolveParamsFromInput.swift in Sources */,
+				07AA110000000000000E0AA2 /* LiftInputHeuristics.swift in Sources */,
 				3A217D2028B158C800E4EA29 /* NavigationDestination.swift in Sources */,
 				07E3EA1E2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift in Sources */,
 				075905982CF3CF3900536BAF /* Exercise+ExactMatch.swift in Sources */,
@@ -1597,6 +1604,7 @@
 				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
+				07AA110000000000000E0AA4 /* LiftInputHeuristicsTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
 				777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */,

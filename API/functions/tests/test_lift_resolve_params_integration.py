@@ -65,6 +65,18 @@ def test_written_numbers_all_fields():
 
 
 @requires_api_key
+def test_reps_and_weight_without_a_set_count():
+    """The reported bug: the whole utterance came back as the exercise name."""
+    result = resolve("Close grip cable Row 12 reps at 143 pounds")
+
+    assert_numeric_types(result)
+    assert result["reps"] == 12, f"Expected reps=12, got {result['reps']}"
+    assert result["weight"] == 143, f"Expected weight=143, got {result['weight']}"
+    assert result["exercise"].lower() == "close grip cable row", \
+        f"Expected the exercise name alone, got {result['exercise']!r}"
+
+
+@requires_api_key
 def test_written_numbers_large():
     """Larger written numbers like 'twelve' and 'twenty' should parse correctly."""
     result = resolve("Bench press twenty reps at 135 pounds")

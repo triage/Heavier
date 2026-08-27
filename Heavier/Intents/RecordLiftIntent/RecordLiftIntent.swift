@@ -146,7 +146,23 @@ struct RecordLiftIntent: AppIntent {
         if let exercise = exercise {
             name = exercise.name
         } else {
-            let fallbackName = name ?? String(message.characters)
+            /*
+             No exercise yet: either the cloud parse failed outright, or it came
+             back without a name. Fall back to parsing on-device rather than
+             using the whole utterance as the exercise name — that would create
+             an exercise called "close grip cable row 12 reps at 143 pounds".
+             */
+            let heuristics = LiftInputHeuristics.parse(String(message.characters))
+            if reps == nil {
+                self.reps = heuristics.reps
+            }
+            if sets == nil {
+                self.sets = heuristics.sets
+            }
+            if weight == nil, !resolvedAsBodyweight {
+                self.weight = heuristics.weight
+            }
+            let fallbackName = name ?? heuristics.name ?? String(message.characters)
             exercise = try await RecordLiftIntent.resolveExercise(
                 name: fallbackName,
                 nameOriginal: nameOriginal ?? fallbackName,

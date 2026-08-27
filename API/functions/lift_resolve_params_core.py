@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
+from lift_params_salvage import salvage
 from llm_agents import lazy_agent
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
@@ -43,7 +44,10 @@ def resolve_lift_params(
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
         t.record(result.usage)
-    return result.output
+    # The model occasionally echoes the whole utterance back as the exercise
+    # name instead of splitting it into fields; recover the quantities and
+    # clean the name deterministically. See lift_params_salvage.
+    return salvage(result.output, query)
 
 
 def _build_prompt(query: str, recent_exercises: list[str]) -> str:
@@ -75,6 +79,10 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Any value could be null
         Remove plurals from the exercise name
         Do not omit words from the exercise name
+        IMPORTANT - The exercise name is ONLY the exercise:
+        NEVER return the whole input as the exercise name. Extract the quantities into weight/reps/sets and leave the exercise name with just the movement.
+        The exercise name must NEVER contain numbers, or words like "reps", "sets", "pounds", "lbs", "kilos", "kg", or connecting words like "at", "of", "for", "x".
+        This holds no matter what order the parts appear in, and whether or not the sets are stated — "<exercise> <N> reps at <W> pounds" is an exercise plus a rep count plus a weight, exactly like "<exercise>, <N> sets of <M> at <W> pounds".
         Be flexible about word order in exercise names — "Russian cable twists" and "cable Russian twists" refer to the same exercise. When matching to known or recent exercises, treat any reordering of the same words as a match.
         IMPORTANT - Written Numbers:
         Convert any written-out numbers to their numeric values (e.g., "one" → 1, "nine" → 9, "twenty" → 20, "forty five" → 45).
@@ -168,6 +176,10 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Example (English - written numbers): "Close grip cable row one set of nine reps at 158 pounds"
         Result: {{ weight: 158, sets: 1, reps: 9, exercise: "close grip cable row", movementType: "pull", isBodyweight: false }}
         Reasoning: "one" → 1, "nine" → 9. "cable roll" is likely "cable row". Always return numeric values, not strings.
+        ---
+        Example (English - no sets stated): "Close grip cable row 12 reps at 143 pounds"
+        Result: {{ weight: 143, sets: null, reps: 12, exercise: "close grip cable row", movementType: "pull", isBodyweight: false, inputUnclear: false }}
+        Reasoning: No set count is stated, so sets is null — that does NOT mean the quantities belong in the exercise name. The name is just "close grip cable row".
         ---
         Example (English - garbled): "Bench press at wraps"
         Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push", isBodyweight: false, inputUnclear: false }}
