@@ -74,7 +74,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Return only JSON
         Any value could be null
         Remove plurals from the exercise name
-        Do not omit words from the exercise name
+        Do not omit words from the exercise itself — but quantities are never part of the exercise name. Numbers, units ("pounds", "lbs", "kilos", "kg"), the words "reps" and "sets", and the connecting words that attach them ("at", "of", "for", "x") all belong in weight/reps/sets, never in the name. Keeping every word of the exercise and keeping the quantities out of it are the same rule, not competing ones: never return the whole input as the exercise name.
         Be flexible about word order in exercise names — "Russian cable twists" and "cable Russian twists" refer to the same exercise. When matching to known or recent exercises, treat any reordering of the same words as a match.
         IMPORTANT - Written Numbers:
         Convert any written-out numbers to their numeric values (e.g., "one" → 1, "nine" → 9, "twenty" → 20, "forty five" → 45).
