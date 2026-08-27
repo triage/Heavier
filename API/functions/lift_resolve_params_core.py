@@ -10,7 +10,7 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from llm_agents import lazy_agent
-from model_config import CLAUDE_SONNET_5_MODEL, MAX_TOKENS_DEFAULT
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
 
 FUNCTION_NAME = "lift_resolve_params"
@@ -28,7 +28,7 @@ class LiftParams(BaseModel):
 
 
 _AGENT = lazy_agent(
-    model_id=CLAUDE_SONNET_5_MODEL,
+    model_id=CLAUDE_HAIKU_MODEL,
     output_type=LiftParams,
     max_tokens=MAX_TOKENS_DEFAULT,
 )
@@ -40,7 +40,7 @@ def resolve_lift_params(
 ) -> LiftParams:
     """Parse a voice input string into structured lift parameters."""
     prompt = _build_prompt(query, recent_exercises or [])
-    with track(FUNCTION_NAME, CLAUDE_SONNET_5_MODEL) as t:
+    with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
         t.record(result.usage)
     return result.output
