@@ -173,6 +173,25 @@ struct LiftsSectionTests {
         #expect(sections.first?.groups?.count == 2)
     }
 
+    /// Editing a lift already in a section has to change that section's identity,
+    /// otherwise the list has no reason to redraw the day's row.
+    @Test func editingALiftsWeightChangesItsSectionsIdentity() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let edited = createLift(context: context, exercise: exercise, timestamp: date(day: 5, hour: 9), weight: 100)
+        let lifts = [
+            edited,
+            createLift(context: context, exercise: exercise, timestamp: date(day: 5, hour: 10), weight: 100)
+        ]
+
+        let before = LiftsSection.sections(lifts: lifts, sectionNameKeyPath: dayKeyPath)
+        edited.weight = 110
+        let after = LiftsSection.sections(lifts: lifts, sectionNameKeyPath: dayKeyPath)
+
+        #expect(before.first?.id != after.first?.id)
+        #expect(after.first?.groups?.count == 2)
+    }
+
     // MARK: - Grouping by exercise
 
     @Test func sectioningByExerciseSplitsOnTheExercisesId() {

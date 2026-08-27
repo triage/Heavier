@@ -32,6 +32,7 @@ enum LiftsObservableSubject {
     private let fetchedResultsController: NSFetchedResultsController<Lift>
     /// Kept so sections can be rebuilt from `fetchedObjects` on every change.
     private let sectionNameKeyPath: String
+    @ObservationIgnored private var contextObserver: (any NSObjectProtocol)?
     
     private init(fetchedResultsController: NSFetchedResultsController<Lift>, sectionNameKeyPath: String) {
         self.fetchedResultsController = fetchedResultsController
@@ -42,10 +43,49 @@ enum LiftsObservableSubject {
         do {
             try fetchedResultsController.performFetch()
             reload()
+            observeChanges(to: fetchedResultsController.managedObjectContext)
             Task {
                 await backfillMovementTypes()
             }
         } catch { /* noop */}
+    }
+    
+    deinit {
+        if let contextObserver = contextObserver {
+            NotificationCenter.default.removeObserver(contextObserver)
+        }
+    }
+    
+    /// Rebuilds when a lift already in the results is edited.
+    ///
+    /// The fetched results controller reports inserts and deletes reliably, but an
+    /// edit to an attribute that changes neither the section nor the sort order -
+    /// the weight on a lift, say - does not always reach `controllerDidChangeContent`,
+    /// which left the edited lift's day still rendering the weight it had before.
+    /// Watching the context covers that case; the controller keeps handling the rest.
+    private func observeChanges(to context: NSManagedObjectContext) {
+        contextObserver = NotificationCenter.default.addObserver(
+            forName: .NSManagedObjectContextObjectsDidChange,
+            object: context,
+            queue: nil
+        ) { [weak self] notification in
+            guard LiftsObservable.notificationChangesALift(notification) else {
+                return
+            }
+            self?.reload()
+        }
+    }
+    
+    /// Inserts and deletes are left to the controller, so only edits are of interest
+    /// here. An exercise counts too: whether its lifts read as bodyweight, and the
+    /// name they are listed under, both come from it.
+    private static func notificationChangesALift(_ notification: Notification) -> Bool {
+        [NSUpdatedObjectsKey, NSRefreshedObjectsKey].contains { key in
+            guard let objects = notification.userInfo?[key] as? Set<NSManagedObject> else {
+                return false
+            }
+            return objects.contains { $0 is Lift || $0 is Exercise }
+        }
     }
     
     /// Re-reads the controller's fetched objects and re-derives the sections from
