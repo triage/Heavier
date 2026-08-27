@@ -151,11 +151,7 @@ struct ExerciseView: View {
         case .charts:
             ExerciseChartsView(lifts: lifts.lifts, window: $chartWindow)
         case .history:
-            OlderLifts(
-                exercise: exercise,
-                dateSelected: $dateSelected,
-                managedObjectContext: context
-            )
+            OlderLifts(lifts: lifts, dateSelected: $dateSelected)
         }
     }
 
