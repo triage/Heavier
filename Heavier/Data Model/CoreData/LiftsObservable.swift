@@ -30,24 +30,31 @@ enum LiftsObservableSubject {
     var lifts: [Lift] = []
     var sections: [LiftsSection] = []
     private let fetchedResultsController: NSFetchedResultsController<Lift>
+    /// Kept so sections can be rebuilt from `fetchedObjects` on every change.
+    private let sectionNameKeyPath: String
     
-    private init(fetchedResultsController: NSFetchedResultsController<Lift>) {
+    private init(fetchedResultsController: NSFetchedResultsController<Lift>, sectionNameKeyPath: String) {
         self.fetchedResultsController = fetchedResultsController
+        self.sectionNameKeyPath = sectionNameKeyPath
         super.init()
         
         fetchedResultsController.delegate = self
         do {
             try fetchedResultsController.performFetch()
-            lifts = fetchedResultsController.fetchedObjects ?? []
+            reload()
             Task {
                 await backfillMovementTypes()
             }
-            if let sections = fetchedResultsController.sections {
-                self.sections = sections.map {
-                    LiftsSection(section: $0)
-                }
-            }
         } catch { /* noop */}
+    }
+    
+    /// Re-reads the controller's fetched objects and re-derives the sections from
+    /// them. The controller's own `sections` are deliberately not used: they are not
+    /// refreshed when an object is inserted into a section that already exists, which
+    /// left a day's row showing the lifts it had before the newest one was saved.
+    private func reload() {
+        lifts = fetchedResultsController.fetchedObjects ?? []
+        sections = LiftsSection.sections(lifts: lifts, sectionNameKeyPath: sectionNameKeyPath)
     }
     
     @ExerciseDataBackfillActor func backfillMovementTypes() async {
@@ -63,12 +70,15 @@ enum LiftsObservableSubject {
         dateComponents: DateComponents,
         context managedObjectContext: NSManagedObjectContext
     ) {
-        self.init(fetchedResultsController: NSFetchedResultsController(
-            fetchRequest: Lift.CoreData.fetchRequest(day: dateComponents)!,
-            managedObjectContext: managedObjectContext,
-            sectionNameKeyPath: Lift.CoreData.KeyPath.exerciseId,
-            cacheName: nil
-        ))
+        self.init(
+            fetchedResultsController: NSFetchedResultsController(
+                fetchRequest: Lift.CoreData.fetchRequest(day: dateComponents)!,
+                managedObjectContext: managedObjectContext,
+                sectionNameKeyPath: Lift.CoreData.KeyPath.exerciseId,
+                cacheName: nil
+            ),
+            sectionNameKeyPath: Lift.CoreData.KeyPath.exerciseId
+        )
     }
     
     convenience init(
@@ -76,12 +86,15 @@ enum LiftsObservableSubject {
         dateComponents: DateComponents,
         context managedObjectContext: NSManagedObjectContext
     ) {
-        self.init(fetchedResultsController: NSFetchedResultsController(
-            fetchRequest: Lift.CoreData.fetchRequest(exercise: exercise, ascending: true, day: dateComponents),
-            managedObjectContext: managedObjectContext,
-            sectionNameKeyPath: Lift.CoreData.KeyPath.exerciseId,
-            cacheName: nil
-        ))
+        self.init(
+            fetchedResultsController: NSFetchedResultsController(
+                fetchRequest: Lift.CoreData.fetchRequest(exercise: exercise, ascending: true, day: dateComponents),
+                managedObjectContext: managedObjectContext,
+                sectionNameKeyPath: Lift.CoreData.KeyPath.exerciseId,
+                cacheName: nil
+            ),
+            sectionNameKeyPath: Lift.CoreData.KeyPath.exerciseId
+        )
     }
     
     convenience init(
@@ -90,24 +103,21 @@ enum LiftsObservableSubject {
         ascending: Bool = true,
         sectionNameKeyPath: String = #keyPath(Lift.dayGroupingIdentifier)
     ) {
-        self.init(fetchedResultsController: NSFetchedResultsController(
-            fetchRequest: Lift.CoreData.fetchRequest(exercise: exercise, ascending: ascending),
-            managedObjectContext: managedObjectContext,
-            sectionNameKeyPath: sectionNameKeyPath,
-            cacheName: nil
-        ))
+        self.init(
+            fetchedResultsController: NSFetchedResultsController(
+                fetchRequest: Lift.CoreData.fetchRequest(exercise: exercise, ascending: ascending),
+                managedObjectContext: managedObjectContext,
+                sectionNameKeyPath: sectionNameKeyPath,
+                cacheName: nil
+            ),
+            sectionNameKeyPath: sectionNameKeyPath
+        )
     }
 }
 
 extension LiftsObservable: NSFetchedResultsControllerDelegate {
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
-        guard let lifts = controller.fetchedObjects as? [Lift], let sections = controller.sections else {
-            return
-        }
-        self.lifts = lifts
-        self.sections = sections.map {
-            LiftsSection(section: $0)
-        }
+        reload()
     }
     
     func controller(_ controller: NSFetchedResultsController<NSFetchRequestResult>,
