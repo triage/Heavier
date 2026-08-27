@@ -49,6 +49,49 @@ def assert_numeric_types(result: dict) -> None:
             f"reps should be int, got {type(result['reps'])}: {result['reps']}"
 
 
+# --- Field splitting (the exercise name must never carry quantities) ---
+
+
+@requires_api_key
+def test_reps_and_weight_without_a_set_count():
+    """The reported failure: the whole utterance came back as the exercise name.
+
+    "<exercise> <N> reps at <W> pounds" states reps and weight but no set count.
+    Deliberately not added to the prompt as an example — the point of this test
+    is whether the model splits an unexemplified shape correctly, so showing it
+    the answer would make the test vacuous.
+    """
+    result = resolve("Close grip cable Row 12 reps at 143 pounds")
+
+    assert_numeric_types(result)
+    assert result["reps"] == 12, f"Expected reps=12, got {result['reps']}"
+    assert result["weight"] == 143, f"Expected weight=143, got {result['weight']}"
+    assert result["exercise"].lower() == "close grip cable row", \
+        f"Expected the exercise name alone, got {result['exercise']!r}"
+    # No set count is stated, and the prompt forbids inferring numbers.
+    assert result["sets"] is None, f"Expected sets=None, got {result['sets']}"
+
+
+@requires_api_key
+def test_exercise_name_never_contains_quantities():
+    """The general property behind the bug, across orderings and languages."""
+    queries = [
+        "Close grip cable Row 12 reps at 143 pounds",
+        "3 sets of 10 bench press at 225 lbs",
+        "Kreuzheben, 3 Sätze von 5 bei 150 Kilo",
+        "Press de banca, 2 series de 8 a 100 kilos",
+        "ベンチプレス、2セット、10回、80キロ",
+    ]
+    for query in queries:
+        name = resolve(query)["exercise"]
+
+        assert name is not None, f"No exercise extracted from {query!r}"
+        assert not any(character.isdigit() for character in name), \
+            f"Exercise name {name!r} still carries a number, from {query!r}"
+        assert len(name) < len(query), \
+            f"Exercise name {name!r} is the whole utterance, from {query!r}"
+
+
 # --- Written number tests (the original bug) ---
 
 
