@@ -62,24 +62,29 @@ struct OlderLift: View {
 
 /// The exercise's history, grouped by day.
 ///
-/// Deliberately *not* `Equatable`: it used to compare `exercise.lifts`, but both
-/// sides of that comparison were the same `Exercise` instance, so `==` was always
-/// true and SwiftUI skipped every update of this view - a lift added from this
-/// screen only appeared after popping back and re-entering `ExerciseView`.
+/// Takes the sections as a plain array rather than reading them off the
+/// `LiftsObservable` itself. Reading them here would put the only access to the
+/// observable inside the `LazyVStack`'s content closure, which SwiftUI evaluates
+/// lazily - outside the observation tracking that runs during `body` - so the
+/// dependency was never registered and nothing invalidated this view when a lift
+/// was saved. Holding the observable as a property did not help either: the
+/// reference is the same object every time, so SwiftUI compared the two values,
+/// found them equal, and skipped the update. An array of freshly built sections
+/// differs, so the host's `body` picks up the change and passes it down.
 ///
-/// The sections come from the host's `LiftsObservable` rather than a second
-/// fetched results controller of our own, so a newly inserted lift reaches the
-/// list through the same update that refreshes the rest of the screen.
+/// Deliberately not `Equatable`, for the same reason: it used to compare
+/// `exercise.lifts` from either side of the same `Exercise` instance, which was
+/// always true.
 struct OlderLifts: View {
-    /// The host's observable - the same lifts the calendar and charts sections read.
-    let lifts: LiftsObservable
+    /// One per day the exercise was lifted on, newest first.
+    let sections: [LiftsSection]
 
     /// Setting this pushes the screen for that date. The host registers the destination.
     @Binding var dateSelected: Date?
 
     var body: some View {
         LazyVStack(alignment: .leading) {
-            ForEach(lifts.sections, id: \.id) { section in
+            ForEach(sections, id: \.id) { section in
                 if let firstLift = section.lifts?.first, let timestamp = firstLift.timestamp {
                     Button {
                         dateSelected = timestamp
@@ -120,15 +125,15 @@ struct OlderLiftsPreviews: PreviewProvider {
         }
         exercise.lifts = NSOrderedSet(array: lifts)
 
-        let observable = LiftsObservable(exercise: exercise, context: moc, ascending: false)
+        let sections = LiftsObservable(exercise: exercise, context: moc, ascending: false).sections
 
         return Group {
             NavigationStack {
-                OlderLifts(lifts: observable, dateSelected: .constant(nil))
+                OlderLifts(sections: sections, dateSelected: .constant(nil))
             }
             .previewDisplayName("light")
             NavigationStack {
-                OlderLifts(lifts: observable, dateSelected: .constant(nil))
+                OlderLifts(sections: sections, dateSelected: .constant(nil))
             }
             .previewDisplayName("dark")
             .colorScheme(.dark)

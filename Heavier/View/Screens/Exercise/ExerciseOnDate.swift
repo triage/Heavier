@@ -95,8 +95,13 @@ struct ExerciseOnDate: View {
     }
     
     var body: some View {
-        List {
-            ForEach(lifts.lifts, id: \.id) { lift in
+        // Read outside the List's content closure, which SwiftUI evaluates lazily -
+        // outside the observation tracking that runs during `body`. Reading it in
+        // there left the dependency unregistered, so an edited lift kept its old
+        // description until the screen was rebuilt. Same reason as OlderLifts.
+        let rows = lifts.lifts
+        return List {
+            ForEach(rows, id: \.id) { lift in
                 Group {
                     Button(action: {
                         sheetManager.lift = lift

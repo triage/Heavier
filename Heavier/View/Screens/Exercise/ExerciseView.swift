@@ -151,7 +151,9 @@ struct ExerciseView: View {
         case .charts:
             ExerciseChartsView(lifts: lifts.lifts, window: $chartWindow)
         case .history:
-            OlderLifts(lifts: lifts, dateSelected: $dateSelected)
+            // `lifts.sections` is read here, in this view's body, so the change
+            // registers - see the note on OlderLifts.
+            OlderLifts(sections: lifts.sections, dateSelected: $dateSelected)
         }
     }
 
