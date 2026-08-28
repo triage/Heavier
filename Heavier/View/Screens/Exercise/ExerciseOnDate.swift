@@ -131,6 +131,16 @@ struct ExerciseOnDate: View {
         .sheet(isPresented: $presented, content: {
             LiftView(exercise: exercise, lift: sheetManager.lift, presented: $presented, mode: .editing)
         })
+        // Same reason as ExerciseView: re-read after the edit sheet closes rather
+        // than waiting on a change notification for the lift that was edited.
+        .onAppear {
+            lifts.refetch()
+        }
+        .onChange(of: presented) { _, isPresented in
+            if !isPresented {
+                lifts.refetch()
+            }
+        }
     }
     
     struct ExerciseOnDate_Previews: PreviewProvider {

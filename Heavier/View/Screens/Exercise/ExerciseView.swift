@@ -208,6 +208,23 @@ struct ExerciseView: View {
         .navigationDestination(item: $dateSelected) { date in
             ExerciseOnDate(exercise: exercise, date: date, context: context)
         }
+        // A lift can be saved from the sheet here or from the day screen pushed
+        // below, and neither reliably reaches this screen as a change notification.
+        // Re-fetching whenever the screen comes back into view is what popping and
+        // re-entering used to do by hand.
+        .onAppear {
+            lifts.refetch()
+        }
+        .onChange(of: dateSelected) { _, date in
+            if date == nil {
+                lifts.refetch()
+            }
+        }
+        .onChange(of: liftViewPresented) { _, isPresented in
+            if !isPresented {
+                lifts.refetch()
+            }
+        }
         .onReceive(lifts) { updateType in
             switch updateType {
             case .inserted(let lift, let didMeetGoal):

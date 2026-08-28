@@ -88,6 +88,20 @@ enum LiftsObservableSubject {
         }
     }
     
+    /// Re-runs the fetch and rebuilds from what comes back.
+    ///
+    /// This is what popping back to a screen and pushing it again used to do, and
+    /// it was the only thing that reliably showed an edit. Screens call it when
+    /// they come back into view rather than trusting a change notification to have
+    /// arrived. Re-fetching unchanged data produces sections with the same ids, so
+    /// a call that finds nothing new costs a fetch and redraws nothing.
+    func refetch() {
+        do {
+            try fetchedResultsController.performFetch()
+            reload()
+        } catch { /* noop */ }
+    }
+    
     /// Re-reads the controller's fetched objects and re-derives the sections from
     /// them. The controller's own `sections` are deliberately not used: they are not
     /// refreshed when an object is inserted into a section that already exists, which
