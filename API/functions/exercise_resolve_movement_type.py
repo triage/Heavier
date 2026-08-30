@@ -2,7 +2,7 @@ from typing import Literal
 from pydantic import BaseModel
 from firebase_functions import https_fn
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
@@ -22,10 +22,7 @@ _AGENT = lazy_agent(
 )
 
 
-@https_fn.on_call(
-    memory=FUNCTION_MEMORY,
-    secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
-)
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict:
     """Take the text parameter passed to this HTTP endpoint and insert it into
     a new document in the 'messages' collection."""

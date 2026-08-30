@@ -10,10 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 
-# `firebase_admin.firestore` is imported inside the functions that use it:
-# `main.py` loads this module into every deployed function, so a module-level
-# import is resident memory in functions that never touch Firestore. See
-# `shared_params.FUNCTION_MEMORY`.
+from firebase_admin import firestore
 from firebase_functions import https_fn, logger, options
 
 from history_analysis_jobs import (
@@ -80,8 +77,6 @@ def history_analysis_submit(req: https_fn.CallableRequest) -> dict:
             code=_ERROR_CODES.get(exc.code, https_fn.FunctionsErrorCode.INVALID_ARGUMENT),
             message=str(exc),
         )
-
-    from firebase_admin import firestore
 
     db = firestore.client()
     analyses = db.collection(USERS_COLLECTION).document(uid).collection(ANALYSES_COLLECTION)
@@ -156,8 +151,6 @@ def _completed_job_with_fingerprint(analyses, fingerprint: str, language: str):
     fingerprint — otherwise a request in a new language could silently be
     answered with an old report written in a different one.
     """
-    from firebase_admin import firestore
-
     hits = (
         analyses
         .where(filter=firestore.FieldFilter("historyFingerprint", "==", fingerprint))
@@ -171,8 +164,6 @@ def _completed_job_with_fingerprint(analyses, fingerprint: str, language: str):
 
 def _enforce_rate_limit(analyses, uid: str) -> None:
     """Cap runs per user. This endpoint costs real money per call."""
-    from firebase_admin import firestore
-
     now = datetime.now(timezone.utc)
     for window, limit, label in (
         (timedelta(days=1), MAX_JOBS_PER_DAY, "today"),

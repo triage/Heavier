@@ -2,17 +2,14 @@ from firebase_functions import https_fn, logger
 
 import json
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
 from workout_summary_core import AGENT, CACHE_TTL, FUNCTION_NAME, build_prompt_parts
 from model_config import CLAUDE_SONNET_MODEL
 
 
-@https_fn.on_call(
-    memory=FUNCTION_MEMORY,
-    secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
-)
+@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
 def workout_summary(req: https_fn.CallableRequest) -> str:
     """
     Generate a supportive daily workout summary based on today's lifts.
