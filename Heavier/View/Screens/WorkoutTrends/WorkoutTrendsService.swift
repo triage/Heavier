@@ -21,11 +21,15 @@ private struct TrendLift: Codable {
     let units: String
 }
 
-public enum WorkoutTrendsServiceState {
+public enum WorkoutTrendsServiceState: Equatable {
     case idle
     case ready
     case loading
     case dismissed
+    /// The pipeline threw before producing any trends text. Distinct from
+    /// `.idle` (not enough history to ask at all) so the UI can offer a retry
+    /// rather than leaving the user on a spinner that never resolves.
+    case failed
 }
 
 @MainActor
@@ -35,6 +39,15 @@ public class WorkoutTrendsService: ObservableObject {
     @Published public var trends: String?
     @Published public var movementTypeRecommendation: [String]?
     @Published public var state: WorkoutTrendsServiceState = .idle
+    /// Description of the failure behind `.failed`, for display alongside a retry.
+    @Published public var errorMessage: String?
+
+    /// In-flight work, so concurrent callers join the running request instead of
+    /// starting a second one. `loadTrendsIfNeeded` kicks off the trends stream and
+    /// the recommendation pipeline in parallel, and `onAppear` can fire more than
+    /// once per launch.
+    private var inFlightTrendsFetch: Task<Void, Error>?
+    private var inFlightRecommendation: Task<[String], Error>?
 
     private enum Constants {
         /// Look back this many days when selecting lifts (used to compute payload)
@@ -46,6 +59,10 @@ public class WorkoutTrendsService: ObservableObject {
         static let functionsRegion = "us-central1"
         /// Name of the streaming HTTP function deployed alongside the callable
         static let streamFunctionName = "workout_trends_stream"
+        /// Name of the callable that recommends which movement types to train next
+        static let movementTypeFunctionName = "movement_type_recommendation"
+        /// Language tag sent when the device reports no preferred language
+        static let fallbackLanguage = "en"
     }
 
     // Cache key uses the current day so we only call once per day
@@ -79,7 +96,17 @@ public class WorkoutTrendsService: ObservableObject {
         let key = cacheKey()
         UserDefaults.standard.removeObject(forKey: key)
         trends = nil
+        errorMessage = nil
         state = .idle
+    }
+
+    /// Whether today's trends still need fetching — false while a fetch is running
+    /// and false once today's trends are cached, so a foreground pass can safely
+    /// re-run the pipeline after a date rollover without refetching on every
+    /// app switch.
+    public var needsFetchForToday: Bool {
+        guard inFlightTrendsFetch == nil, state != .loading else { return false }
+        return loadCached() == nil
     }
 
     /// Clear cached trends for a specific date
@@ -92,64 +119,71 @@ public class WorkoutTrendsService: ObservableObject {
     }
 
 #if canImport(FirebaseFunctions)
-    /// Fetches recent lifts, calls the movement_type_recommendation callable,
-    /// then streams trends from workout_trends_stream. Transitions to .ready
-    /// on the first token so the UI renders progressively.
+    /// Fetches recent lifts, asks for a movement-type recommendation, then streams
+    /// trends from workout_trends_stream. Transitions to .ready on the first token
+    /// so the UI renders progressively.
+    ///
+    /// Always leaves a terminal state: `.ready` with text, `.idle` when there isn't
+    /// enough history to ask, or `.failed` with an `errorMessage`. It never stays on
+    /// `.loading`, which used to strand the sheet on a spinner with no way out.
+    /// Concurrent callers join the in-flight fetch instead of starting a second one.
     public func fetchTrends() async throws {
-//        if let cached = loadCached() {
-//            state = .dismissed
-//            self.trends = cached
-//            return
-//        }
+        if let existing = inFlightTrendsFetch {
+            return try await existing.value
+        }
+        let fetch = Task { @MainActor in
+            try await self.performFetchTrends()
+        }
+        inFlightTrendsFetch = fetch
+        defer { inFlightTrendsFetch = nil }
+        try await fetch.value
+    }
 
+    private func performFetchTrends() async throws {
         state = .loading
+        errorMessage = nil
 
-        let result = try await loadLiftPayload()
+        do {
+            let result = try await loadLiftPayload()
 
-        guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
-            state = .idle
-            self.trends = nil
-            return
-        }
+            guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
+                state = .idle
+                self.trends = nil
+                return
+            }
 
-        // Phase 2: Firebase calls — directly async on the calling actor (no nested Task needed).
-        // await releases the main actor while the network work happens on Firebase's internal queues.
-        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-        let userNotes = Settings.shared.userNotes
+            // The recommendation is an optional input to the stream (see
+            // workout_trends_stream's docstring), so its failure must not take the
+            // trends call down with it — a flaky callable used to mean no trends at all.
+            let recommendation = (try? await requestMovementTypeRecommendation(trainingSplit: result.trainingSplitData)) ?? []
 
-        var movementTypeParams: [String: Any] = [
-            "trainingSplit": result.trainingSplitData,
-            "preferredLanguage": preferredLanguage
-        ]
-        if !userNotes.isEmpty {
-            movementTypeParams["userNotes"] = userNotes
-        }
+            var params: [String: Any] = [
+                "lifts": result.liftData,
+                "preferredLanguage": Locale.preferredLanguages.first ?? Constants.fallbackLanguage
+            ]
+            if !recommendation.isEmpty {
+                params["movementTypeRecommendation"] = recommendation
+            }
+            let userNotes = Settings.shared.userNotes
+            if !userNotes.isEmpty {
+                params["userNotes"] = userNotes
+            }
 
-        let movementTypeRecommendationResponse = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
-        guard let movementTypeRecommendation = movementTypeRecommendationResponse.data as? [String],
-              !movementTypeRecommendation.isEmpty else {
-            state = .idle
-            self.trends = nil
-            self.movementTypeRecommendation = nil
-            return
-        }
+            try await streamTrends(params: params)
 
-        // Store the recommendation
-        self.movementTypeRecommendation = movementTypeRecommendation
-
-        var params: [String: Any] = [
-            "lifts": result.liftData,
-            "movementTypeRecommendation": movementTypeRecommendation,
-            "preferredLanguage": preferredLanguage
-        ]
-        if !userNotes.isEmpty {
-            params["userNotes"] = userNotes
-        }
-
-        try await streamTrends(params: params)
-
-        if let completed = self.trends, !completed.isEmpty {
+            guard let completed = self.trends, !completed.isEmpty else {
+                throw WorkoutTrendsStreamError.emptyResponse
+            }
             saveCached(completed)
+        } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                // Whoever cancelled decides what happens next; don't ask the user to retry.
+                state = (self.trends?.isEmpty == false) ? .ready : .idle
+            } else {
+                state = .failed
+                errorMessage = error.localizedDescription
+            }
+            throw error
         }
     }
 
@@ -158,23 +192,49 @@ public class WorkoutTrendsService: ObservableObject {
     /// the longer-running trends streaming call. Returns an empty array when there
     /// isn't enough lift history or the cloud function returns nothing.
     public func fetchMovementTypeRecommendation() async throws -> [String] {
-        let result = try await loadLiftPayload()
-        guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
-            return []
+        try await requestMovementTypeRecommendation(trainingSplit: nil)
+    }
+
+    /// Shared implementation behind both the standalone recommendation call and the
+    /// one `fetchTrends` needs. Concurrent callers join the in-flight request, so a
+    /// launch that starts both pipelines pays for one callable invocation, not two.
+    /// - Parameter trainingSplit: an already-loaded split payload, or nil to load one.
+    private func requestMovementTypeRecommendation(trainingSplit: [[String: Any]]?) async throws -> [String] {
+        if let existing = inFlightRecommendation {
+            return try await existing.value
+        }
+        let request = Task { @MainActor in
+            try await self.performFetchMovementTypeRecommendation(trainingSplit: trainingSplit)
+        }
+        inFlightRecommendation = request
+        defer { inFlightRecommendation = nil }
+        return try await request.value
+    }
+
+    private func performFetchMovementTypeRecommendation(trainingSplit: [[String: Any]]?) async throws -> [String] {
+        let splitData: [[String: Any]]
+        if let trainingSplit {
+            splitData = trainingSplit
+        } else {
+            let result = try await loadLiftPayload()
+            guard result.liftData.count >= Constants.minDistinctLiftDaysForCloudCall else {
+                return []
+            }
+            splitData = result.trainingSplitData
         }
 
-        let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-        let userNotes = Settings.shared.userNotes
-
         var movementTypeParams: [String: Any] = [
-            "trainingSplit": result.trainingSplitData,
-            "preferredLanguage": preferredLanguage
+            "trainingSplit": splitData,
+            "preferredLanguage": Locale.preferredLanguages.first ?? Constants.fallbackLanguage
         ]
+        let userNotes = Settings.shared.userNotes
         if !userNotes.isEmpty {
             movementTypeParams["userNotes"] = userNotes
         }
 
-        let response = try await Functions.functions().httpsCallable("movement_type_recommendation").call(movementTypeParams)
+        let response = try await Functions.functions()
+            .httpsCallable(Constants.movementTypeFunctionName)
+            .call(movementTypeParams)
         guard let recommendation = response.data as? [String], !recommendation.isEmpty else {
             return []
         }
@@ -270,6 +330,10 @@ public class WorkoutTrendsService: ObservableObject {
                 self.trends = (self.trends ?? "") + text
             }
         }
+
+        guard receivedAnyChunk else {
+            throw WorkoutTrendsStreamError.emptyResponse
+        }
     }
 #endif
 }
@@ -278,6 +342,7 @@ private enum WorkoutTrendsStreamError: LocalizedError {
     case missingFirebaseConfig
     case invalidURL
     case httpError(Int)
+    case emptyResponse
 
     var errorDescription: String? {
         switch self {
@@ -287,6 +352,8 @@ private enum WorkoutTrendsStreamError: LocalizedError {
             return "Could not build streaming endpoint URL"
         case .httpError(let code):
             return "Server returned HTTP \(code)"
+        case .emptyResponse:
+            return "The server didn't return any trends"
         }
     }
 }

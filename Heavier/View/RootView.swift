@@ -114,7 +114,7 @@ struct RootView: View {
 
     var trendsToolbarItem: AnyView? {
         switch trendsService.state {
-        case .loading, .dismissed, .ready:
+        case .loading, .dismissed, .ready, .failed:
             return AnyView(
                 Button(action: {
                     showTrendsModal = true
@@ -219,6 +219,12 @@ struct RootView: View {
 #if !APPCLIP
                 await ExerciseLookupSiriTip.appForegrounded.donate()
 #endif
+                // A long-lived process only ran the pipeline once, at onAppear, so
+                // trends went stale after a date rollover. `needsFetchForToday` keeps
+                // this from refetching on every app switch.
+                if trendsService.needsFetchForToday {
+                    await loadTrendsIfNeeded()
+                }
             }
         }
 #if !APPCLIP
@@ -284,8 +290,10 @@ struct RootView: View {
                             showNotificationPermissionPrompt = false
                         }
                     }
-            } else {
-                // Show a loading view while trends are being refetched
+            } else if trendsService.state == .loading {
+                // Show a loading view while trends are being fetched. Only while
+                // they actually are: every other state without trends text resolves
+                // to the message below, so the spinner can't outlive the request.
                 VStack {
                     ProgressView()
                         .progressViewStyle(.circular)
@@ -293,6 +301,25 @@ struct RootView: View {
                         .padding(.top)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if trendsService.state == .failed {
+                TrendsUnavailableView(
+                    title: "Couldn't load your trends",
+                    message: trendsService.errorMessage
+                ) {
+                    Task {
+                        await loadTrendsIfNeeded()
+                    }
+                }
+            } else {
+                // Not enough history for the analysis to be worth running.
+                TrendsUnavailableView(
+                    title: "No trends yet",
+                    message: "Log a few more workouts and your trends will show up here."
+                ) {
+                    Task {
+                        await loadTrendsIfNeeded()
+                    }
+                }
             }
         }
         .sheet(isPresented: $showWorkoutSummary) {
@@ -323,18 +350,16 @@ struct RootView: View {
     }
 
     private func loadTrendsIfNeeded() async {
-        Task {
-            // Run the trends streaming and the recommendation→plan pipeline in parallel.
-            // fetchTrends internally re-fetches the movement-type recommendation, but the
-            // dedicated fetchMovementTypeRecommendation call returns much faster than the
-            // full trends stream, so the plan cache is ready well before the user opens
-            // the sheet.
-            async let trendsResult: Void = {
-                do { try await trendsService.fetchTrends() } catch {}
-            }()
-            async let planResult: Void = loadPlanForRecommendation()
-            _ = await (trendsResult, planResult)
-        }
+        // Run the trends streaming and the recommendation→plan pipeline in parallel.
+        // Both need the movement-type recommendation; the service coalesces them into
+        // a single callable invocation, and the recommendation returns much faster than
+        // the full trends stream, so the plan cache is ready before the user opens the
+        // sheet. Errors are surfaced through `trendsService.state`, not thrown from here.
+        async let trendsResult: Void = {
+            do { try await trendsService.fetchTrends() } catch {}
+        }()
+        async let planResult: Void = loadPlanForRecommendation()
+        _ = await (trendsResult, planResult)
     }
 
     private func loadPlanForRecommendation() async {
@@ -344,6 +369,44 @@ struct RootView: View {
             guard !movementTypes.isEmpty else { return }
             _ = await planService.fetchPlan(for: movementTypes)
         } catch {}
+    }
+}
+
+/// Shown in place of the trends sheet when the pipeline failed. Without it a
+/// failed fetch left the sheet on an indefinite spinner with no way to retry.
+private struct TrendsUnavailableView: View {
+    let title: String
+    let message: String?
+    let retry: () -> Void
+
+    private enum Constants {
+        /// Spacing between the icon, copy and retry button
+        static let stackSpacing: CGFloat = 16
+        /// Inset keeping the message off the sheet's edges
+        static let horizontalPadding: CGFloat = 32
+        /// Point size of the warning glyph
+        static let iconSize: CGFloat = 36
+    }
+
+    var body: some View {
+        VStack(spacing: Constants.stackSpacing) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: Constants.iconSize))
+                .foregroundStyle(.secondary)
+            Text(title)
+                .font(.headline)
+            if let message, !message.isEmpty {
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button("Try Again", action: retry)
+                .buttonStyle(.borderedProminent)
+        }
+        .padding(.horizontal, Constants.horizontalPadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
     }
 }
 
