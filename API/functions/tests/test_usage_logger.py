@@ -1,5 +1,4 @@
 """Cost math + structured log emission for usage_logger."""
-import json
 import os
 import sys
 from unittest.mock import MagicMock
@@ -90,8 +89,16 @@ class _FakeUsage:
 
 
 def _capture_logs(monkeypatch):
-    captured: list[str] = []
-    monkeypatch.setattr(usage_logger.logger, "info", lambda msg: captured.append(msg))
+    """Collect the structured fields of each emitted entry.
+
+    `track` passes them as keyword arguments (not as a JSON blob in the
+    message) so Cloud Logging lifts them to `jsonPayload.*`, so the kwargs are
+    what the assertions below care about.
+    """
+    captured: list[dict] = []
+    monkeypatch.setattr(
+        usage_logger.logger, "info", lambda msg, **fields: captured.append(fields)
+    )
     return captured
 
 
@@ -102,7 +109,7 @@ def test_track_emits_structured_log(monkeypatch):
         t.record(_FakeUsage(input_tokens=400, output_tokens=50, requests=1))
 
     assert len(captured) == 1
-    payload = json.loads(captured[0])
+    payload = captured[0]
     assert payload["event"] == "llm_call"
     assert payload["function"] == "lift_resolve_params"
     assert payload["model"] == "claude-haiku-4-5-20251001"
@@ -114,6 +121,8 @@ def test_track_emits_structured_log(monkeypatch):
     assert payload["requests"] == 1
     assert "duration_ms" in payload
     assert payload["cost_usd"] == pytest.approx(0.00065, abs=1e-6)
+    assert payload["ok"] is True
+    assert payload["error_type"] is None
 
 
 def test_track_emits_cache_tokens_and_uses_ttl_multiplier(monkeypatch):
@@ -129,7 +138,7 @@ def test_track_emits_cache_tokens_and_uses_ttl_multiplier(monkeypatch):
             )
         )
 
-    payload = json.loads(captured[0])
+    payload = captured[0]
     assert payload["cache_write_tokens"] == 2000
     assert payload["cache_read_tokens"] == 8000
     expected = _compute_cost(
@@ -144,7 +153,7 @@ def test_track_handles_missing_usage(monkeypatch):
     with track("workout_summary", "claude-sonnet-4-5-20250929"):
         pass
 
-    payload = json.loads(captured[0])
+    payload = captured[0]
     assert payload["input_tokens"] == 0
     assert payload["output_tokens"] == 0
     assert payload["cost_usd"] == 0.0
@@ -163,7 +172,66 @@ def test_track_handles_alt_field_names(monkeypatch):
     with track("exercise_goal", "claude-sonnet-4-5-20250929") as t:
         t.record(alt)
 
-    payload = json.loads(captured[0])
+    payload = captured[0]
     assert payload["input_tokens"] == 100
     assert payload["output_tokens"] == 25
     assert payload["total_tokens"] == 125
+
+
+def test_track_marks_a_failed_call_and_names_the_error(monkeypatch):
+    """A raising call must be distinguishable from a zero-token success.
+
+    Without `ok`, both emit the same all-zeros payload and no error rate can be
+    derived from this log stream.
+    """
+    captured = _capture_logs(monkeypatch)
+
+    with pytest.raises(TimeoutError):
+        with track("workout_summary", "claude-sonnet-4-5-20250929"):
+            raise TimeoutError("upstream took too long")
+
+    assert len(captured) == 1
+    payload = captured[0]
+    assert payload["ok"] is False
+    assert payload["error_type"] == "TimeoutError"
+    assert payload["function"] == "workout_summary"
+
+
+def test_track_records_a_failure_after_usage_was_reported(monkeypatch):
+    """A stream that dies mid-flight still bills for the tokens it consumed."""
+    captured = _capture_logs(monkeypatch)
+
+    with pytest.raises(RuntimeError):
+        with track("workout_trends_stream", "claude-sonnet-4-5-20250929") as t:
+            t.record(_FakeUsage(input_tokens=1000, output_tokens=200))
+            raise RuntimeError("connection reset")
+
+    payload = captured[0]
+    assert payload["ok"] is False
+    assert payload["error_type"] == "RuntimeError"
+    assert payload["input_tokens"] == 1000
+    assert payload["cost_usd"] > 0
+
+
+def test_track_records_cancellation_as_a_failure(monkeypatch):
+    """Abandoned streams raise BaseException subclasses, not Exception."""
+    captured = _capture_logs(monkeypatch)
+
+    with pytest.raises(KeyboardInterrupt):
+        with track("workout_summary_stream", "claude-sonnet-4-5-20250929"):
+            raise KeyboardInterrupt()
+
+    assert captured[0]["ok"] is False
+    assert captured[0]["error_type"] == "KeyboardInterrupt"
+
+
+def test_track_reraises_the_original_exception(monkeypatch):
+    """Recording an outcome must not swallow or replace the failure."""
+    _capture_logs(monkeypatch)
+    sentinel = ValueError("the original")
+
+    with pytest.raises(ValueError) as caught:
+        with track("exercise_goal", "claude-sonnet-4-5-20250929"):
+            raise sentinel
+
+    assert caught.value is sentinel

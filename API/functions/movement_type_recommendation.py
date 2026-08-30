@@ -2,8 +2,9 @@ from firebase_functions import https_fn, logger
 
 import json
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
-from movement_type_recommendation_core import get_movement_type_recommendation
+from movement_type_recommendation_core import FUNCTION_NAME, get_movement_type_recommendation
 from utils import unwrap_protobuf_wrappers
+from error_logging import log_exception
 
 
 @https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
@@ -45,7 +46,7 @@ def movement_type_recommendation(req: https_fn.CallableRequest) -> list:
             user_notes=user_notes,
         )
     except Exception as e:
-        logger.error(f"movement_type_recommendation failed: {e}")
+        log_exception(FUNCTION_NAME, e)
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message=str(e)

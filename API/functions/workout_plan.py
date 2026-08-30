@@ -3,8 +3,9 @@ from firebase_functions import https_fn, logger
 import json
 
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
-from workout_plan_core import get_workout_plan
+from workout_plan_core import FUNCTION_NAME, get_workout_plan
 from utils import unwrap_protobuf_wrappers
+from error_logging import log_exception
 
 
 def _parse_list_param(raw, name: str) -> list:
@@ -71,13 +72,13 @@ def workout_plan(req: https_fn.CallableRequest) -> list:
         logger.info(f"workout_plan result count: {len(result)}")
         return result
     except ValueError as e:
-        logger.error(f"Core function error: {e}")
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: invalid plan from core")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message=str(e),
         )
     except Exception as e:
-        logger.error(f"workout_plan failed: {e}")
+        log_exception(FUNCTION_NAME, e)
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message=str(e),

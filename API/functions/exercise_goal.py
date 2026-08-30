@@ -9,6 +9,7 @@ from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
+from error_logging import log_exception
 
 FUNCTION_NAME = "exercise_goal"
 CACHE_TTL = "5m"
@@ -212,7 +213,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
             result = _AGENT().run_sync(prompt_parts)
             t.record(result.usage)
     except Exception as e:
-        logger.error(f"exercise_goal LLM call failed: {e}")
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: LLM call failed")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message=str(e)

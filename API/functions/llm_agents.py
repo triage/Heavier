@@ -21,12 +21,12 @@ import threading
 from functools import lru_cache
 from typing import Any, Callable, Iterator, Sequence
 
-from firebase_functions import logger
 from pydantic_ai import Agent
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.settings import ModelSettings
 
+from error_logging import log_exception
 from shared_params import ANTHROPIC_API_KEY
 from usage_logger import track
 
@@ -160,7 +160,9 @@ def stream_sse(
         try:
             asyncio.run(producer())
         except Exception as exc:  # noqa: BLE001 — final safety net; producer above already enqueues failures
-            logger.error(f"stream_sse producer crashed: {exc}")
+            log_exception(
+                function_name, exc, message=f"{function_name}: stream_sse producer crashed"
+            )
             q.put(exc)
             q.put(_STREAM_SENTINEL)
 
@@ -171,7 +173,7 @@ def stream_sse(
         if item is _STREAM_SENTINEL:
             break
         if isinstance(item, Exception):
-            logger.error(f"{function_name} streaming error: {item}")
+            log_exception(function_name, item, message=f"{function_name}: streaming failed")
             yield f"data: {json.dumps({'error': 'Streaming failed'})}\n\n"
             return
         yield f"data: {json.dumps({'text': item})}\n\n"
