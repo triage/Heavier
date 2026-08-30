@@ -2,7 +2,7 @@ from firebase_functions import https_fn, logger
 
 import json
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY
 from workout_plan_core import get_workout_plan
 from utils import unwrap_protobuf_wrappers
 
@@ -25,7 +25,10 @@ def _parse_list_param(raw, name: str) -> list:
     )
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
+@https_fn.on_call(
+    memory=FUNCTION_MEMORY,
+    secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
+)
 def workout_plan(req: https_fn.CallableRequest) -> list:
     """Generate a workout plan for today.
 
