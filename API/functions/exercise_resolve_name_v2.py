@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from firebase_functions import https_fn
 
 from vocabulary import fuzzy_match, vocabulary_get_exercises
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
@@ -29,6 +29,7 @@ _AGENT = lazy_agent(
 
 @https_fn.on_call(
     memory=FUNCTION_MEMORY,
+    concurrency=FUNCTION_CONCURRENCY,
     secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
 )
 def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:

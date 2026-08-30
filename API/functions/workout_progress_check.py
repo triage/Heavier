@@ -3,7 +3,7 @@ from firebase_functions import https_fn, logger
 import json
 
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from llm_agents import lazy_agent
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
@@ -20,6 +20,7 @@ _AGENT = lazy_agent(
 
 @https_fn.on_call(
     memory=FUNCTION_MEMORY,
+    concurrency=FUNCTION_CONCURRENCY,
     secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
 )
 def workout_progress_check(req: https_fn.CallableRequest) -> str:

@@ -17,3 +17,16 @@ LOGFIRE_TOKEN = SecretParam("LOGFIRE_TOKEN")
 # whose `cpu` parameter defaults to "gcf_gen1" — calling it would silently drop
 # every function to fractional CPU (and therefore concurrency 1).
 FUNCTION_MEMORY = options.MemoryOption.MB_512
+
+# Requests served simultaneously by one instance. The default is 80 (gen2 uses
+# 80 whenever cpu >= 1, and cpu defaults to 1 below 2 GB), which shares a single
+# 512 MiB container between 80 in-flight requests. After the ~130 MiB of import
+# baseline that leaves roughly 4.75 MiB each — and an LLM call holds an httpx
+# connection, a thread, and its prompt and response for the whole generation,
+# so a burst would put the container straight back into the OOM this file
+# exists to fix. At 10 the same headroom is ~38 MiB per request.
+#
+# Not set to 1: these functions take seconds to tens of seconds, so serialising
+# them would mean an instance (and a cold start paying the full import cost)
+# per concurrent user.
+FUNCTION_CONCURRENCY = 10
