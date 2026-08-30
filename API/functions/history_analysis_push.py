@@ -13,9 +13,13 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from firebase_admin import messaging
-from firebase_functions import logger
 
+from error_logging import log_exception
 from push_token_register import PUSH_TOKEN_FIELD
+
+# Grouping label for this module's error logs. Push runs inside the analysis
+# worker, but its failures are their own class and worth counting separately.
+FUNCTION_NAME = "history_analysis_push"
 
 # Keys in the app's string catalog (`Localizable.xcstrings`), not text. The
 # device already knows the user's language; the server does not need to.
@@ -76,14 +80,25 @@ def send_completion_push(
         # token that can never work again.
         _clear_token(job_ref)
     except Exception as exc:  # noqa: BLE001 — a push must never fail a finished job
-        logger.warn(f"history_analysis_push: {job_id} push not delivered: {exc}")
+        log_exception(
+            FUNCTION_NAME,
+            exc,
+            message=f"{FUNCTION_NAME}: push not delivered",
+            severity="WARNING",
+            job_id=job_id,
+        )
 
 
 def _clear_token(job_ref) -> None:
     try:
         job_ref.update({PUSH_TOKEN_FIELD: None})
     except Exception as exc:  # noqa: BLE001 — cleanup is best-effort too
-        logger.warn(f"history_analysis_push: could not clear stale token: {exc}")
+        log_exception(
+            FUNCTION_NAME,
+            exc,
+            message=f"{FUNCTION_NAME}: could not clear stale token",
+            severity="WARNING",
+        )
 
 
 def notify_complete(
@@ -102,4 +117,9 @@ def notify_complete(
             return
         send_completion_push(job_ref, snapshot.to_dict() or {}, send=send)
     except Exception as exc:  # noqa: BLE001 — the report is already stored and paid for
-        logger.warn(f"history_analysis_push: could not notify: {exc}")
+        log_exception(
+            FUNCTION_NAME,
+            exc,
+            message=f"{FUNCTION_NAME}: could not notify",
+            severity="WARNING",
+        )

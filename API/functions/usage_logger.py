@@ -1,12 +1,24 @@
 """Structured Cloud Logging emitter for LLM call telemetry.
 
-One JSON line per call. Cloud Logging surfaces JSON payloads under
-`jsonPayload.*`, so dashboards can query like:
+One entry per call, success or failure. Fields are passed to the Firebase
+logger as keyword arguments so they land at the top level of the entry and
+Cloud Logging exposes them under `jsonPayload.*`:
+
     jsonPayload.event="llm_call" | sum(jsonPayload.cost_usd) by jsonPayload.function
+    jsonPayload.event="llm_call" jsonPayload.ok=false | count by jsonPayload.function
+
+(Serialising the payload into the message string instead would nest it as an
+opaque `jsonPayload.message` blob — Cloud Logging does not re-parse JSON inside
+a message, so neither query above would match.)
+
+`ok` / `error_type` distinguish a failed call from a successful one that
+happened to report no tokens; without them the two are indistinguishable and no
+error rate can be derived from this stream. The entry stays at INFO severity
+either way so the cost/latency stream remains homogeneous — an accompanying
+ERROR entry is the caller's job, via `error_logging.log_exception`.
 """
 from __future__ import annotations
 
-import json
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -106,8 +118,15 @@ def _compute_cost(
 def track(function: str, model: str, cache_ttl: str = "5m") -> Iterator[_Tracker]:
     started = time.monotonic()
     tracker = _Tracker(function=function, model=model, started_at=started)
+    error_type: str | None = None
     try:
         yield tracker
+    except BaseException as exc:
+        # BaseException rather than Exception so a cancelled or abandoned
+        # stream is recorded as a failure too, rather than as a zero-token
+        # success. The exception is re-raised untouched; this only observes.
+        error_type = type(exc).__name__
+        raise
     finally:
         duration_ms = int((time.monotonic() - started) * 1000)
         input_tokens, output_tokens, total_tokens, cache_write_tokens, cache_read_tokens = (
@@ -134,5 +153,7 @@ def track(function: str, model: str, cache_ttl: str = "5m") -> Iterator[_Tracker
             "requests": int(requests),
             "duration_ms": duration_ms,
             "cost_usd": cost_usd,
+            "ok": error_type is None,
+            "error_type": error_type,
         }
-        logger.info(json.dumps(payload))
+        logger.info(f"llm_call {function}", **payload)

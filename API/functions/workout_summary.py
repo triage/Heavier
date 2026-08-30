@@ -5,6 +5,7 @@ import json
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
+from error_logging import log_exception
 from workout_summary_core import AGENT, CACHE_TTL, FUNCTION_NAME, build_prompt_parts
 from model_config import CLAUDE_SONNET_MODEL
 
@@ -132,7 +133,7 @@ def workout_summary(req: https_fn.CallableRequest) -> str:
             result = AGENT().run_sync(prompt_parts)
             t.record(result.usage)
     except Exception as e:
-        logger.error(f"Anthropic call failed: {e}")
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: Anthropic call failed")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message="Anthropic request failed"

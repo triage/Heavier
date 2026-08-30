@@ -24,6 +24,7 @@ from typing import Any
 # `shared_params.FUNCTION_MEMORY`.
 from firebase_functions import firestore_fn, logger, options
 
+from error_logging import log_exception
 from history_analysis_jobs import (
     PAYLOAD_DOC,
     PAYLOAD_SUBCOLLECTION,
@@ -33,6 +34,9 @@ from history_analysis_jobs import (
     should_run,
 )
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
+
+# Grouping label for this function's error logs.
+FUNCTION_NAME = "history_analysis_worker"
 
 # Runs measure 1-3 minutes; 540s is the event-function ceiling and leaves ample
 # headroom without letting a pathological run sit forever.
@@ -69,7 +73,12 @@ def history_analysis_worker(event: firestore_fn.Event[firestore_fn.DocumentSnaps
     try:
         report, usage = _analyse(job_ref, event.data.to_dict() or {})
     except Exception as exc:  # noqa: BLE001 — every failure must still terminate the job
-        logger.error(f"history_analysis_worker: {job_id} failed: {type(exc).__name__}: {exc}")
+        log_exception(
+            FUNCTION_NAME,
+            exc,
+            message=f"{FUNCTION_NAME}: job failed",
+            job_id=job_id,
+        )
         job_ref.update({
             "status": STATUS_FAILED,
             # Deliberately generic: this string is rendered in the app, and the
@@ -193,7 +202,12 @@ def _delete_payload(job_ref) -> None:
     try:
         job_ref.collection(PAYLOAD_SUBCOLLECTION).document(PAYLOAD_DOC).delete()
     except Exception as exc:  # noqa: BLE001 — cleanup must never fail the job
-        logger.warn(f"history_analysis_worker: could not delete payload: {exc}")
+        log_exception(
+            FUNCTION_NAME,
+            exc,
+            message=f"{FUNCTION_NAME}: could not delete payload",
+            severity="WARNING",
+        )
 
 
 def _summarize_usage(usage: Any, model: str | None, tool_calls: int) -> dict[str, Any]:
@@ -244,4 +258,9 @@ class _ProgressWriter:
         try:
             self._job_ref.update({"progress": firestore.ArrayUnion(batch)})
         except Exception as exc:  # noqa: BLE001
-            logger.warn(f"history_analysis_worker: progress write dropped: {exc}")
+            log_exception(
+                FUNCTION_NAME,
+                exc,
+                message=f"{FUNCTION_NAME}: progress write dropped",
+                severity="WARNING",
+            )

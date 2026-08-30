@@ -7,6 +7,7 @@ from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUN
 from llm_agents import lazy_agent
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
+from error_logging import log_exception
 
 FUNCTION_NAME = "workout_progress_check"
 
@@ -122,7 +123,7 @@ Lifts logged so far today:
             result = _AGENT().run_sync(prompt)
             t.record(result.usage)
     except Exception as e:
-        logger.error(f"Anthropic call failed: {e}")
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: Anthropic call failed")
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
             message="Anthropic request failed"
