@@ -124,6 +124,7 @@
 		07CACCA92F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */; };
 		07CACCAA2F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */; };
 		07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */; };
+		07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */; };
 		777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */; };
 		07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0125476ABC00D12301 /* PlanView.swift */; };
 		07CAFE0425476ABC00D12304 /* ExercisePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0225476ABC00D12302 /* ExercisePlan.swift */; };
@@ -440,6 +441,7 @@
 		07BE017C254D170C007E2BB7 /* Lift+ShortDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+ShortDescription.swift"; sourceTree = "<group>"; };
 		07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusService.swift; sourceTree = "<group>"; };
 		07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusServiceTests.swift; sourceTree = "<group>"; };
+		07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsServiceTests.swift; sourceTree = "<group>"; };
 		FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListServiceTests.swift; sourceTree = "<group>"; };
 		07CAFE0125476ABC00D12301 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
 		07CAFE0225476ABC00D12302 /* ExercisePlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePlan.swift; sourceTree = "<group>"; };
@@ -689,6 +691,7 @@
 				071E391B251AF3F900A35799 /* Info.plist */,
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
+				07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
 			);
 			path = OverloadTests;
@@ -1599,6 +1602,7 @@
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
+				07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */,
 				777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
