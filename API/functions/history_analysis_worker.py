@@ -18,7 +18,10 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
-from firebase_admin import firestore
+# `firebase_admin.firestore` is imported inside the functions that use it:
+# `main.py` loads this module into every deployed function, so a module-level
+# import is resident memory in functions that never touch Firestore. See
+# `shared_params.FUNCTION_MEMORY`.
 from firebase_functions import firestore_fn, logger, options
 
 from history_analysis_jobs import (
@@ -110,6 +113,8 @@ def _claim(job_ref) -> bool:
     it an at-least-once redelivery runs the agent again, and the user is
     charged for a report they already have.
     """
+    from firebase_admin import firestore
+
     db = firestore.client()
     transaction = db.transaction()
 
@@ -232,6 +237,8 @@ class _ProgressWriter:
     def flush(self) -> None:
         if not self._pending:
             return
+        from firebase_admin import firestore
+
         batch, self._pending = self._pending, []
         self._last_write = time.monotonic()
         try:

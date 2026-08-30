@@ -1,12 +1,27 @@
+from __future__ import annotations
+
 import re
 
-from firebase_admin import firestore
-from rapidfuzz import process, fuzz
-from rapidfuzz.distance import Levenshtein
+# firebase_admin.firestore and rapidfuzz are imported inside the functions that
+# need them, not at module scope. `main.py` imports every function module into
+# every deployed function, so a module-level import here is resident memory in
+# functions that never touch the vocabulary — and these functions were already
+# exceeding their limit (see `shared_params.FUNCTION_MEMORY`).
+#
+# Measured saving today is only ~3 MiB, because grpc — the bulk of the
+# firestore client — still arrives via `firebase_functions.firestore_fn` in
+# history_analysis_worker, which needs it at module scope for its trigger
+# decorator. Splitting that worker into its own codebase would let this
+# deferral pay out in full.
+#
+# `from __future__ import annotations` above keeps the firestore annotation
+# below from being evaluated at import time.
 
 MINIMUM_FUZZY_SCORE = 70
 
 def vocabulary_document() -> firestore.DocumentReference:
+    from firebase_admin import firestore
+
     db = firestore.client()
     return db.collection("vocabulary").document("vocabulary")
 
@@ -14,6 +29,8 @@ def vocabulary_get_exercises() -> [str]:
     return vocabulary_document().get().to_dict().get("exercises")
 
 def vocabulary_add_exercise(exercise: str) -> None:
+    from firebase_admin import firestore
+
     vocabulary_document().update({"exercises": firestore.ArrayUnion([exercise])})
 
 # Apostrophes (ASCII and curly) are stripped before tokenization so that
@@ -50,6 +67,8 @@ def has_token_coverage(query: str, candidate: str) -> bool:
     ("bench press" matches "barbell bench press") but every query token must
     appear in the candidate ("calf extensions" does NOT match "leg extension").
     """
+    from rapidfuzz.distance import Levenshtein
+
     query_tokens = _tokenize(query)
     candidate_tokens = _tokenize(candidate)
     if not query_tokens:
@@ -109,6 +128,8 @@ def exercise_resolve_name_with_source(query: str) -> tuple[str | None, str]:
     return None, "unresolved"
 
 def fuzzy_match(query: str, names: [str]) -> str | None:
+    from rapidfuzz import process, fuzz
+
     # Normalize both query and names to lowercase for matching
     query_lower = query.lower()
     names_lower = [name.lower() for name in names]
