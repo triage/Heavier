@@ -18,8 +18,13 @@ mock_https_fn.on_call = mock_on_call_decorator
 mock_https_fn.CallableRequest = MagicMock
 mock_https_fn.HttpsError = Exception
 
-# Mock the firebase_functions module
+# Mock the firebase_functions module. `params` is registered separately because
+# a MagicMock is not a package: `shared_params` (pulled in for the function's
+# memory option) does `from firebase_functions.params import SecretParam`,
+# which needs its own sys.modules entry. Same pattern as
+# test_lift_resolve_params.py.
 sys.modules['firebase_functions'] = MagicMock(https_fn=mock_https_fn)
+sys.modules['firebase_functions.params'] = MagicMock()
 
 # Now import after mocking
 from exercise_resolve_name import exercise_resolve_name

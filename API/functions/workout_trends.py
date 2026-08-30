@@ -2,7 +2,7 @@ from firebase_functions import https_fn, logger
 
 import json
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers
 from error_logging import log_exception
@@ -10,7 +10,11 @@ from workout_trends_core import AGENT, CACHE_TTL, FUNCTION_NAME, build_prompt_pa
 from model_config import CLAUDE_SONNET_MODEL
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
+@https_fn.on_call(
+    memory=FUNCTION_MEMORY,
+    concurrency=FUNCTION_CONCURRENCY,
+    secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
+)
 def workout_trends(req: https_fn.CallableRequest) -> str:
 
     logger.info("workout_trends starting")

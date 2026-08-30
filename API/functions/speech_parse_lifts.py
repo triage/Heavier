@@ -1,10 +1,14 @@
 from firebase_functions import https_fn
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from speech_parse_lifts_core import parse_speech_lifts
 
 
-@https_fn.on_call(secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN])
+@https_fn.on_call(
+    memory=FUNCTION_MEMORY,
+    concurrency=FUNCTION_CONCURRENCY,
+    secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
+)
 def speech_parse_lifts(req: https_fn.CallableRequest) -> list[dict]:
     """Parse a spoken workout description into an array of {sets, reps, weight} entries."""
 
