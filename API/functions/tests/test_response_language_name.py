@@ -28,8 +28,25 @@ def test_distinct_written_variants_survive_normalization():
     assert response_language_name("zh-TW") == "Traditional Chinese"
 
 
-def test_missing_or_unknown_tags_fall_back_to_english():
+def test_english_in_every_region_stays_english():
+    for tag in ("en-GB", "en-IN", "en-DE", "en-JP", "en-419", "en-Latn-SE"):
+        assert response_language_name(tag) is None, tag
+
+
+def test_non_english_language_survives_an_english_speaking_region():
+    # The inverse case: a Swedish speaker living in the US still wants Swedish.
+    assert response_language_name("sv-US") == "Swedish"
+
+
+def test_language_outside_the_name_map_keeps_its_subtag():
+    # Not in _LANGUAGE_NAMES, but still a language the user reads — falling back
+    # to English here would be the region bug in reverse.
+    assert response_language_name("ca-ES") == "ca"
+    assert response_language_name("et-EE") == "et"
+
+
+def test_missing_or_malformed_tags_fall_back_to_english():
     assert response_language_name("") is None
     assert response_language_name("   ") is None
     assert response_language_name(None) is None
-    assert response_language_name("xx-YY") is None
+    assert response_language_name("123") is None

@@ -28,6 +28,8 @@ def unwrap_protobuf_wrappers(obj):
     return obj
 
 
+_LANGUAGE_SUBTAG_RE = re.compile(r"^[a-z]{2,3}$")
+
 # Language subtag (ISO 639-1) -> the name we ask the model to write in. A bare
 # subtag ("sv") is ambiguous prose to a model, and a full tag ("en-SE") is worse
 # — see `response_language_name`.
@@ -90,9 +92,16 @@ def response_language_name(preferred_language) -> str | None:
     script/region pairs in `_LANGUAGE_VARIANT_NAMES` that really are separate
     written variants.
 
-    Returns None for English (in any region) and for anything unrecognisable, so
-    callers fall back to the prompt's own language rather than instructing the
-    model to write in a tag it has to guess at.
+    Returns None for English in any region, and for anything that isn't a
+    well-formed language subtag, so callers leave the prompt's own language
+    alone rather than instructing the model to write in noise.
+
+    A well-formed subtag that isn't in the name map is returned as-is ("ca" for
+    "ca-ES"). The UI is localized into ten languages, every one of which is in
+    the map — but the tag comes from the device, not from what the UI ships, so
+    a Catalan speaker reads an English UI by iOS fallback and still sends
+    "ca-ES" here. Falling back to English for every language outside the map
+    would take those users off their own language to fix a bug they never had.
     """
     if not preferred_language:
         return None
@@ -110,7 +119,11 @@ def response_language_name(preferred_language) -> str | None:
         if variant:
             return variant
 
-    name = _LANGUAGE_NAMES.get(parts[0])
-    if name is None or name == "English":
+    subtag = parts[0]
+    name = _LANGUAGE_NAMES.get(subtag)
+    if name == "English":
         return None
-    return name
+    if name:
+        return name
+    # ISO 639 codes are 2 or 3 letters; anything else is not a language.
+    return subtag if _LANGUAGE_SUBTAG_RE.match(subtag) else None
