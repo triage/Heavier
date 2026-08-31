@@ -154,8 +154,8 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Result: {{ weight: null, sets: null, reps: 5, exercise: "barbell bench press", movementType: "push", isBodyweight: false }}
         ---
         Example (English - bodyweight): "10 pull-ups"
-        Result: {{ weight: null, sets: 1, reps: 10, exercise: "pull-up", movementType: "pull", isBodyweight: true }}
-        Reasoning: Pull-ups are a bodyweight exercise. No weight was mentioned, so weight is null.
+        Result: {{ weight: null, sets: null, reps: 10, exercise: "pull-up", movementType: "pull", isBodyweight: true }}
+        Reasoning: Pull-ups are a bodyweight exercise. No weight was mentioned, so weight is null. No set count was stated either, so sets is null — one set is an inference, and the rules above forbid inferring numbers.
         ---
         Example (English - bodyweight): "3 sets of 15 push-ups"
         Result: {{ weight: null, sets: 3, reps: 15, exercise: "push-up", movementType: "push", isBodyweight: true }}
