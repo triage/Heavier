@@ -6,7 +6,7 @@ from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from llm_agents import lazy_agent
 from usage_logger import track
-from utils import unwrap_protobuf_wrappers
+from utils import unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
 
 FUNCTION_NAME = "workout_progress_check"
@@ -88,9 +88,10 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
         preferred_language = str(preferred_language).strip()
 
     language_instruction = ""
-    if preferred_language and preferred_language.lower() != 'en':
+    language_name = response_language_name(preferred_language)
+    if language_name:
         language_instruction = f"""
-IMPORTANT: Respond in {preferred_language}. Write the entire response in {preferred_language}, not English.
+IMPORTANT: Respond in {language_name}. Write the entire response in {language_name}, not English.
 """
 
     prompt = f"""

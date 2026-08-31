@@ -10,6 +10,7 @@ from pydantic_ai import CachePoint
 from llm_agents import lazy_agent
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from usage_logger import track
+from utils import response_language_name
 
 FUNCTION_NAME = "workout_plan"
 CACHE_TTL = "5m"
@@ -145,9 +146,10 @@ def _build_prompt_parts(
     exercises_json = json.dumps(exercises, ensure_ascii=False, indent=2)
 
     language_note = ""
-    if preferred_language and preferred_language.lower() not in ("en", "en-us", "en-gb"):
+    language_name = response_language_name(preferred_language)
+    if language_name:
         language_note = (
-            f"\nIMPORTANT: Write every 'reason' field in {preferred_language}, not English.\n"
+            f"\nIMPORTANT: Write every 'reason' field in {language_name}, not English.\n"
         )
 
     dynamic_content = f"""Build a workout plan for today. Movement types to program: {movement_types_str}

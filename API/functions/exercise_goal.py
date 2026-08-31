@@ -8,7 +8,7 @@ from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUN
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
-from utils import unwrap_protobuf_wrappers
+from utils import unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
 
 FUNCTION_NAME = "exercise_goal"
@@ -192,9 +192,10 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
         # in the dynamic tail (not the static block) since it has too many
         # possible values to bake into the cached prefix.
         language_instruction = ""
-        if preferred_language and preferred_language.lower() != 'en':
+        language_name = response_language_name(preferred_language)
+        if language_name:
             language_instruction = f"""
-        IMPORTANT: The 'reason' field must be in {preferred_language}, not English.
+        IMPORTANT: The 'reason' field must be in {language_name}, not English.
         """
 
         dynamic_content = f"""
