@@ -97,10 +97,11 @@ def response_language_name(preferred_language) -> str | None:
     alone rather than instructing the model to write in noise.
 
     A well-formed subtag that isn't in the name map is returned as-is ("ca" for
-    "ca-ES"). The app ships an English-only UI, so the model's replies are the
-    only localized surface and any device language can reach this: falling back
-    to English for every language outside the map would take Catalan and
-    Estonian speakers off their own language to fix a bug they never had.
+    "ca-ES"). The UI is localized into ten languages, every one of which is in
+    the map — but the tag comes from the device, not from what the UI ships, so
+    a Catalan speaker reads an English UI by iOS fallback and still sends
+    "ca-ES" here. Falling back to English for every language outside the map
+    would take those users off their own language to fix a bug they never had.
     """
     if not preferred_language:
         return None
