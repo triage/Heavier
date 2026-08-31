@@ -6,6 +6,7 @@ from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUN
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
+from utils import response_language_name
 
 FUNCTION_NAME = "exercise_resolve_movement_type"
 
@@ -45,7 +46,7 @@ def exercise_resolve_movement_type(req: https_fn.CallableRequest) -> dict:
 
     # Add language instruction if preferred language is specified
     language_instruction = ""
-    if preferred_language and preferred_language.lower() != 'en':
+    if response_language_name(preferred_language):
         language_instruction = f"""
         NOTE: Return the JSON in English regardless of language preference.
         The movement_type values must always be: "push", "pull", "legs", "core", or "unknown" (English keywords)

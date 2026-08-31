@@ -303,12 +303,17 @@ def test_full_coverage_adds_no_warning(conn):
 
 
 def test_non_english_locale_requests_translation(conn):
-    prompt = core.build_user_prompt(overview(conn), preferred_language="es")
-    assert "es" in prompt and "not English" in prompt
+    prompt = core.build_user_prompt(overview(conn), preferred_language="es-ES")
+    assert "Spanish" in prompt and "not English" in prompt
 
 
 def test_english_locale_adds_no_translation_instruction(conn):
     assert "not English" not in core.build_user_prompt(overview(conn), preferred_language="en")
+
+
+def test_english_in_a_non_english_region_adds_no_translation_instruction(conn):
+    # "en-SE" is an English speaker in Sweden, not a Swedish speaker.
+    assert "not English" not in core.build_user_prompt(overview(conn), preferred_language="en-SE")
 
 
 def test_user_notes_are_included_when_present(conn):

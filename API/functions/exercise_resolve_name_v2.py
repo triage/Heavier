@@ -6,6 +6,7 @@ from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUN
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
+from utils import response_language_name
 
 FUNCTION_NAME = "exercise_resolve_name_v2"
 
@@ -110,9 +111,10 @@ def llm_resolve_exercise_name(query: str, recent_exercises: list[str], preferred
 
     # Add language instruction if preferred language is specified
     language_instruction = ""
-    if preferred_language and preferred_language.lower() != 'en':
+    language_name = response_language_name(preferred_language)
+    if language_name:
         language_instruction = f"""
-NOTE: The user's preferred language is {preferred_language}, but you must ALWAYS respond with the exact exercise name from the recent exercises list in whatever language it appears in the list. Do not translate the exercise names.
+NOTE: The user's preferred language is {language_name}, but you must ALWAYS respond with the exact exercise name from the recent exercises list in whatever language it appears in the list. Do not translate the exercise names.
 """
 
     prompt = f"""You are helping match voice input to exercise names in a weightlifting app.

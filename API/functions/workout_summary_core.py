@@ -23,6 +23,7 @@ from pydantic_ai import CachePoint
 
 from llm_agents import lazy_agent
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
+from utils import response_language_name
 
 FUNCTION_NAME = "workout_summary"
 CACHE_TTL = "5m"
@@ -103,9 +104,10 @@ User Context (consider this when making your summary):
 """
 
     language_instruction = ""
-    if preferred_language and preferred_language.lower() != "en":
+    language_name = response_language_name(preferred_language)
+    if language_name:
         language_instruction = f"""
-IMPORTANT: Respond in {preferred_language}. Write the entire summary in {preferred_language}, not English.
+IMPORTANT: Respond in {language_name}. Write the entire summary in {language_name}, not English.
 """
 
     dynamic_content = f"""

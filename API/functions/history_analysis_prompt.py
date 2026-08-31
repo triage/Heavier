@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from utils import response_language_name
+
 # Below this fraction of classified lifts, movement-type conclusions are not
 # trustworthy — see `_SYSTEM_PROMPT` and the coverage rule.
 MIN_CLASSIFIED_FRACTION = 0.85
@@ -130,9 +132,10 @@ def build_user_prompt(
         # Sanitized upstream, same as the other functions in this codebase.
         sections.append(f"User context (consider when advising):\n---\n{user_notes}\n---")
 
-    if preferred_language and preferred_language.lower() != "en":
+    language_name = response_language_name(preferred_language)
+    if language_name:
         sections.append(
-            f"IMPORTANT: write the entire analysis in {preferred_language}, not English."
+            f"IMPORTANT: write the entire analysis in {language_name}, not English."
         )
 
     sections.append("Write the analysis now.")

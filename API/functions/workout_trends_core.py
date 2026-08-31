@@ -31,6 +31,7 @@ from pydantic_ai import CachePoint
 
 from llm_agents import lazy_agent
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
+from utils import response_language_name
 
 FUNCTION_NAME = "workout_trends"
 FUNCTION_NAME_STREAM = "workout_trends_stream"
@@ -147,9 +148,10 @@ User Context (consider this when making recommendations):
 """
 
     language_instruction = ""
-    if preferred_language and preferred_language.lower() != "en":
+    language_name = response_language_name(preferred_language)
+    if language_name:
         language_instruction = f"""
-IMPORTANT: Respond in {preferred_language}. Write the entire analysis in {preferred_language}, not English.
+IMPORTANT: Respond in {language_name}. Write the entire analysis in {language_name}, not English.
 """
 
     dynamic_content = f"""
