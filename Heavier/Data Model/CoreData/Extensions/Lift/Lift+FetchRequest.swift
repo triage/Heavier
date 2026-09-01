@@ -24,6 +24,17 @@ extension Lift {
             }
         }
         
+        /// The pieces of the exercise history request. The view declares the
+        /// `SectionedFetchRequest` itself - that is what lets SwiftUI drive its
+        /// updates - but what to fetch and how to group it belongs here.
+        enum History {
+            /// Adjacent lifts sharing this value make up one day's section.
+            static let sectionIdentifier = \Lift.dayGroupingIdentifier
+            /// Newest day first. A section's lifts have to be adjacent in the
+            /// results, so this has to order consistently with `sectionIdentifier`.
+            static let sortDescriptors = [SortDescriptor(\Lift.timestamp, order: .reverse)]
+        }
+        
         enum Predicate {
             static func daySelected(_ daySelected: DateComponents) -> NSPredicate? {
                 guard let range = daySelected.dayRange else {

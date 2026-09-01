@@ -9,19 +9,23 @@ import Foundation
 
 extension Lift {
     
-    static var dayGroupingFormatter: DateFormatter {
+    /// Held rather than rebuilt per call: the day identifier is read once per lift
+    /// every time the history's sections are evaluated, and a DateFormatter is
+    /// expensive to make. The format is fixed, so there is nothing locale-dependent
+    /// to invalidate.
+    static let dayGroupingFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
         dateFormatter.timeStyle = .none
         dateFormatter.dateFormat = "yyyy-DD"
         return dateFormatter
-    }
+    }()
     
-    private static var monthGroupingFormatter: DateFormatter {
+    private static let monthGroupingFormatter: DateFormatter = {
         let dateFormatter = DateFormatter()
         dateFormatter.timeStyle = .none
         dateFormatter.dateFormat = "yyyy-MM"
         return dateFormatter
-    }
+    }()
     
     @objc var dayGroupingIdentifier: String? {
         guard let timestamp = timestamp else {
@@ -51,6 +55,14 @@ extension RandomAccessCollection where Element == Lift {
 }
 
 extension Array where Element == Lift {
+    /// A day's lifts collapsed to one entry per weight and reps combination, in the
+    /// order they were performed.
+    var weightAndRepGroups: [[Lift]] {
+        groupedByWeightAndReps.values.sorted { first, second in
+            (first.mostRecent.timestamp ?? .distantPast) < (second.mostRecent.timestamp ?? .distantPast)
+        }
+    }
+    
     var mostRecent: Element {
         return sorted { (first, second) -> Bool in
             first.timestamp! < second.timestamp!

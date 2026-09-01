@@ -10,7 +10,8 @@ import CoreData
 import SwiftUI
 
 struct OlderLift: View {
-    var section: LiftsSection
+    let day: Date
+    let lifts: [Lift]
     
     func volume(lifts: [Lift]) -> String? {
         if lifts.isBodyweight {
@@ -24,68 +25,73 @@ struct OlderLift: View {
         return "\(formatted) \(Settings.shared.units.label)"
     }
     
-    var day: Date? {
-        section.lifts?.first?.timestamp
-    }
-    
     var body: some View {
-        if let day = day, let groups = section.groups {
-            VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
-                HStack {
-                    Text(MostRecentLift.lastLiftDateFormatter.string(from: day))
-                        .foregroundStyle(Color(.calendarDayLifts))
-                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
-                    
-                    Spacer()
-                    
-                    if let volume = volume(lifts: section.lifts!) {
-                        Text(volume)
-                            .foregroundStyle(Color(.calendarDayLifts))
-                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                    }
-                }
+        VStack(alignment: .leading, spacing: Theme.Spacing.medium) {
+            HStack {
+                Text(MostRecentLift.lastLiftDateFormatter.string(from: day))
+                    .foregroundStyle(Color(.calendarDayLifts))
+                    .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                 
-                GroupedLiftsOnDay(groups: groups)
+                Spacer()
+                
+                if let volume = volume(lifts: lifts) {
+                    Text(volume)
+                        .foregroundStyle(Color(.calendarDayLifts))
+                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                }
             }
-            .padding(Theme.Spacing.medium)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Spacing.medium)
-                    .fill(Color(.textInverseBackground).opacity(0.07))
-            )
-            .padding(.horizontal, Theme.Spacing.medium)
-            .padding(.vertical, Theme.Spacing.small)
-        } else {
-            EmptyView()
+            
+            GroupedLiftsOnDay(groups: lifts.weightAndRepGroups)
         }
+        .padding(Theme.Spacing.medium)
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Spacing.medium)
+                .fill(Color(.textInverseBackground).opacity(0.07))
+        )
+        .padding(.horizontal, Theme.Spacing.medium)
+        .padding(.vertical, Theme.Spacing.small)
     }
 }
 
-/// The exercise's history, grouped by day.
+/// The exercise's history, one row per day it was lifted on.
 ///
-/// Deliberately *not* `Equatable`: it used to compare `exercise.lifts`, but both
-/// sides of that comparison were the same `Exercise` instance, so `==` was always
-/// true and SwiftUI skipped every update of this view - a lift added from this
-/// screen only appeared after popping back and re-entering `ExerciseView`.
-///
-/// The sections come from the host's `LiftsObservable` rather than a second
-/// fetched results controller of our own, so a newly inserted lift reaches the
-/// list through the same update that refreshes the rest of the screen.
+/// The days come from a `SectionedFetchRequest` rather than from the host's
+/// `LiftsObservable`. `SectionedFetchRequest` is a `DynamicProperty`, so SwiftUI
+/// drives its updates itself and it works out its own sections. Reading sections
+/// off an observable instead put both of those in our hands and we got both wrong:
+/// the only access to the observable was inside this `LazyVStack`'s content
+/// closure, which SwiftUI evaluates lazily - outside the observation tracking that
+/// runs during `body` - so nothing ever invalidated this view; and the sections
+/// themselves came from `NSFetchedResultsController.sections`, which is not
+/// refreshed when a lift is inserted into a day that already has one. A lift saved
+/// from this screen only showed up after navigating away and back.
 struct OlderLifts: View {
-    /// The host's observable - the same lifts the calendar and charts sections read.
-    let lifts: LiftsObservable
+    /// Newest day first. The identifier is optional because a lift with no
+    /// timestamp has no day; those sort last and render nothing.
+    @SectionedFetchRequest private var days: SectionedFetchResults<String?, Lift>
 
     /// Setting this pushes the screen for that date. The host registers the destination.
     @Binding var dateSelected: Date?
 
+    init(exercise: Exercise, dateSelected: Binding<Date?>) {
+        self._dateSelected = dateSelected
+        self._days = SectionedFetchRequest(
+            sectionIdentifier: Lift.CoreData.History.sectionIdentifier,
+            sortDescriptors: Lift.CoreData.History.sortDescriptors,
+            predicate: Lift.CoreData.Predicate.exercise(exercise),
+            animation: .default
+        )
+    }
+
     var body: some View {
         LazyVStack(alignment: .leading) {
-            ForEach(lifts.sections, id: \.id) { section in
-                if let firstLift = section.lifts?.first, let timestamp = firstLift.timestamp {
+            ForEach(days) { day in
+                let lifts = Array(day)
+                if let timestamp = lifts.first?.timestamp {
                     Button {
                         dateSelected = timestamp
                     } label: {
-                        OlderLift(section: section)
-                            .id(section.id)
+                        OlderLift(day: timestamp, lifts: lifts)
                     }
                     .buttonStyle(.plain)
                 }
@@ -120,15 +126,13 @@ struct OlderLiftsPreviews: PreviewProvider {
         }
         exercise.lifts = NSOrderedSet(array: lifts)
 
-        let observable = LiftsObservable(exercise: exercise, context: moc, ascending: false)
-
         return Group {
             NavigationStack {
-                OlderLifts(lifts: observable, dateSelected: .constant(nil))
+                OlderLifts(exercise: exercise, dateSelected: .constant(nil))
             }
             .previewDisplayName("light")
             NavigationStack {
-                OlderLifts(lifts: observable, dateSelected: .constant(nil))
+                OlderLifts(exercise: exercise, dateSelected: .constant(nil))
             }
             .previewDisplayName("dark")
             .colorScheme(.dark)

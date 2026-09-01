@@ -277,6 +277,7 @@
 		A1B2C3D40002E5F600000003 /* BodyweightExerciseCharts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40002E5F600000001 /* BodyweightExerciseCharts.swift */; };
 		5600D66138023DD7678CE145 /* ExerciseChartCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */; };
 		010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */; };
+		4D1A7C0E2B9F41A08C3D0022 /* LiftGroupingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D1A7C0E2B9F41A08C3D0021 /* LiftGroupingTests.swift */; };
 		07A11500000000000000AA11 /* AnalysisStatsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA10 /* AnalysisStatsService.swift */; };
 		07A11500000000000000AA13 /* AnalysisEmptyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA12 /* AnalysisEmptyView.swift */; };
 		07A11500000000000000AA15 /* AnalysisProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000AA14 /* AnalysisProgressView.swift */; };
@@ -517,6 +518,7 @@
 		A1B2C3D40002E5F600000001 /* BodyweightExerciseCharts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BodyweightExerciseCharts.swift; sourceTree = "<group>"; };
 		66CED158D98DE516E1B378D6 /* ExerciseChartCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseChartCard.swift; sourceTree = "<group>"; };
 		9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChartTimeRangeTests.swift; sourceTree = "<group>"; };
+		4D1A7C0E2B9F41A08C3D0021 /* LiftGroupingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftGroupingTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000AA10 /* AnalysisStatsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisStatsService.swift; sourceTree = "<group>"; };
 		07A11500000000000000AA12 /* AnalysisEmptyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisEmptyView.swift; sourceTree = "<group>"; };
 		07A11500000000000000AA14 /* AnalysisProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisProgressView.swift; sourceTree = "<group>"; };
@@ -687,6 +689,7 @@
 				07A11500000000000000BB06 /* PushTokenServiceTests.swift */,
 				07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */,
 				9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */,
+				4D1A7C0E2B9F41A08C3D0021 /* LiftGroupingTests.swift */,
 				326F90421595F30C453E3251 /* ExerciseChartsServiceTests.swift */,
 				071E391B251AF3F900A35799 /* Info.plist */,
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
@@ -1597,6 +1600,7 @@
 				07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */,
 				07A11500000000000000AA21 /* AnalysisStatsServiceTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
+				4D1A7C0E2B9F41A08C3D0022 /* LiftGroupingTests.swift in Sources */,
 				03EE2B0487DC9AA9EB77BB39 /* ExerciseChartsServiceTests.swift in Sources */,
 				070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */,
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
