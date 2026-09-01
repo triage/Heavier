@@ -151,7 +151,7 @@ struct ExerciseView: View {
         case .charts:
             ExerciseChartsView(lifts: lifts.lifts, window: $chartWindow)
         case .history:
-            OlderLifts(lifts: lifts, dateSelected: $dateSelected)
+            OlderLifts(exercise: exercise, dateSelected: $dateSelected)
         }
     }
 
