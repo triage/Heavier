@@ -32,7 +32,7 @@ extension Lift {
             static let sectionIdentifier = \Lift.dayGroupingIdentifier
             /// Newest day first. A section's lifts have to be adjacent in the
             /// results, so this has to order consistently with `sectionIdentifier`.
-            static let sortDescriptors = [SortDescriptor(\Lift.timestamp, order: .reverse)]
+            static let sortDescriptors = [Foundation.SortDescriptor(\Lift.timestamp, order: .reverse)]
         }
         
         enum Predicate {
