@@ -91,7 +91,10 @@ struct OlderLifts: View {
                     Button {
                         dateSelected = timestamp
                     } label: {
+                        // Identity from the values the row draws, not from the
+                        // lifts it holds - see `dayRowIdentifier`.
                         OlderLift(day: timestamp, lifts: lifts)
+                            .id(lifts.dayRowIdentifier)
                     }
                     .buttonStyle(.plain)
                 }

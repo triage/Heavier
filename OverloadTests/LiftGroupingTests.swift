@@ -144,6 +144,106 @@ struct LiftGroupingTests {
         #expect(description?.hasPrefix("3 x 7") == true)
     }
 
+    // MARK: - The reported split
+
+    /// Ten sets at one weight and reps, then one of them edited down to 9 reps.
+    /// The row has to resplit into 9 x 10 and 1 x 9.
+    @Test func editingOneLiftsRepsSplitsTheGroup() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let lifts = (0..<10).map { index in
+            createLift(context: context, exercise: exercise, hour: index, reps: 10, weight: 45)
+        }
+
+        #expect(lifts.weightAndRepGroups.count == 1)
+
+        lifts.last?.reps = 9
+        let groups = lifts.weightAndRepGroups
+
+        #expect(groups.count == 2)
+        #expect(groups.map(\.count).sorted() == [1, 9])
+        let descriptions = groups.compactMap { $0.shortDescription(units: .imperial) }
+        #expect(descriptions.contains { $0.hasPrefix("9 x 10") })
+        #expect(descriptions.contains { $0.hasPrefix("1 x 9") })
+    }
+
+    // MARK: - Row identity
+
+    /// The row is handed managed object references, so only a value derived from
+    /// their attributes tells SwiftUI that an edit changed what it should draw.
+    @Test func editingALiftsRepsChangesTheRowIdentifier() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let edited = createLift(context: context, exercise: exercise, hour: 9)
+        let lifts = [edited, createLift(context: context, exercise: exercise, hour: 10)]
+
+        let before = lifts.dayRowIdentifier
+        edited.reps = 9
+
+        #expect(lifts.dayRowIdentifier != before)
+    }
+
+    @Test func editingALiftsWeightChangesTheRowIdentifier() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let edited = createLift(context: context, exercise: exercise, hour: 9)
+        let lifts = [edited]
+
+        let before = lifts.dayRowIdentifier
+        edited.weight = 50
+
+        #expect(lifts.dayRowIdentifier != before)
+    }
+
+    @Test func editingALiftsSetsChangesTheRowIdentifier() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let edited = createLift(context: context, exercise: exercise, hour: 9)
+        let lifts = [edited]
+
+        let before = lifts.dayRowIdentifier
+        edited.sets = 3
+
+        #expect(lifts.dayRowIdentifier != before)
+    }
+
+    /// Notes are drawn by `GroupedLiftsOnDay`, so they belong to the row's identity
+    /// too - `identifiableHashValue` leaves them out, which is why this does not
+    /// reuse it.
+    @Test func editingALiftsNotesChangesTheRowIdentifier() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let edited = createLift(context: context, exercise: exercise, hour: 9)
+        let lifts = [edited]
+
+        let before = lifts.dayRowIdentifier
+        edited.notes = "Belt on"
+
+        #expect(lifts.dayRowIdentifier != before)
+    }
+
+    @Test func anUntouchedDayKeepsItsRowIdentifier() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        let lifts = [
+            createLift(context: context, exercise: exercise, hour: 9),
+            createLift(context: context, exercise: exercise, hour: 10)
+        ]
+
+        #expect(lifts.dayRowIdentifier == lifts.dayRowIdentifier)
+    }
+
+    @Test func addingALiftToTheDayChangesTheRowIdentifier() {
+        let context = createContext()
+        let exercise = createExercise(context: context)
+        var lifts = [createLift(context: context, exercise: exercise, hour: 9)]
+
+        let before = lifts.dayRowIdentifier
+        lifts.append(createLift(context: context, exercise: exercise, hour: 10))
+
+        #expect(lifts.dayRowIdentifier != before)
+    }
+
     // MARK: - Day identifiers
 
     @Test func liftsOnTheSameDayShareADayIdentifier() {
