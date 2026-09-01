@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavier를 이용해 주셔서 감사합니다! 이번 업데이트에서는 여러 버그를 수정했습니다.

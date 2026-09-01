@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Mulțumim că folosești Heavier! În această versiune, am remediat o serie de erori.

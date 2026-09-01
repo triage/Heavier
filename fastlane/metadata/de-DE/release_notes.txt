@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Danke, dass du Heavier nutzt! In diesem Update haben wir eine Reihe von Fehlern behoben.
