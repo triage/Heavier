@@ -98,6 +98,48 @@ struct HistoryAnalysisServiceTests {
         #expect(service.canGenerateNewReport)
     }
 
+    /// The bug this guards: eligibility used to be measured against `Date()`
+    /// read inside a computed property, which observation can't see. A report
+    /// screen opened during the cooldown kept showing the "your next analysis
+    /// is available…" footer — with no generate button — long after the date
+    /// it named, because nothing ever invalidated the view.
+    @Test func becomesEligibleWhenTheClockPassesTheCooldownWithoutARelaunch() throws {
+        let container = createContainer()
+        let context = container.viewContext
+        let reportDate = Date()
+        createReport(context: context, date: reportDate)
+        try context.save()
+
+        var now = reportDate
+        let service = HistoryAnalysisService(container: container, dateProvider: { now })
+
+        #expect(!service.canGenerateNewReport)
+
+        // The same process, a fortnight later — no relaunch, no new report.
+        now = reportDate.addingTimeInterval(15 * 24 * 60 * 60)
+        #expect(!service.canGenerateNewReport, "eligibility should be measured, not guessed, until it is refreshed")
+
+        service.refreshEligibility()
+        #expect(service.canGenerateNewReport)
+    }
+
+    @Test func staysIneligibleWhenRefreshedInsideTheCooldown() throws {
+        let container = createContainer()
+        let context = container.viewContext
+        let reportDate = Date()
+        createReport(context: context, date: reportDate)
+        try context.save()
+
+        var now = reportDate
+        let service = HistoryAnalysisService(container: container, dateProvider: { now })
+
+        now = reportDate.addingTimeInterval(13 * 24 * 60 * 60)
+        service.refreshEligibility()
+
+        #expect(!service.canGenerateNewReport)
+        #expect(service.nextEligibleDate == reportDate.addingTimeInterval(14 * 24 * 60 * 60))
+    }
+
     // MARK: - Push registration
     //
     // The permission dialog and the submit race freely: either can finish
