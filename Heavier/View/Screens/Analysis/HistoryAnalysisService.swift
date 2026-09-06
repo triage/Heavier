@@ -111,6 +111,10 @@ final class HistoryAnalysisService {
     /// two weeks.
     private let dateProvider: () -> Date
 
+    /// Whose days the cooldown is counted in. Injectable for the same reason
+    /// as the clock.
+    private let calendar: Calendar
+
     /// The instant the cooldown is measured against.
     ///
     /// Stored rather than read straight from the clock inside
@@ -145,13 +149,15 @@ final class HistoryAnalysisService {
         payloadBuilder: any HistoryExporting = HistoryPayloadBuilder(),
         pushTokenService: PushTokenRegistering? = nil,
         backend: AnalysisBackend? = nil,
-        dateProvider: @escaping () -> Date = { Date() }
+        dateProvider: @escaping () -> Date = { Date() },
+        calendar: Calendar = .current
     ) {
         self.container = container
         self.payloadBuilder = payloadBuilder
         self.pushTokenService = pushTokenService ?? PushTokenService()
         self.backend = backend ?? FirebaseAnalysisBackend()
         self.dateProvider = dateProvider
+        self.calendar = calendar
         self.eligibilityReferenceDate = dateProvider()
         self.records = Self.loadRecords(context: container.viewContext)
         // A report already on disk means there is something to show the instant
@@ -208,8 +214,19 @@ final class HistoryAnalysisService {
     }
 
     /// When `canGenerateNewReport` is false, the date it turns true.
+    ///
+    /// Rounded down to the start of its day, because this is the date the
+    /// footer *names* — and it names a day, not an instant. Left as a bare
+    /// two weeks from the report, a report generated at six in the evening
+    /// leaves the screen saying "available September 6" all through
+    /// September 6, with no button, until six o'clock comes round again. The
+    /// promise the screen makes is the one the gate has to keep, so the whole
+    /// named day is eligible.
     var nextEligibleDate: Date? {
-        cooldownStartDate?.addingTimeInterval(Constants.regenerationCooldown)
+        guard let cooldownStartDate else {
+            return nil
+        }
+        return calendar.startOfDay(for: cooldownStartDate.addingTimeInterval(Constants.regenerationCooldown))
     }
 
     /// Re-measures the cooldown against the clock, and arms a timer for the

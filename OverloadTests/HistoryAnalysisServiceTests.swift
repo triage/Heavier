@@ -137,7 +137,36 @@ struct HistoryAnalysisServiceTests {
         service.refreshEligibility()
 
         #expect(!service.canGenerateNewReport)
-        #expect(service.nextEligibleDate == reportDate.addingTimeInterval(14 * 24 * 60 * 60))
+        #expect(
+            service.nextEligibleDate
+                == Calendar.current.startOfDay(for: reportDate.addingTimeInterval(14 * 24 * 60 * 60))
+        )
+    }
+
+    /// The footer names a *day*. Gating on the instant two weeks after the
+    /// report meant a report generated at six in the evening left the screen
+    /// saying "available September 6" all through September 6 — the date had
+    /// arrived, the button hadn't.
+    @Test func isEligibleFromTheStartOfTheDayTheFooterNames() throws {
+        let calendar = Calendar.current
+        let container = createContainer()
+        let context = container.viewContext
+
+        // Two weeks ago, in the evening.
+        let evening = calendar.date(
+            bySettingHour: 18, minute: 30, second: 0,
+            of: Date().addingTimeInterval(-14 * 24 * 60 * 60)
+        )
+        let reportDate = try #require(evening)
+        createReport(context: context, date: reportDate)
+        try context.save()
+
+        // The morning of the day the footer names — before the report's own
+        // hour, but on the named day.
+        let morning = try #require(calendar.date(bySettingHour: 9, minute: 0, second: 0, of: Date()))
+        let service = HistoryAnalysisService(container: container, dateProvider: { morning })
+
+        #expect(service.canGenerateNewReport)
     }
 
     /// A report dated in the future — a device with a wrong clock when it was
@@ -155,7 +184,8 @@ struct HistoryAnalysisServiceTests {
 
         #expect(service.canGenerateNewReport == false)
         #expect(
-            service.nextEligibleDate == now.addingTimeInterval(14 * 24 * 60 * 60),
+            service.nextEligibleDate
+                == Calendar.current.startOfDay(for: now.addingTimeInterval(14 * 24 * 60 * 60)),
             "the cooldown should count from now, not from a date a year out"
         )
     }
