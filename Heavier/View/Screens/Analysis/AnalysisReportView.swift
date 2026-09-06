@@ -27,7 +27,12 @@ struct AnalysisReportView: View {
     let canGenerateNewReport: Bool
     /// When `canGenerateNewReport` is false, the date the footer should name.
     let nextEligibleDate: Date?
-    let onGenerate: () -> Void
+    /// `ignoringCooldown` is true when the user asked for a report the
+    /// cooldown would otherwise have withheld, and confirmed it.
+    let onGenerate: (_ ignoringCooldown: Bool) -> Void
+
+    /// Set by "Generate anyway", which confirms before spending a run.
+    @State private var isConfirmingEarlyGeneration = false
 
     private static let eligibleDateFormatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -72,35 +77,70 @@ struct AnalysisReportView: View {
         .background(Color(.systemBackground))
     }
 
+    /// There is always a way to generate a report from here.
+    ///
+    /// The cooldown used to replace the button with a sentence, which left the
+    /// screen telling the user when their next analysis was available and
+    /// giving them nothing to do about it — and no way to tell a deliberate
+    /// wait from a bug. It now sets the *emphasis*: a filled button when the
+    /// wait is over, the date plus a quiet, confirmed override before then.
     @ViewBuilder
     private var footer: some View {
-        if canGenerateNewReport {
-            Button(action: {
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                onGenerate()
-            }) {
-                HStack {
-                    Image(systemName: "sparkles")
-                    Text("Generate new analysis")
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
-                }
-                .padding(Theme.Spacing.medium)
-                .frame(maxWidth: .infinity)
-                .foregroundColor(Color(.white))
-                .background(Color(.blue))
-                .cornerRadius(Constants.buttonCornerRadius)
+        VStack(spacing: Theme.Spacing.medium) {
+            if !canGenerateNewReport, let nextEligibleDate {
+                Text("Your next analysis is available \(Self.eligibleDateFormatter.string(from: nextEligibleDate))")
+                    .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
             }
-            .padding(.horizontal, Theme.Spacing.edgesDefault)
-            .padding(.bottom, Theme.Spacing.large)
-        } else if let nextEligibleDate {
-            Text("Your next analysis is available \(Self.eligibleDateFormatter.string(from: nextEligibleDate))")
-                .sfCompactDisplay(.regular, size: Theme.Font.Size.medium)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, Theme.Spacing.edgesDefault)
-                .padding(.bottom, Theme.Spacing.large)
+
+            if canGenerateNewReport {
+                Button(action: {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    onGenerate(false)
+                }) {
+                    HStack {
+                        Image(systemName: "sparkles")
+                        Text("Generate new analysis")
+                            .sfCompactDisplay(.medium, size: Theme.Font.Size.large)
+                    }
+                    .padding(Theme.Spacing.medium)
+                    .frame(maxWidth: .infinity)
+                    .foregroundColor(Color(.white))
+                    .background(Color(.blue))
+                    .cornerRadius(Constants.buttonCornerRadius)
+                }
+            } else {
+                Button {
+                    isConfirmingEarlyGeneration = true
+                } label: {
+                    Text("Generate anyway")
+                        .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
+                        .padding(.vertical, Theme.Spacing.small)
+                        .frame(maxWidth: .infinity)
+                        .foregroundColor(Color(.blue))
+                }
+                .confirmationDialog(
+                    "Generate a new analysis now?",
+                    isPresented: $isConfirmingEarlyGeneration,
+                    titleVisibility: .visible
+                ) {
+                    Button("Generate now") {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        onGenerate(true)
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(
+                        "Your last analysis is recent. A new one looks at the same months of training, "
+                        + "so it may say much the same thing."
+                    )
+                }
+            }
         }
+        .padding(.horizontal, Theme.Spacing.edgesDefault)
+        .padding(.bottom, Theme.Spacing.large)
     }
 }
 
@@ -128,7 +168,7 @@ struct AnalysisReportView_Previews: PreviewProvider {
                 report: sample,
                 canGenerateNewReport: true,
                 nextEligibleDate: nil,
-                onGenerate: {}
+                onGenerate: { _ in }
             )
             .previewDisplayName("Eligible")
 
@@ -136,7 +176,7 @@ struct AnalysisReportView_Previews: PreviewProvider {
                 report: sample,
                 canGenerateNewReport: false,
                 nextEligibleDate: Date().addingTimeInterval(9 * 24 * 60 * 60),
-                onGenerate: {}
+                onGenerate: { _ in }
             )
             .previewDisplayName("Cooling down")
 
@@ -144,7 +184,7 @@ struct AnalysisReportView_Previews: PreviewProvider {
                 report: sample,
                 canGenerateNewReport: true,
                 nextEligibleDate: nil,
-                onGenerate: {}
+                onGenerate: { _ in }
             )
             .preferredColorScheme(.dark)
             .previewDisplayName("Dark")

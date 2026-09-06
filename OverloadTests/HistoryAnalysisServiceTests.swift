@@ -140,6 +140,26 @@ struct HistoryAnalysisServiceTests {
         #expect(service.nextEligibleDate == reportDate.addingTimeInterval(14 * 24 * 60 * 60))
     }
 
+    /// A report dated in the future — a device with a wrong clock when it was
+    /// written, or one restored that way — used to hold the cooldown open
+    /// past any wait or relaunch, leaving a footer naming a date that never
+    /// arrived and no button beside it.
+    @Test func ignoresAReportDatedInTheFuture() throws {
+        let container = createContainer()
+        let context = container.viewContext
+        let now = Date()
+        createReport(context: context, date: now.addingTimeInterval(365 * 24 * 60 * 60))
+        try context.save()
+
+        let service = HistoryAnalysisService(container: container, dateProvider: { now })
+
+        #expect(service.canGenerateNewReport == false)
+        #expect(
+            service.nextEligibleDate == now.addingTimeInterval(14 * 24 * 60 * 60),
+            "the cooldown should count from now, not from a date a year out"
+        )
+    }
+
     // MARK: - Push registration
     //
     // The permission dialog and the submit race freely: either can finish

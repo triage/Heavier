@@ -194,9 +194,22 @@ final class HistoryAnalysisService {
         return eligibilityReferenceDate >= nextEligibleDate
     }
 
+    /// The date the cooldown counts from: the latest report's, but never one
+    /// in the future. A row dated ahead of the clock — written while the
+    /// device's time was wrong, or arrived that way in a restore — would
+    /// otherwise hold the cooldown open until the clock caught up with it,
+    /// which for a badly wrong date is never: the screen shows a wait that no
+    /// amount of waiting, or relaunching, ends.
+    private var cooldownStartDate: Date? {
+        guard let lastReportDate else {
+            return nil
+        }
+        return min(lastReportDate, eligibilityReferenceDate)
+    }
+
     /// When `canGenerateNewReport` is false, the date it turns true.
     var nextEligibleDate: Date? {
-        lastReportDate?.addingTimeInterval(Constants.regenerationCooldown)
+        cooldownStartDate?.addingTimeInterval(Constants.regenerationCooldown)
     }
 
     /// Re-measures the cooldown against the clock, and arms a timer for the
@@ -242,12 +255,18 @@ final class HistoryAnalysisService {
     }
 
     /// Submits the user's history for analysis and starts watching the job.
-    func generate() async {
+    ///
+    /// - Parameter ignoringCooldown: Set by the footer's "Generate anyway"
+    ///   path, where the user has been told the report is early and asked for
+    ///   it regardless. The cooldown is there to stop the app spending money
+    ///   saying the same thing twice, not to overrule someone who has read the
+    ///   date and decided otherwise.
+    func generate(ignoringCooldown: Bool = false) async {
         // The tap itself is the freshest possible reading: re-measure before
         // the guard rather than turning away a user whose cooldown ended
         // while the screen sat open.
         refreshEligibility()
-        guard !isBusy, canGenerateNewReport else {
+        guard !isBusy, canGenerateNewReport || ignoringCooldown else {
             Self.logger.warning(
                 "generate(): ignored — isBusy=\(self.isBusy) canGenerateNewReport=\(self.canGenerateNewReport)"
             )
