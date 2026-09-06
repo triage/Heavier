@@ -83,26 +83,19 @@ struct MockAnalysisBackendTests {
         #expect(!service.canGenerateNewReport)
     }
 
-    /// The footer's "Generate anyway" path: the user has read the date, been
-    /// warned, and asked for the report regardless.
-    @Test func generatingAnywayRunsInsideTheCooldown() async {
+    /// The cooldown is a hard limit: an analysis is an expensive agent run,
+    /// and nothing in the app may spend a second one inside the two weeks.
+    @Test func aSecondGenerateInsideTheCooldownIsRefused() async {
         let service = service(.success())
 
         await service.generate()
         _ = await awaitTerminalState(service)
         #expect(!service.canGenerateNewReport)
 
-        // Without the override this is a no-op, and the second report never
-        // lands.
         await service.generate()
         _ = await awaitTerminalState(service)
+
         #expect(service.records.count == 1)
-
-        await service.generate(ignoringCooldown: true)
-        let state = await awaitTerminalState(service)
-
-        #expect(state == .complete(report: MockAnalysisBackend.sampleReport))
-        #expect(service.records.count == 2)
     }
 
     @Test func serverFailureLandsInTheFailedState() async {

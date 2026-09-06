@@ -150,8 +150,8 @@ struct AnalysisView: View {
                 report: report,
                 canGenerateNewReport: service.canGenerateNewReport,
                 nextEligibleDate: service.nextEligibleDate
-            ) { ignoringCooldown in
-                beginGenerating(ignoringCooldown: ignoringCooldown)
+            ) {
+                beginGenerating()
             }
         } else {
             Color(.systemBackground)
@@ -161,8 +161,8 @@ struct AnalysisView: View {
     /// Starts the analysis and, independently, offers the notification prompt.
     /// The two never block each other — a stalled permission dialog must not
     /// delay the submit, and a slow submit must not delay the prompt.
-    private func beginGenerating(ignoringCooldown: Bool = false) {
-        Task { await service.generate(ignoringCooldown: ignoringCooldown) }
+    private func beginGenerating() {
+        Task { await service.generate() }
         Task {
             let manager = NotificationManager.shared
             // `optIn: false`: this asks for permission to deliver one push the

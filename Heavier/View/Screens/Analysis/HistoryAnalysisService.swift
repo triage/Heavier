@@ -273,17 +273,15 @@ final class HistoryAnalysisService {
 
     /// Submits the user's history for analysis and starts watching the job.
     ///
-    /// - Parameter ignoringCooldown: Set by the footer's "Generate anyway"
-    ///   path, where the user has been told the report is early and asked for
-    ///   it regardless. The cooldown is there to stop the app spending money
-    ///   saying the same thing twice, not to overrule someone who has read the
-    ///   date and decided otherwise.
-    func generate(ignoringCooldown: Bool = false) async {
+    /// The cooldown guard below is the only thing standing between a user and
+    /// an unbounded number of expensive agent runs. There is deliberately no
+    /// override: a caller that wants a report early doesn't get one.
+    func generate() async {
         // The tap itself is the freshest possible reading: re-measure before
         // the guard rather than turning away a user whose cooldown ended
         // while the screen sat open.
         refreshEligibility()
-        guard !isBusy, canGenerateNewReport || ignoringCooldown else {
+        guard !isBusy, canGenerateNewReport else {
             Self.logger.warning(
                 "generate(): ignored — isBusy=\(self.isBusy) canGenerateNewReport=\(self.canGenerateNewReport)"
             )
