@@ -27,14 +27,40 @@ from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.settings import ModelSettings
 
 from error_logging import log_exception
-from shared_params import ANTHROPIC_API_KEY
 from usage_logger import track
 
 
+def _api_key() -> str:
+    """Resolve the Anthropic API key, at call time.
+
+    Deliberately not `from shared_params import ANTHROPIC_API_KEY` at module
+    scope. That is a name binding, not a live reference: it captures whichever
+    `SecretParam` object existed when this module was first imported, and
+    nothing that later replaces `sys.modules['shared_params']` can reach it.
+    Production never notices, but the test suite swaps `shared_params` and
+    `firebase_functions.params` around between module imports, so an
+    import-time binding is how one test module's stub leaks into every test
+    that runs after it. Going through `sys.modules` on each call keeps the
+    lookup honest.
+    """
+    import shared_params
+
+    return shared_params.ANTHROPIC_API_KEY.value
+
+
 @lru_cache(maxsize=None)
+def _model_for_key(model_id: str, api_key: str) -> AnthropicModel:
+    return AnthropicModel(model_id, provider=AnthropicProvider(api_key=api_key))
+
+
 def _model(model_id: str) -> AnthropicModel:
-    provider = AnthropicProvider(api_key=ANTHROPIC_API_KEY.value)
-    return AnthropicModel(model_id, provider=provider)
+    """The cached AnthropicModel for `model_id`.
+
+    Keyed on the API key as well as the model id so that a rotated secret — or,
+    in tests, a repaired one — produces a fresh client instead of being served
+    a client built around the stale value for the life of the process.
+    """
+    return _model_for_key(model_id, _api_key())
 
 
 def build_agent(

@@ -13,8 +13,12 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from conftest import stub_firebase_params
+
 sys.modules['firebase_functions'] = MagicMock()
-sys.modules['firebase_functions.params'] = MagicMock()
+# Not a MagicMock: the `SecretParam`s built against this entry are shared with
+# every test that runs after this module. See `conftest.StubSecretParam`.
+stub_firebase_params()
 
 import error_logging
 from error_logging import ERROR_EVENT, REPORTED_ERROR_TYPE, log_exception

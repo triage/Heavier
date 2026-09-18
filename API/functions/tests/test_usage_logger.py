@@ -7,8 +7,12 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from conftest import stub_firebase_params
+
 sys.modules['firebase_functions'] = MagicMock()
-sys.modules['firebase_functions.params'] = MagicMock()
+# Not a MagicMock: the `SecretParam`s built against this entry are shared with
+# every test that runs after this module. See `conftest.StubSecretParam`.
+stub_firebase_params()
 
 import usage_logger
 from usage_logger import _compute_cost, track

@@ -19,3 +19,6 @@ history*.json
 Overload.sqlite
 Overload.sqlite-wal
 Overload.sqlite-shm
+fastlane/README.md
+fastlane/report.xml
+*.pyc
