@@ -9,6 +9,8 @@ from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from conftest import stub_firebase_params
+
 # Mock firebase_functions before importing the module under test.
 mock_https_fn = MagicMock()
 
@@ -31,12 +33,14 @@ class _MockHttpsError(Exception):
 mock_https_fn.HttpsError = _MockHttpsError
 mock_https_fn.FunctionsErrorCode = MagicMock()
 sys.modules['firebase_functions'] = MagicMock(https_fn=mock_https_fn)
-sys.modules['firebase_functions.params'] = MagicMock()
 sys.modules['firebase_admin'] = MagicMock()
-# Bypass shared_params (which imports firebase_functions.params.SecretParam)
-_mock_shared_params = MagicMock()
-_mock_shared_params.ANTHROPIC_API_KEY = MagicMock(value="test-key")
-sys.modules['shared_params'] = _mock_shared_params
+# `params` needs its own sys.modules entry (a MagicMock is not a package), and
+# it has to be the shared stub: the real `shared_params` runs against whatever
+# is registered here, and the `SecretParam` objects it creates are shared with
+# every other test in the process. This module used to replace `shared_params`
+# wholesale with a mock instead, which only papered over an already-poisoned
+# `ANTHROPIC_API_KEY` elsewhere.
+stub_firebase_params()
 
 import lift_resolve_params as lrp_module
 from lift_resolve_params import lift_resolve_params

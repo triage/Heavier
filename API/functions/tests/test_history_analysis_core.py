@@ -7,9 +7,10 @@ verifiable for free. Only quality evaluation needs real spend.
 """
 import sys
 from datetime import date, timedelta
-from unittest.mock import MagicMock
 
 import pytest
+
+from conftest import stub_firebase_params
 
 # Several existing test modules replace `sys.modules['firebase_functions']` with
 # a MagicMock at import time, and at least one of them does so without also
@@ -18,8 +19,8 @@ import pytest
 # isolation but not in a full-suite run otherwise. Our import chain
 # (history_analysis_core -> llm_agents -> shared_params) needs
 # `firebase_functions.params`, so reconcile the two entries before importing.
-if isinstance(sys.modules.get("firebase_functions"), MagicMock):
-    sys.modules.setdefault("firebase_functions.params", MagicMock())
+# `stub_firebase_params` is a no-op when the real package is in play.
+stub_firebase_params()
 from pydantic_ai import ModelRetry, RunContext
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.usage import UsageLimits
