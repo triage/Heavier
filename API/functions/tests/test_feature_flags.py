@@ -54,7 +54,7 @@ def test_unparseable_value_reads_as_off():
         assert feature_flags.use_jev(clock=_Clock()) is False
 
 
-def test_template_is_cached_within_ttl_then_refreshed_in_background():
+def test_template_is_cached_within_ttl_then_refreshed():
     clock = _Clock()
     load = MagicMock(side_effect=[_config(False), _config(True)])
     with patch.object(feature_flags, "_load_config", load):
@@ -64,12 +64,22 @@ def test_template_is_cached_within_ttl_then_refreshed_in_background():
         assert feature_flags.use_jev(clock=clock) is False
         assert load.call_count == 1
 
-        # Stale: the request gets the previous value while the refresh runs...
+        # Stale: the request that triggers the refresh waits for it and sees
+        # the new template, rather than the one fetched a TTL ago.
         clock.now += 1
-        assert feature_flags.use_jev(clock=clock) is False
-        feature_flags._wait_for_refresh()
+        assert feature_flags.use_jev(clock=clock) is True
         assert load.call_count == 2
-        # ...and the next one sees the refreshed template.
+
+
+def test_stale_failure_is_replaced_on_the_next_request():
+    # Remote Config was unreachable (e.g. before an IAM grant); the first
+    # request after the TTL must pick up the now-reachable template.
+    clock = _Clock()
+    load = MagicMock(side_effect=[RuntimeError("403"), _config(True)])
+    with patch.object(feature_flags, "_load_config", load), \
+            patch.object(feature_flags, "log_exception"):
+        assert feature_flags.use_jev(clock=clock) is False
+        clock.now += feature_flags.Constants.CACHE_TTL_SECONDS * 10
         assert feature_flags.use_jev(clock=clock) is True
 
 
@@ -84,13 +94,15 @@ def test_slow_refresh_does_not_block_requests():
             release.wait(timeout=10)  # the refresh hangs
         return _config(True)
 
-    with patch.object(feature_flags, "_load_config", load):
+    with patch.object(feature_flags, "_load_config", load), \
+            patch.object(feature_flags.Constants, "REFRESH_WAIT_SECONDS", 0.05):
         assert feature_flags.use_jev(clock=clock) is True
 
         clock.now += feature_flags.Constants.CACHE_TTL_SECONDS
         started = time.monotonic()
-        # Concurrent requests during the hung refresh are served the stale
-        # value immediately, and only one refresh is started.
+        # The triggering request waits only briefly, then it and concurrent
+        # requests during the hung refresh are served the stale value, and
+        # only one refresh is started.
         for _ in range(5):
             assert feature_flags.use_jev(clock=clock) is True
         assert time.monotonic() - started < 1
@@ -110,7 +122,7 @@ def test_first_load_waits_only_briefly_for_a_hung_fetch():
         return _config(True)
 
     with patch.object(feature_flags, "_load_config", load), \
-            patch.object(feature_flags.Constants, "FIRST_LOAD_WAIT_SECONDS", 0.05):
+            patch.object(feature_flags.Constants, "REFRESH_WAIT_SECONDS", 0.05):
         started = time.monotonic()
         assert feature_flags.use_jev(clock=_Clock()) is False
         assert time.monotonic() - started < 1
