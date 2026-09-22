@@ -6,7 +6,11 @@ from datetime import date, datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
+from typesafe_sdk import Noul
 
+import jev_client
+from error_logging import log_exception
+from feature_flags import use_jev
 from llm_agents import lazy_agent
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
@@ -14,6 +18,32 @@ from usage_logger import track
 FUNCTION_NAME = "movement_type_recommendation"
 
 MovementType = Literal["push", "pull", "legs", "core"]
+
+MOVEMENT_TYPES: tuple[str, ...] = ("push", "pull", "legs", "core")
+
+
+class Constants:
+    # A movement type is recommended when Jev's probability that the user
+    # should train it today is at least this. 0.5 is "more likely yes than
+    # no" — the natural cut for a calibrated yes/no. Starting point; tune
+    # against the integration cases.
+    RECOMMEND_THRESHOLD = 0.5
+    # Longest user note forwarded to the model. Matches what the Claude prompt
+    # has always accepted.
+    USER_NOTES_MAX_CHARS = 200
+
+
+# Coaching rules shared by every Jev question. Mirrors the KEY RULES and
+# considerations in the Claude prompt so both paths recommend on the same basis.
+_JEV_RULES = [
+    "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
+    "`recency_summary` gives the most recent session for each movement type.",
+    "Similar movements typically need 48-72 hours (2-3 days) of recovery.",
+    "Never recommend a movement type already trained today (daysAgo 0).",
+    "Prefer movement types trained longest ago; a type absent from the history is safe to train.",
+    "Core is seldom trained alone and is usually paired with a push or pull day.",
+    "If `user_notes` is present, respect it (e.g. an injury or a stated plan) over the recency rules.",
+]
 
 
 class MovementRecommendation(BaseModel):
@@ -33,11 +63,71 @@ def get_movement_type_recommendation(
     user_notes: Optional[str] = None,
     today: Optional[date] = None,
 ) -> list[str]:
-    """Return a list of recommended movement types for today."""
+    """Return a list of recommended movement types for today.
+
+    Uses Jev when the `jev` flag is on, falling back to Claude on any Jev
+    failure.
+    """
     if today is None:
         today = date.today()
 
     transformed_training_split = _transform_to_day_index(training_split, today)
+
+    if use_jev():
+        try:
+            return _recommend_with_jev(transformed_training_split, user_notes)
+        except Exception as e:  # noqa: BLE001 — any Jev failure falls back to Claude
+            log_exception(
+                FUNCTION_NAME,
+                e,
+                message=f"{FUNCTION_NAME}: Jev failed; falling back to Claude",
+                severity="WARNING",
+            )
+
+    return _recommend_with_claude(transformed_training_split, user_notes)
+
+
+def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
+    """Ask one Noul per movement type in a single request.
+
+    Returns every type at or above `Constants.RECOMMEND_THRESHOLD`, most
+    likely first. Falls back to the single most likely type when none clear
+    the bar, so the app always gets at least one recommendation.
+    """
+    state = {
+        "training_history": transformed_training_split,
+        "recency_summary": _compute_recency_summary(transformed_training_split),
+        "user_notes": _sanitize_user_notes(user_notes),
+    }
+    questions = {
+        movement_type: Noul(
+            instructions={
+                "question": (
+                    f"As the user's strength coach, should they train the '{movement_type}' "
+                    "movement type in today's workout?"
+                ),
+                "rules": _JEV_RULES,
+            },
+        )
+        for movement_type in MOVEMENT_TYPES
+    }
+    response = jev_client.ask(FUNCTION_NAME, state=state, questions=questions)
+
+    ranked = sorted(
+        MOVEMENT_TYPES,
+        key=lambda movement_type: response.nouls[movement_type].noul,
+        reverse=True,
+    )
+    recommended = [
+        movement_type
+        for movement_type in ranked
+        if response.nouls[movement_type].noul >= Constants.RECOMMEND_THRESHOLD
+    ]
+    return recommended or ranked[:1]
+
+
+def _recommend_with_claude(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
+    """The original Haiku recommendation path."""
     training_split_for_prompt = json.dumps(
         transformed_training_split, ensure_ascii=False, indent=2
     )
@@ -155,15 +245,18 @@ def _transform_to_day_index(training_split: list[dict], today: date) -> list[dic
     return transformed
 
 
-def _build_user_notes_section(user_notes: Optional[str]) -> str:
+def _sanitize_user_notes(user_notes: Optional[str]) -> str:
     if not user_notes:
         return ""
 
-    sanitized = str(user_notes)[:200]
+    sanitized = str(user_notes)[:Constants.USER_NOTES_MAX_CHARS]
     sanitized = sanitized.replace("<", "").replace(">", "")
     sanitized = sanitized.replace("{", "").replace("}", "")
-    sanitized = sanitized.strip()
+    return sanitized.strip()
 
+
+def _build_user_notes_section(user_notes: Optional[str]) -> str:
+    sanitized = _sanitize_user_notes(user_notes)
     if not sanitized:
         return ""
 
