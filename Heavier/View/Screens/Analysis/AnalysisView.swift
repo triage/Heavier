@@ -15,6 +15,7 @@ import UIKit
 struct AnalysisView: View {
 
     @Environment(\.managedObjectContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var service: HistoryAnalysisService
     @State private var stats: AnalysisStats = .empty
@@ -113,10 +114,20 @@ struct AnalysisView: View {
             }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
+        .onChange(of: scenePhase) { _, phase in
+            // The cooldown is measured against a date the service last took;
+            // an app resumed after a fortnight in the background would
+            // otherwise still be showing the footer it was suspended with.
+            guard phase == .active else {
+                return
+            }
+            service.refreshEligibility()
+        }
         .task {
             // Totals first: they are a local read and the empty state needs
             // them, while restoring a job may wait on the network.
             stats = statsService.stats()
+            service.refreshEligibility()
             await service.restore()
         }
     }

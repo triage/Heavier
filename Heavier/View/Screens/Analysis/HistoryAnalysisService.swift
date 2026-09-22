@@ -107,6 +107,31 @@ final class HistoryAnalysisService {
     /// Oldest first. Only the latest is ever shown, but every report is kept.
     private(set) var records: [ReportRecord]
 
+    /// The clock. Injectable so the cooldown can be tested without waiting
+    /// two weeks.
+    private let dateProvider: () -> Date
+
+    /// Whose days the cooldown is counted in. Injectable for the same reason
+    /// as the clock.
+    private let calendar: Calendar
+
+    /// The instant the cooldown is measured against.
+    ///
+    /// Stored rather than read straight from the clock inside
+    /// `canGenerateNewReport`, because a computed property that reads
+    /// `Date()` is invisible to observation: SwiftUI has nothing to
+    /// invalidate on, so a report screen first rendered during the cooldown
+    /// keeps showing "your next analysis is available <date>" — with no
+    /// button — for as long as the process lives, which on iOS is days after
+    /// the date it names has passed. Moving it forward is what re-renders the
+    /// footer.
+    private(set) var eligibilityReferenceDate: Date
+
+    /// Wakes at `nextEligibleDate` to move the reference date forward, so a
+    /// screen left open across the boundary grows its button rather than
+    /// waiting for the user to leave and come back.
+    private var cooldownTimer: Task<Void, Never>?
+
     private var watchdog: Task<Void, Never>?
     private var observedJobId: String?
     private var observationStarted: Date?
@@ -123,12 +148,17 @@ final class HistoryAnalysisService {
         container: NSPersistentContainer = PersistenceController.shared.container,
         payloadBuilder: any HistoryExporting = HistoryPayloadBuilder(),
         pushTokenService: PushTokenRegistering? = nil,
-        backend: AnalysisBackend? = nil
+        backend: AnalysisBackend? = nil,
+        dateProvider: @escaping () -> Date = { Date() },
+        calendar: Calendar = .current
     ) {
         self.container = container
         self.payloadBuilder = payloadBuilder
         self.pushTokenService = pushTokenService ?? PushTokenService()
         self.backend = backend ?? FirebaseAnalysisBackend()
+        self.dateProvider = dateProvider
+        self.calendar = calendar
+        self.eligibilityReferenceDate = dateProvider()
         self.records = Self.loadRecords(context: container.viewContext)
         // A report already on disk means there is something to show the instant
         // the view appears — no reason to start at `.idle` and flash an empty
@@ -164,15 +194,68 @@ final class HistoryAnalysisService {
     /// Once true, a new report may be requested. `records` starts empty, so a
     /// first-time user is eligible from the start.
     var canGenerateNewReport: Bool {
-        guard let lastReportDate else {
+        guard let nextEligibleDate else {
             return true
         }
-        return Date() >= lastReportDate.addingTimeInterval(Constants.regenerationCooldown)
+        return eligibilityReferenceDate >= nextEligibleDate
+    }
+
+    /// The date the cooldown counts from: the latest report's, but never one
+    /// in the future. A row dated ahead of the clock — written while the
+    /// device's time was wrong, or arrived that way in a restore — would
+    /// otherwise hold the cooldown open until the clock caught up with it,
+    /// which for a badly wrong date is never: the screen shows a wait that no
+    /// amount of waiting, or relaunching, ends.
+    private var cooldownStartDate: Date? {
+        guard let lastReportDate else {
+            return nil
+        }
+        return min(lastReportDate, eligibilityReferenceDate)
     }
 
     /// When `canGenerateNewReport` is false, the date it turns true.
+    ///
+    /// Rounded down to the start of its day, because this is the date the
+    /// footer *names* — and it names a day, not an instant. Left as a bare
+    /// two weeks from the report, a report generated at six in the evening
+    /// leaves the screen saying "available September 6" all through
+    /// September 6, with no button, until six o'clock comes round again. The
+    /// promise the screen makes is the one the gate has to keep, so the whole
+    /// named day is eligible.
     var nextEligibleDate: Date? {
-        lastReportDate?.addingTimeInterval(Constants.regenerationCooldown)
+        guard let cooldownStartDate else {
+            return nil
+        }
+        return calendar.startOfDay(for: cooldownStartDate.addingTimeInterval(Constants.regenerationCooldown))
+    }
+
+    /// Re-measures the cooldown against the clock, and arms a timer for the
+    /// moment it ends. Call it whenever the screen comes back into view: an
+    /// app that was backgrounded for a fortnight resumes with the reference
+    /// date it was launched with.
+    func refreshEligibility() {
+        eligibilityReferenceDate = dateProvider()
+        scheduleCooldownRefresh()
+    }
+
+    private func scheduleCooldownRefresh() {
+        cooldownTimer?.cancel()
+        cooldownTimer = nil
+
+        guard let nextEligibleDate else {
+            return
+        }
+        let remaining = nextEligibleDate.timeIntervalSince(dateProvider())
+        guard remaining > 0 else {
+            return
+        }
+        cooldownTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(remaining))
+            guard let self, !Task.isCancelled else {
+                return
+            }
+            self.eligibilityReferenceDate = self.dateProvider()
+        }
     }
 
     /// Reconnects to a job still running last time the screen was open. A
@@ -189,7 +272,15 @@ final class HistoryAnalysisService {
     }
 
     /// Submits the user's history for analysis and starts watching the job.
+    ///
+    /// The cooldown guard below is the only thing standing between a user and
+    /// an unbounded number of expensive agent runs. There is deliberately no
+    /// override: a caller that wants a report early doesn't get one.
     func generate() async {
+        // The tap itself is the freshest possible reading: re-measure before
+        // the guard rather than turning away a user whose cooldown ended
+        // while the screen sat open.
+        refreshEligibility()
         guard !isBusy, canGenerateNewReport else {
             Self.logger.warning(
                 "generate(): ignored — isBusy=\(self.isBusy) canGenerateNewReport=\(self.canGenerateNewReport)"
@@ -449,6 +540,9 @@ final class HistoryAnalysisService {
 
     private func persist(_ record: ReportRecord) {
         records.append(record)
+        // A fresh report restarts the cooldown, so the timer has a new date
+        // to wake for.
+        scheduleCooldownRefresh()
         let context = container.viewContext
         let managed = AnalysisReport(context: context)
         managed.id = UUID()

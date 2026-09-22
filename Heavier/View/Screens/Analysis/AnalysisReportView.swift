@@ -72,6 +72,10 @@ struct AnalysisReportView: View {
         .background(Color(.systemBackground))
     }
 
+    /// The cooldown is a hard limit — an analysis is an expensive agent run,
+    /// and two weeks is how often there is anything new to say. So the footer
+    /// is the button or the date, never both: there is no way to spend a run
+    /// early from here.
     @ViewBuilder
     private var footer: some View {
         if canGenerateNewReport {

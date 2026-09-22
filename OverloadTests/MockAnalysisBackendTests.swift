@@ -83,6 +83,21 @@ struct MockAnalysisBackendTests {
         #expect(!service.canGenerateNewReport)
     }
 
+    /// The cooldown is a hard limit: an analysis is an expensive agent run,
+    /// and nothing in the app may spend a second one inside the two weeks.
+    @Test func aSecondGenerateInsideTheCooldownIsRefused() async {
+        let service = service(.success())
+
+        await service.generate()
+        _ = await awaitTerminalState(service)
+        #expect(!service.canGenerateNewReport)
+
+        await service.generate()
+        _ = await awaitTerminalState(service)
+
+        #expect(service.records.count == 1)
+    }
+
     @Test func serverFailureLandsInTheFailedState() async {
         let service = service(.serverFailure(message: "ran out of time"))
 
