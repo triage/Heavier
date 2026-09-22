@@ -1,7 +1,7 @@
 rapidfuzz~=3.10.1
 firebase-functions~=0.5.0
 firebase-admin~=6.9
-pydantic-ai-slim[anthropic]~=2.1
+pydantic-ai-slim[anthropic,typesafe]~=2.47
 pydantic~=2.10
 typesafe-sdk~=0.7
 logfire~=4.0
