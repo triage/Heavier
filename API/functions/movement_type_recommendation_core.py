@@ -105,6 +105,16 @@ def _days_since_last_trained(transformed_training_split: list[dict]) -> dict[str
     return days
 
 
+def _trained_today(days: Optional[int]) -> bool:
+    """Whether a type was trained today.
+
+    `daysAgo` is the server's UTC date minus the client's local workout date,
+    so a user ahead of UTC can log a workout dated "tomorrow" (daysAgo < 0).
+    That still means today for them.
+    """
+    return days is not None and days <= 0
+
+
 def _rest_rank_key(days: Optional[int]) -> float:
     """Sort key putting the longest-rested type first; never-trained ranks above all."""
     return float("inf") if days is None else float(days)
@@ -117,8 +127,9 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
     - The longest-rested primary type (push/pull/legs) that Jev judges
       suitable anchors the workout.
     - Core is added alongside it when Jev judges core suitable too.
-    - When Jev judges nothing suitable, the longest-rested type not trained
-      today is returned anyway, so the app always gets a recommendation.
+    - When Jev judges nothing suitable, the type Jev scored highest (a
+      primary type if any remains) is returned anyway, so the app always gets
+      a recommendation without overriding what the user's notes ruled out.
     """
     days_since = _days_since_last_trained(transformed_training_split)
     state = {
@@ -145,7 +156,9 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         return response.nouls[movement_type].noul >= Constants.SUITABLE_THRESHOLD
 
     not_trained_today = [
-        movement_type for movement_type in MOVEMENT_TYPES if days_since[movement_type] != 0
+        movement_type
+        for movement_type in MOVEMENT_TYPES
+        if not _trained_today(days_since[movement_type])
     ]
     by_rest = sorted(
         not_trained_today,
@@ -158,9 +171,17 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         None,
     )
     if primary is None:
-        # Nothing judged suitable: still recommend the longest-rested option,
-        # falling back to every type if everything was trained today.
-        return (by_rest or list(MOVEMENT_TYPES))[:1]
+        # Nothing judged suitable: recommend the least-unsuitable option.
+        # Ranking by Jev's score (not by rest) keeps a type the user's notes
+        # ruled out from winning just because it has rested longest. Primary
+        # types are preferred so core isn't recommended alone; ties go to the
+        # longest-rested. Every type is a candidate if all were trained today.
+        candidates = (
+            [t for t in by_rest if t in PRIMARY_MOVEMENT_TYPES]
+            or by_rest
+            or list(MOVEMENT_TYPES)
+        )
+        return [max(candidates, key=lambda t: response.nouls[t].noul)]
 
     recommended = [primary]
     if CORE_MOVEMENT_TYPE in not_trained_today and suitable(CORE_MOVEMENT_TYPE):

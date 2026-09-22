@@ -120,7 +120,28 @@ def test_recommendation_never_repeats_a_type_trained_today():
 
 
 def test_recommendation_never_empty_when_nothing_is_suitable():
+    # All equally unsuitable: ties go to the longest-rested.
     assert _recommend(ROTATION, push=0.1, pull=0.1, legs=0.1, core=0.1) == ["legs"]
+
+
+def test_fallback_does_not_override_what_the_notes_ruled_out():
+    # Legs rested longest but Jev all but ruled it out (e.g. "no legs, knee
+    # injury"); push/pull are only borderline. The fallback picks by score.
+    assert _recommend(ROTATION, push=0.4, pull=0.2, legs=0.01, core=0.1) == ["push"]
+
+
+def test_fallback_does_not_recommend_core_alone_when_a_primary_remains():
+    history = [_entry(1, ["pull"]), _entry(2, ["push"]), _entry(3, ["legs"])]
+    # Core was never trained and scores highest, but core alone isn't a workout.
+    assert _recommend(history, push=0.3, pull=0.1, legs=0.2, core=0.45) == ["push"]
+
+
+def test_negative_days_ago_counts_as_trained_today():
+    # A user ahead of UTC logs legs dated the server's "tomorrow".
+    history = [_entry(-1, ["legs"]), _entry(2, ["push"]), _entry(3, ["pull"])]
+    result = _recommend(history, push=0.9, pull=0.9, legs=0.99, core=0.1)
+    assert "legs" not in result
+    assert result == ["pull"]
 
 
 def test_days_since_last_trained_uses_most_recent_session():

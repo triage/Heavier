@@ -6,6 +6,14 @@ template is cached per Cloud Function instance for `Constants.CACHE_TTL_SECONDS`
 so a flip in the console reaches every instance within that window without a
 Remote Config fetch on every request.
 
+Fetches run on a background thread and never while a lock is held: a request
+that finds the cache stale is served the previous value while one refresh runs.
+firebase-admin's Remote Config client waits up to 120s and retries 5xx, so a
+fetch inline on the request path would stall every concurrent request on the
+instance — the flag-off Claude path included — whenever Remote Config is slow.
+Only an instance's very first load waits, and then for at most
+`Constants.FIRST_LOAD_WAIT_SECONDS`.
+
 Every failure — no Firebase app, missing IAM permission, network error — reads
 as "flag off". Flags here gate experimental paths, so the safe answer when
 Remote Config can't be reached is the existing behaviour.
@@ -34,13 +42,19 @@ class Constants:
     # keeps a console flip effectively immediate while bounding Remote Config
     # traffic to one fetch per instance per minute.
     CACHE_TTL_SECONDS = 60.0
+    # How long a request on a fresh instance waits for the first template
+    # before treating the flag as off. A healthy fetch takes well under this;
+    # a slow one must not hold up the request it arrived with.
+    FIRST_LOAD_WAIT_SECONDS = 2.0
 
 
 _DEFAULT_CONFIG = {JEV_FLAG: "false"}
 
+# Guards the fields below. Never held across a Remote Config fetch.
 _lock = threading.Lock()
 _cached_config: Any = None
 _cached_at: float | None = None
+_refresh_thread: threading.Thread | None = None
 
 
 def _load_config() -> Any:
@@ -50,25 +64,45 @@ def _load_config() -> Any:
     return template.evaluate()
 
 
+def _refresh(clock: Callable[[], float]) -> None:
+    """Fetch the template and publish it. Runs on the refresh thread."""
+    global _cached_config, _cached_at, _refresh_thread
+    try:
+        config = _load_config()
+    except Exception as exc:  # noqa: BLE001 — any failure means "flags off"
+        log_exception(
+            FUNCTION_NAME,
+            exc,
+            message=f"{FUNCTION_NAME}: Remote Config load failed; flags default off",
+            severity="WARNING",
+        )
+        config = None
+    with _lock:
+        _cached_config = config
+        # Cache failures too, so an outage costs one fetch per TTL rather than
+        # one per request.
+        _cached_at = clock()
+        _refresh_thread = None
+
+
 def _config(clock: Callable[[], float]) -> Any:
-    global _cached_config, _cached_at
+    global _refresh_thread
     with _lock:
         now = clock()
         if _cached_at is not None and now - _cached_at < Constants.CACHE_TTL_SECONDS:
             return _cached_config
-        try:
-            _cached_config = _load_config()
-        except Exception as exc:  # noqa: BLE001 — any failure means "flags off"
-            log_exception(
-                FUNCTION_NAME,
-                exc,
-                message=f"{FUNCTION_NAME}: Remote Config load failed; flags default off",
-                severity="WARNING",
+        if _refresh_thread is None:
+            _refresh_thread = threading.Thread(
+                target=_refresh, args=(clock,), name="remote-config-refresh", daemon=True
             )
-            _cached_config = None
-        # Cache failures too, so an outage costs one fetch per TTL rather than
-        # one per request.
-        _cached_at = now
+            _refresh_thread.start()
+        if _cached_at is not None:
+            # Stale but usable: serve it while the refresh runs.
+            return _cached_config
+        first_load = _refresh_thread
+
+    first_load.join(timeout=Constants.FIRST_LOAD_WAIT_SECONDS)
+    with _lock:
         return _cached_config
 
 
@@ -88,9 +122,19 @@ def use_jev(*, clock: Callable[[], float] = time.monotonic) -> bool:
     return is_enabled(JEV_FLAG, clock=clock)
 
 
+def _wait_for_refresh() -> None:
+    """Block until any in-flight refresh finishes. Tests only."""
+    with _lock:
+        thread = _refresh_thread
+    if thread is not None:
+        thread.join()
+
+
 def _reset_cache() -> None:
     """Drop the cached template. Tests only."""
-    global _cached_config, _cached_at
+    global _cached_config, _cached_at, _refresh_thread
+    _wait_for_refresh()
     with _lock:
         _cached_config = None
         _cached_at = None
+        _refresh_thread = None
