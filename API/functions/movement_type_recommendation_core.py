@@ -22,27 +22,32 @@ MovementType = Literal["push", "pull", "legs", "core"]
 MOVEMENT_TYPES: tuple[str, ...] = ("push", "pull", "legs", "core")
 
 
+# Types that can anchor a workout. Core is seldom trained alone, so it is only
+# ever added alongside one of these (or used as a last resort).
+PRIMARY_MOVEMENT_TYPES: tuple[str, ...] = ("push", "pull", "legs")
+CORE_MOVEMENT_TYPE = "core"
+
+
 class Constants:
-    # A movement type is recommended when Jev's probability that the user
-    # should train it today is at least this. 0.5 is "more likely yes than
-    # no" — the natural cut for a calibrated yes/no. Starting point; tune
-    # against the integration cases.
-    RECOMMEND_THRESHOLD = 0.5
+    # A movement type is suitable today when Jev's probability that it is
+    # appropriate to train (recovered, not ruled out by the user's notes) is at
+    # least this. 0.5 is "more likely yes than no" — the natural cut for a
+    # calibrated yes/no. Starting point; tune against the integration cases.
+    SUITABLE_THRESHOLD = 0.5
     # Longest user note forwarded to the model. Matches what the Claude prompt
     # has always accepted.
     USER_NOTES_MAX_CHARS = 200
 
 
-# Coaching rules shared by every Jev question. Mirrors the KEY RULES and
-# considerations in the Claude prompt so both paths recommend on the same basis.
+# Context for every Jev suitability question. The fixed rules — skip anything
+# trained today, prefer whatever has rested longest — are applied in code, so
+# Jev is only asked the judgement: recovered enough, and not ruled out by the
+# user's notes. Mirrors the considerations in the Claude prompt.
 _JEV_RULES = [
     "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
-    "`recency_summary` gives the most recent session for each movement type.",
-    "Similar movements typically need 48-72 hours (2-3 days) of recovery.",
-    "Never recommend a movement type already trained today (daysAgo 0).",
-    "Prefer movement types trained longest ago; a type absent from the history is safe to train.",
-    "Core is seldom trained alone and is usually paired with a push or pull day.",
-    "If `user_notes` is present, respect it (e.g. an injury or a stated plan) over the recency rules.",
+    "`days_since_last_trained` gives, per movement type, days since it was last trained (null = not in the history).",
+    "Similar movements typically need 48-72 hours (2-3 days) of recovery; a type absent from the history is fully recovered.",
+    "If `user_notes` is present, respect it (e.g. an injury, soreness, or a stated plan to skip something).",
 ]
 
 
@@ -87,24 +92,47 @@ def get_movement_type_recommendation(
     return _recommend_with_claude(transformed_training_split, user_notes)
 
 
-def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
-    """Ask one Noul per movement type in a single request.
+def _days_since_last_trained(transformed_training_split: list[dict]) -> dict[str, Optional[int]]:
+    """Days since each movement type was last trained; None when absent from the history."""
+    days: dict[str, Optional[int]] = {movement_type: None for movement_type in MOVEMENT_TYPES}
+    for entry in transformed_training_split:
+        for movement_type in entry["movementTypes"]:
+            if movement_type not in days:
+                continue
+            previous = days[movement_type]
+            if previous is None or entry["daysAgo"] < previous:
+                days[movement_type] = entry["daysAgo"]
+    return days
 
-    Returns every type at or above `Constants.RECOMMEND_THRESHOLD`, most
-    likely first. Falls back to the single most likely type when none clear
-    the bar, so the app always gets at least one recommendation.
+
+def _rest_rank_key(days: Optional[int]) -> float:
+    """Sort key putting the longest-rested type first; never-trained ranks above all."""
+    return float("inf") if days is None else float(days)
+
+
+def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
+    """Rank movement types by rest in code; ask Jev only whether each is suitable.
+
+    - A type trained today is never recommended.
+    - The longest-rested primary type (push/pull/legs) that Jev judges
+      suitable anchors the workout.
+    - Core is added alongside it when Jev judges core suitable too.
+    - When Jev judges nothing suitable, the longest-rested type not trained
+      today is returned anyway, so the app always gets a recommendation.
     """
+    days_since = _days_since_last_trained(transformed_training_split)
     state = {
         "training_history": transformed_training_split,
-        "recency_summary": _compute_recency_summary(transformed_training_split),
+        "days_since_last_trained": days_since,
         "user_notes": _sanitize_user_notes(user_notes),
     }
     questions = {
         movement_type: Noul(
             instructions={
                 "question": (
-                    f"As the user's strength coach, should they train the '{movement_type}' "
-                    "movement type in today's workout?"
+                    f"Is the user recovered enough, and otherwise fit, to train the "
+                    f"'{movement_type}' movement type today "
+                    f"(see `days_since_last_trained.{movement_type}`)?"
                 ),
                 "rules": _JEV_RULES,
             },
@@ -113,17 +141,31 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
     }
     response = jev_client.ask(FUNCTION_NAME, state=state, questions=questions)
 
-    ranked = sorted(
-        MOVEMENT_TYPES,
-        key=lambda movement_type: response.nouls[movement_type].noul,
+    def suitable(movement_type: str) -> bool:
+        return response.nouls[movement_type].noul >= Constants.SUITABLE_THRESHOLD
+
+    not_trained_today = [
+        movement_type for movement_type in MOVEMENT_TYPES if days_since[movement_type] != 0
+    ]
+    by_rest = sorted(
+        not_trained_today,
+        key=lambda movement_type: _rest_rank_key(days_since[movement_type]),
         reverse=True,
     )
-    recommended = [
-        movement_type
-        for movement_type in ranked
-        if response.nouls[movement_type].noul >= Constants.RECOMMEND_THRESHOLD
-    ]
-    return recommended or ranked[:1]
+
+    primary = next(
+        (t for t in by_rest if t in PRIMARY_MOVEMENT_TYPES and suitable(t)),
+        None,
+    )
+    if primary is None:
+        # Nothing judged suitable: still recommend the longest-rested option,
+        # falling back to every type if everything was trained today.
+        return (by_rest or list(MOVEMENT_TYPES))[:1]
+
+    recommended = [primary]
+    if CORE_MOVEMENT_TYPE in not_trained_today and suitable(CORE_MOVEMENT_TYPE):
+        recommended.append(CORE_MOVEMENT_TYPE)
+    return recommended
 
 
 def _recommend_with_claude(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:

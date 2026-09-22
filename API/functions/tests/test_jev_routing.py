@@ -4,6 +4,7 @@ Covers flag routing, the Claude fallback on Jev failure, and how Jev's typed
 answers are turned into the existing wire responses. No network: the Jev and
 Claude calls are both patched.
 """
+from datetime import date, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -76,18 +77,60 @@ def test_recommendation_uses_claude_when_flag_off():
     ask.assert_not_called()
 
 
-def test_recommendation_returns_types_over_threshold_most_likely_first():
-    response = _noul_response(push=0.6, pull=0.1, legs=0.95, core=0.3)
-    with patch.object(mtr, "use_jev", return_value=True), \
-            patch.object(mtr.jev_client, "ask", return_value=response):
-        assert mtr.get_movement_type_recommendation([]) == ["legs", "push"]
+TODAY = date(2026, 9, 22)
 
 
-def test_recommendation_never_empty_when_nothing_clears_threshold():
-    response = _noul_response(push=0.2, pull=0.4, legs=0.1, core=0.05)
+def _entry(days_ago: int, movement_types: list[str]) -> dict:
+    return {
+        "date": (TODAY - timedelta(days=days_ago)).strftime("%Y-%m-%d"),
+        "movementTypes": movement_types,
+    }
+
+
+def _recommend(history: list[dict], **probabilities: float) -> list[str]:
     with patch.object(mtr, "use_jev", return_value=True), \
-            patch.object(mtr.jev_client, "ask", return_value=response):
-        assert mtr.get_movement_type_recommendation([]) == ["pull"]
+            patch.object(mtr.jev_client, "ask", return_value=_noul_response(**probabilities)):
+        return mtr.get_movement_type_recommendation(history, today=TODAY)
+
+
+ROTATION = [_entry(1, ["pull", "core"]), _entry(2, ["push"]), _entry(3, ["legs"])]
+
+
+def test_recommendation_picks_longest_rested_suitable_type():
+    # Jev rates push most suitable, but legs has rested longest — code decides.
+    assert _recommend(ROTATION, push=0.95, pull=0.1, legs=0.6, core=0.1) == ["legs"]
+
+
+def test_recommendation_skips_unsuitable_longest_rested_type():
+    # e.g. user notes rule legs out: the next-longest-rested suitable type wins.
+    assert _recommend(ROTATION, push=0.9, pull=0.1, legs=0.1, core=0.1) == ["push"]
+
+
+def test_recommendation_adds_core_when_suitable():
+    history = [_entry(1, ["pull"]), _entry(2, ["push"]), _entry(3, ["legs", "core"])]
+    assert _recommend(history, push=0.2, pull=0.1, legs=0.9, core=0.8) == ["legs", "core"]
+
+
+def test_recommendation_never_repeats_a_type_trained_today():
+    history = [_entry(0, ["legs"]), _entry(2, ["push"])]
+    # Even a confident "yes" for legs is overruled by the trained-today rule.
+    result = _recommend(history, push=0.9, pull=0.9, legs=0.99, core=0.1)
+    assert "legs" not in result
+    assert result == ["pull"]  # never trained, so ranked above push
+
+
+def test_recommendation_never_empty_when_nothing_is_suitable():
+    assert _recommend(ROTATION, push=0.1, pull=0.1, legs=0.1, core=0.1) == ["legs"]
+
+
+def test_days_since_last_trained_uses_most_recent_session():
+    transformed = [
+        {"dayIndex": 0, "daysAgo": 8, "movementTypes": ["legs"]},
+        {"dayIndex": 1, "daysAgo": 3, "movementTypes": ["legs", "core"]},
+    ]
+    assert mtr._days_since_last_trained(transformed) == {
+        "push": None, "pull": None, "legs": 3, "core": 3,
+    }
 
 
 def test_recommendation_asks_one_noul_per_type_in_a_single_request():
@@ -103,6 +146,7 @@ def test_recommendation_asks_one_noul_per_type_in_a_single_request():
     assert set(kwargs["questions"]) == set(mtr.MOVEMENT_TYPES)
     assert kwargs["state"]["user_notes"] == "sore shoulders"
     assert kwargs["state"]["training_history"][0]["movementTypes"] == ["legs"]
+    assert set(kwargs["state"]["days_since_last_trained"]) == set(mtr.MOVEMENT_TYPES)
 
 
 def test_recommendation_falls_back_to_claude_when_jev_fails():
