@@ -6,13 +6,20 @@ template is cached per Cloud Function instance for `Constants.CACHE_TTL_SECONDS`
 so a flip in the console reaches every instance within that window without a
 Remote Config fetch on every request.
 
-Fetches run on a background thread and never while a lock is held: a request
-that finds the cache stale is served the previous value while one refresh runs.
-firebase-admin's Remote Config client waits up to 120s and retries 5xx, so a
-fetch inline on the request path would stall every concurrent request on the
-instance — the flag-off Claude path included — whenever Remote Config is slow.
-Only an instance's very first load waits, and then for at most
-`Constants.FIRST_LOAD_WAIT_SECONDS`.
+Fetches run on a background thread and never while a lock is held. The
+request that finds the cache stale (or empty) starts one refresh and waits for
+it for at most `Constants.REFRESH_WAIT_SECONDS`; requests arriving while that
+refresh is in flight are served the previous value immediately. firebase-admin's
+Remote Config client waits up to 120s and retries 5xx, so an unbounded fetch on
+the request path would stall every concurrent request on the instance — the
+flag-off Claude path included — whenever Remote Config is slow.
+
+The triggering request waits rather than being served the stale value because
+these functions see little traffic: requests usually arrive more than a TTL
+apart, so serving stale would make every request use the template fetched by
+the one before it (a console flip would take two requests to land). Cloud Run
+also throttles CPU once a response is sent, so a refresh left to run after the
+request may not finish before the next one arrives.
 
 Every failure — no Firebase app, missing IAM permission, network error — reads
 as "flag off". Flags here gate experimental paths, so the safe answer when
@@ -42,10 +49,11 @@ class Constants:
     # keeps a console flip effectively immediate while bounding Remote Config
     # traffic to one fetch per instance per minute.
     CACHE_TTL_SECONDS = 60.0
-    # How long a request on a fresh instance waits for the first template
-    # before treating the flag as off. A healthy fetch takes well under this;
-    # a slow one must not hold up the request it arrived with.
-    FIRST_LOAD_WAIT_SECONDS = 2.0
+    # How long the request that triggers a refresh waits for it before falling
+    # back to the cached value (or "off" on a fresh instance). A healthy fetch
+    # takes well under this; a slow one must not hold up the request it
+    # arrived with.
+    REFRESH_WAIT_SECONDS = 2.0
 
 
 _DEFAULT_CONFIG = {JEV_FLAG: "false"}
@@ -91,17 +99,17 @@ def _config(clock: Callable[[], float]) -> Any:
         now = clock()
         if _cached_at is not None and now - _cached_at < Constants.CACHE_TTL_SECONDS:
             return _cached_config
+        if _refresh_thread is not None and _cached_at is not None:
+            # Another request is already refreshing: serve the stale value.
+            return _cached_config
         if _refresh_thread is None:
             _refresh_thread = threading.Thread(
                 target=_refresh, args=(clock,), name="remote-config-refresh", daemon=True
             )
             _refresh_thread.start()
-        if _cached_at is not None:
-            # Stale but usable: serve it while the refresh runs.
-            return _cached_config
-        first_load = _refresh_thread
+        refresh = _refresh_thread
 
-    first_load.join(timeout=Constants.FIRST_LOAD_WAIT_SECONDS)
+    refresh.join(timeout=Constants.REFRESH_WAIT_SECONDS)
     with _lock:
         return _cached_config
 
