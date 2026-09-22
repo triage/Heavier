@@ -1,33 +1,53 @@
 """
 Integration tests for movement_type_recommendation.
-These tests hit the real Anthropic API and require ANTHROPIC_API_KEY env var.
 
-Run with: ANTHROPIC_API_KEY=sk-... pytest -m integration
+Every case runs against both backends the `jev` Remote Config flag selects
+between: Claude (needs ANTHROPIC_API_KEY) and TypeSafe Jev (needs
+TYPESAFE_API_KEY). Each backend skips when its key is unset. On the Jev run
+the Claude fallback is disabled, so a Jev failure fails the test instead of
+being silently rescued.
+
+Run with: ANTHROPIC_API_KEY=sk-... TYPESAFE_API_KEY=... pytest -m integration
 Skip with: pytest -m "not integration"
 """
 
 import os
 import pytest
 from datetime import date, timedelta
+from unittest.mock import patch
 
 import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import movement_type_recommendation_core as core
 from movement_type_recommendation_core import get_movement_type_recommendation
 
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
+TYPESAFE_API_KEY = os.environ.get("TYPESAFE_API_KEY")
 VALID_MOVEMENT_TYPES = {"push", "pull", "legs", "core"}
 
 pytestmark = pytest.mark.integration
 
 
-def requires_api_key(func):
-    """Decorator to skip tests when API key is not available."""
-    return pytest.mark.skipif(
-        not ANTHROPIC_API_KEY,
-        reason="ANTHROPIC_API_KEY environment variable not set"
-    )(func)
+def _claude_disabled(*_args, **_kwargs):
+    raise AssertionError("Jev failed and fell back to Claude")
+
+
+@pytest.fixture(autouse=True, params=["claude", "jev"])
+def backend(request):
+    """Run each test once per backend, skipping a backend whose key is unset."""
+    if request.param == "claude":
+        if not ANTHROPIC_API_KEY:
+            pytest.skip("ANTHROPIC_API_KEY environment variable not set")
+        with patch.object(core, "use_jev", return_value=False):
+            yield request.param
+    else:
+        if not TYPESAFE_API_KEY:
+            pytest.skip("TYPESAFE_API_KEY environment variable not set")
+        with patch.object(core, "use_jev", return_value=True), \
+                patch.object(core, "_recommend_with_claude", _claude_disabled):
+            yield request.param
 
 
 def make_training_entry(days_ago: int, movement_types: list[str], today: date) -> dict:
@@ -47,7 +67,6 @@ def validate_response(result: list) -> None:
         assert item in VALID_MOVEMENT_TYPES, f"Invalid movement type: {item}"
 
 
-@requires_api_key
 def test_fresh_start_empty_history():
     """With no training history, should return valid movement types."""
     today = date.today()
@@ -57,7 +76,6 @@ def test_fresh_start_empty_history():
     validate_response(result)
 
 
-@requires_api_key
 def test_recent_push_should_not_recommend_push():
     """If push was trained yesterday, should not recommend push."""
     today = date.today()
@@ -72,7 +90,6 @@ def test_recent_push_should_not_recommend_push():
     assert "push" not in result, "Should not recommend push when trained yesterday"
 
 
-@requires_api_key
 def test_legs_neglected_should_recommend_legs():
     """If legs was trained 5 days ago but push/pull recently, should recommend legs."""
     today = date.today()
@@ -89,7 +106,6 @@ def test_legs_neglected_should_recommend_legs():
     assert "legs" in result, "Should recommend legs when neglected for 5 days"
 
 
-@requires_api_key
 def test_full_rotation_recommends_oldest():
     """In a full rotation, should recommend the movement type trained longest ago."""
     today = date.today()
@@ -106,7 +122,6 @@ def test_full_rotation_recommends_oldest():
     assert "push" in result, "Should recommend push as the oldest in rotation"
 
 
-@requires_api_key
 def test_push_legs_pull_legs():
     """In a full rotation, should recommend the movement type trained longest ago."""
     today = date.today()
@@ -132,7 +147,6 @@ def test_push_legs_pull_legs():
     assert "pull" not in result, "Should not recommend pull as it was trained more recently than legs"
 
 
-@requires_api_key
 def test_same_day_workout_should_not_repeat():
     """If legs was already trained today, should not recommend legs again."""
     today = date.today()
@@ -149,7 +163,6 @@ def test_same_day_workout_should_not_repeat():
     assert "legs" not in result, "Should not recommend legs when already trained today"
 
 
-@requires_api_key
 def test_user_notes_are_considered():
     """User notes should influence recommendations."""
     today = date.today()
@@ -170,7 +183,6 @@ def test_user_notes_are_considered():
     assert "legs" not in result, "Should respect user notes to skip legs"
 
 
-@requires_api_key
 def test_multiple_movement_types_per_day():
     """Should handle workouts with multiple movement types."""
     today = date.today()

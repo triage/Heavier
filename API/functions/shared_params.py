@@ -3,6 +3,7 @@ from firebase_functions.params import SecretParam
 
 ANTHROPIC_API_KEY = SecretParam("ANTHROPIC_API_KEY")
 LOGFIRE_TOKEN = SecretParam("LOGFIRE_TOKEN")
+TYPESAFE_API_KEY = SecretParam("TYPESAFE_API_KEY")
 
 # Cloud Functions gen2 defaults to 256 MiB, and that is not enough for anything
 # in this codebase. Every deployed function runs the same `main.py`, so each one

@@ -17,6 +17,12 @@ CLAUDE_HAIKU_MODEL = "claude-haiku-4-5-20251001"
 CLAUDE_OPUS_MODEL = "claude-opus-5"
 CLAUDE_FABLE_MODEL = "claude-fable-5"
 
+# TypeSafe System One model for typed classification decisions (Choice/Noul),
+# used instead of Haiku when the `jev` Remote Config flag is on.
+# `jev-latest` tracks TypeSafe's current Jev release; pin a dated/numbered id
+# here once one has been evaluated against the integration tests.
+JEV_MODEL = "jev-latest"
+
 # Max tokens configuration
 MAX_TOKENS_DEFAULT = 1024
 MAX_TOKENS_LONG_RESPONSE = 2048

@@ -6,7 +6,11 @@ from datetime import date, datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
+from typesafe_sdk import Noul
 
+import jev_client
+from error_logging import log_exception
+from feature_flags import use_jev
 from llm_agents import lazy_agent
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
@@ -14,6 +18,37 @@ from usage_logger import track
 FUNCTION_NAME = "movement_type_recommendation"
 
 MovementType = Literal["push", "pull", "legs", "core"]
+
+MOVEMENT_TYPES: tuple[str, ...] = ("push", "pull", "legs", "core")
+
+
+# Types that can anchor a workout. Core is seldom trained alone, so it is only
+# ever added alongside one of these (or used as a last resort).
+PRIMARY_MOVEMENT_TYPES: tuple[str, ...] = ("push", "pull", "legs")
+CORE_MOVEMENT_TYPE = "core"
+
+
+class Constants:
+    # A movement type is suitable today when Jev's probability that it is
+    # appropriate to train (recovered, not ruled out by the user's notes) is at
+    # least this. 0.5 is "more likely yes than no" — the natural cut for a
+    # calibrated yes/no. Starting point; tune against the integration cases.
+    SUITABLE_THRESHOLD = 0.5
+    # Longest user note forwarded to the model. Matches what the Claude prompt
+    # has always accepted.
+    USER_NOTES_MAX_CHARS = 200
+
+
+# Context for every Jev suitability question. The fixed rules — skip anything
+# trained today, prefer whatever has rested longest — are applied in code, so
+# Jev is only asked the judgement: recovered enough, and not ruled out by the
+# user's notes. Mirrors the considerations in the Claude prompt.
+_JEV_RULES = [
+    "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
+    "`days_since_last_trained` gives, per movement type, days since it was last trained (null = not in the history).",
+    "Similar movements typically need 48-72 hours (2-3 days) of recovery; a type absent from the history is fully recovered.",
+    "If `user_notes` is present, respect it (e.g. an injury, soreness, or a stated plan to skip something).",
+]
 
 
 class MovementRecommendation(BaseModel):
@@ -33,11 +68,129 @@ def get_movement_type_recommendation(
     user_notes: Optional[str] = None,
     today: Optional[date] = None,
 ) -> list[str]:
-    """Return a list of recommended movement types for today."""
+    """Return a list of recommended movement types for today.
+
+    Uses Jev when the `jev` flag is on, falling back to Claude on any Jev
+    failure.
+    """
     if today is None:
         today = date.today()
 
     transformed_training_split = _transform_to_day_index(training_split, today)
+
+    if use_jev():
+        try:
+            return _recommend_with_jev(transformed_training_split, user_notes)
+        except Exception as e:  # noqa: BLE001 — any Jev failure falls back to Claude
+            log_exception(
+                FUNCTION_NAME,
+                e,
+                message=f"{FUNCTION_NAME}: Jev failed; falling back to Claude",
+                severity="WARNING",
+            )
+
+    return _recommend_with_claude(transformed_training_split, user_notes)
+
+
+def _days_since_last_trained(transformed_training_split: list[dict]) -> dict[str, Optional[int]]:
+    """Days since each movement type was last trained; None when absent from the history."""
+    days: dict[str, Optional[int]] = {movement_type: None for movement_type in MOVEMENT_TYPES}
+    for entry in transformed_training_split:
+        for movement_type in entry["movementTypes"]:
+            if movement_type not in days:
+                continue
+            previous = days[movement_type]
+            if previous is None or entry["daysAgo"] < previous:
+                days[movement_type] = entry["daysAgo"]
+    return days
+
+
+def _trained_today(days: Optional[int]) -> bool:
+    """Whether a type was trained today.
+
+    `daysAgo` is the server's UTC date minus the client's local workout date,
+    so a user ahead of UTC can log a workout dated "tomorrow" (daysAgo < 0).
+    That still means today for them.
+    """
+    return days is not None and days <= 0
+
+
+def _rest_rank_key(days: Optional[int]) -> float:
+    """Sort key putting the longest-rested type first; never-trained ranks above all."""
+    return float("inf") if days is None else float(days)
+
+
+def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
+    """Rank movement types by rest in code; ask Jev only whether each is suitable.
+
+    - A type trained today is never recommended.
+    - The longest-rested primary type (push/pull/legs) that Jev judges
+      suitable anchors the workout.
+    - Core is added alongside it when Jev judges core suitable too.
+    - When Jev judges nothing suitable, the type Jev scored highest (a
+      primary type if any remains) is returned anyway, so the app always gets
+      a recommendation without overriding what the user's notes ruled out.
+    """
+    days_since = _days_since_last_trained(transformed_training_split)
+    state = {
+        "training_history": transformed_training_split,
+        "days_since_last_trained": days_since,
+        "user_notes": _sanitize_user_notes(user_notes),
+    }
+    questions = {
+        movement_type: Noul(
+            instructions={
+                "question": (
+                    f"Is the user recovered enough, and otherwise fit, to train the "
+                    f"'{movement_type}' movement type today "
+                    f"(see `days_since_last_trained.{movement_type}`)?"
+                ),
+                "rules": _JEV_RULES,
+            },
+        )
+        for movement_type in MOVEMENT_TYPES
+    }
+    response = jev_client.ask(FUNCTION_NAME, state=state, questions=questions)
+
+    def suitable(movement_type: str) -> bool:
+        return response.nouls[movement_type].noul >= Constants.SUITABLE_THRESHOLD
+
+    not_trained_today = [
+        movement_type
+        for movement_type in MOVEMENT_TYPES
+        if not _trained_today(days_since[movement_type])
+    ]
+    by_rest = sorted(
+        not_trained_today,
+        key=lambda movement_type: _rest_rank_key(days_since[movement_type]),
+        reverse=True,
+    )
+
+    primary = next(
+        (t for t in by_rest if t in PRIMARY_MOVEMENT_TYPES and suitable(t)),
+        None,
+    )
+    if primary is None:
+        # Nothing judged suitable: recommend the least-unsuitable option.
+        # Ranking by Jev's score (not by rest) keeps a type the user's notes
+        # ruled out from winning just because it has rested longest. Primary
+        # types are preferred so core isn't recommended alone; ties go to the
+        # longest-rested. Every type is a candidate if all were trained today.
+        candidates = (
+            [t for t in by_rest if t in PRIMARY_MOVEMENT_TYPES]
+            or by_rest
+            or list(MOVEMENT_TYPES)
+        )
+        return [max(candidates, key=lambda t: response.nouls[t].noul)]
+
+    recommended = [primary]
+    if CORE_MOVEMENT_TYPE in not_trained_today and suitable(CORE_MOVEMENT_TYPE):
+        recommended.append(CORE_MOVEMENT_TYPE)
+    return recommended
+
+
+def _recommend_with_claude(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
+    """The original Haiku recommendation path."""
     training_split_for_prompt = json.dumps(
         transformed_training_split, ensure_ascii=False, indent=2
     )
@@ -155,15 +308,18 @@ def _transform_to_day_index(training_split: list[dict], today: date) -> list[dic
     return transformed
 
 
-def _build_user_notes_section(user_notes: Optional[str]) -> str:
+def _sanitize_user_notes(user_notes: Optional[str]) -> str:
     if not user_notes:
         return ""
 
-    sanitized = str(user_notes)[:200]
+    sanitized = str(user_notes)[:Constants.USER_NOTES_MAX_CHARS]
     sanitized = sanitized.replace("<", "").replace(">", "")
     sanitized = sanitized.replace("{", "").replace("}", "")
-    sanitized = sanitized.strip()
+    return sanitized.strip()
 
+
+def _build_user_notes_section(user_notes: Optional[str]) -> str:
+    sanitized = _sanitize_user_notes(user_notes)
     if not sanitized:
         return ""
 
