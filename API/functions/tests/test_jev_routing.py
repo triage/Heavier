@@ -1,29 +1,52 @@
 """Unit tests for the Jev path of the movement type functions.
 
-Covers flag routing, the Claude fallback on Jev failure, and how Jev's typed
-answers are turned into the existing wire responses. No network: the Jev and
-Claude calls are both patched.
+Covers flag routing, the Claude fallback on Jev failure, the questions each
+Jev agent's output type turns into, and how Jev's typed answers are turned
+into the existing wire responses. No network: Jev runs through the real
+pydantic-ai TypeSafe model, with only the SDK's `system_one` request faked;
+Claude is patched out.
 """
+import json
 from datetime import date, timedelta
-from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from typesafe_sdk import AsyncTypeSafeClient, Choice, Noul, SystemOneResponse
 
 import exercise_resolve_movement_type as ermt
+import jev_client
 import movement_type_recommendation_core as mtr
 
 
-def _choice_response(choice: str, confidence: float) -> SimpleNamespace:
-    return SimpleNamespace(
-        choices={"movement_type": SimpleNamespace(choice=choice, confidence=confidence)},
-        nouls={},
-    )
+@pytest.fixture(autouse=True)
+def _jev_api_key():
+    with patch.object(jev_client, "_api_key", return_value="test-typesafe-key"):
+        yield
 
 
-def _noul_response(**probabilities: float) -> SimpleNamespace:
-    return SimpleNamespace(
-        choices={},
-        nouls={name: SimpleNamespace(noul=p) for name, p in probabilities.items()},
-    )
+def _response(answers: dict) -> SystemOneResponse:
+    return SystemOneResponse.model_validate({
+        "model": "jev-test",
+        "usage": {"input_tokens": 10, "output_tokens": 1},
+        "answers": answers,
+    })
+
+
+def _choice_response(choice: str, confidence: float) -> SystemOneResponse:
+    others = [o for o in ("push", "pull", "legs", "core", "unknown") if o != choice]
+    probabilities = {choice: 0.6, **{o: 0.1 for o in others}}
+    return _response({"movement_type": {
+        "type": "choice", "choice": choice, "confidence": confidence, "probabilities": probabilities,
+    }})
+
+
+def _noul_response(**probabilities: float) -> SystemOneResponse:
+    return _response({name: {"type": "noul", "noul": p} for name, p in probabilities.items()})
+
+
+def _jev(**kwargs):
+    """Fake the Jev request itself; everything above it (pydantic-ai) is real."""
+    return patch.object(AsyncTypeSafeClient, "system_one", new_callable=AsyncMock, **kwargs)
 
 
 # --- exercise_resolve_movement_type ------------------------------------------
@@ -31,7 +54,7 @@ def _noul_response(**probabilities: float) -> SimpleNamespace:
 
 def test_movement_type_uses_claude_when_flag_off():
     with patch.object(ermt, "use_jev", return_value=False), \
-            patch.object(ermt.jev_client, "ask") as ask, \
+            _jev() as ask, \
             patch.object(ermt, "_resolve_with_claude", return_value={"movement_type": "legs"}):
         assert ermt.resolve_movement_type("deadlift") == {"movement_type": "legs"}
     ask.assert_not_called()
@@ -39,7 +62,7 @@ def test_movement_type_uses_claude_when_flag_off():
 
 def test_movement_type_uses_jev_when_flag_on():
     with patch.object(ermt, "use_jev", return_value=True), \
-            patch.object(ermt.jev_client, "ask", return_value=_choice_response("push", 0.9)), \
+            _jev(return_value=_choice_response("push", 0.9)), \
             patch.object(ermt, "_resolve_with_claude") as claude:
         assert ermt.resolve_movement_type("bench press") == {"movement_type": "push"}
     claude.assert_not_called()
@@ -48,13 +71,13 @@ def test_movement_type_uses_jev_when_flag_on():
 def test_movement_type_low_confidence_reports_unknown():
     low = ermt.Constants.MIN_CONFIDENCE / 2
     with patch.object(ermt, "use_jev", return_value=True), \
-            patch.object(ermt.jev_client, "ask", return_value=_choice_response("pull", low)):
+            _jev(return_value=_choice_response("pull", low)):
         assert ermt.resolve_movement_type("thing") == {"movement_type": ermt.UNKNOWN_MOVEMENT_TYPE}
 
 
 def test_movement_type_falls_back_to_claude_when_jev_fails():
     with patch.object(ermt, "use_jev", return_value=True), \
-            patch.object(ermt.jev_client, "ask", side_effect=TimeoutError("jev down")), \
+            _jev(side_effect=TimeoutError("jev down")), \
             patch.object(ermt, "log_exception") as log, \
             patch.object(ermt, "_resolve_with_claude", return_value={"movement_type": "core"}):
         assert ermt.resolve_movement_type("ab crunch") == {"movement_type": "core"}
@@ -62,8 +85,25 @@ def test_movement_type_falls_back_to_claude_when_jev_fails():
     assert log.call_args.kwargs["severity"] == "WARNING"
 
 
-def test_movement_type_criteria_cover_the_wire_values():
-    assert set(ermt._MOVEMENT_TYPE_CRITERIA) == {"push", "pull", "legs", "core", "unknown"}
+def test_movement_type_jev_options_cover_the_wire_values():
+    assert {m.value for m in ermt.JevMovementType} == {"push", "pull", "legs", "core", "unknown"}
+
+
+def test_movement_type_asks_one_choice_with_described_options():
+    with patch.object(ermt, "use_jev", return_value=True), \
+            _jev(return_value=_choice_response("legs", 0.9)) as ask:
+        ermt.resolve_movement_type("Kreuzheben")
+    ask.assert_awaited_once()
+    state, questions = ask.await_args.args
+    # The exercise name is the text Jev judges, labelled so Jev knows what it is.
+    assert json.loads(state) == {"exercise_name": "Kreuzheben"}
+    assert set(questions) == {"movement_type"}
+    question = questions["movement_type"]
+    assert isinstance(question, Choice)
+    criteria = question.criteria
+    assert set(criteria) == {"push", "pull", "legs", "core", "unknown"}
+    # Member docstrings reach Jev as each option's criteria.
+    assert "deadlift" in criteria["legs"]
 
 
 # --- movement_type_recommendation --------------------------------------------
@@ -71,7 +111,7 @@ def test_movement_type_criteria_cover_the_wire_values():
 
 def test_recommendation_uses_claude_when_flag_off():
     with patch.object(mtr, "use_jev", return_value=False), \
-            patch.object(mtr.jev_client, "ask") as ask, \
+            _jev() as ask, \
             patch.object(mtr, "_recommend_with_claude", return_value=["legs"]):
         assert mtr.get_movement_type_recommendation([]) == ["legs"]
     ask.assert_not_called()
@@ -89,7 +129,7 @@ def _entry(days_ago: int, movement_types: list[str]) -> dict:
 
 def _recommend(history: list[dict], **probabilities: float) -> list[str]:
     with patch.object(mtr, "use_jev", return_value=True), \
-            patch.object(mtr.jev_client, "ask", return_value=_noul_response(**probabilities)):
+            _jev(return_value=_noul_response(**probabilities)):
         return mtr.get_movement_type_recommendation(history, today=TODAY)
 
 
@@ -157,22 +197,26 @@ def test_days_since_last_trained_uses_most_recent_session():
 def test_recommendation_asks_one_noul_per_type_in_a_single_request():
     response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
     with patch.object(mtr, "use_jev", return_value=True), \
-            patch.object(mtr.jev_client, "ask", return_value=response) as ask:
+            _jev(return_value=response) as ask:
         mtr.get_movement_type_recommendation(
             [{"date": "2026-09-20", "movementTypes": ["legs"]}],
             user_notes="<sore> shoulders",
         )
-    ask.assert_called_once()
-    kwargs = ask.call_args.kwargs
-    assert set(kwargs["questions"]) == set(mtr.MOVEMENT_TYPES)
-    assert kwargs["state"]["user_notes"] == "sore shoulders"
-    assert kwargs["state"]["training_history"][0]["movementTypes"] == ["legs"]
-    assert set(kwargs["state"]["days_since_last_trained"]) == set(mtr.MOVEMENT_TYPES)
+    ask.assert_awaited_once()
+    state, questions = ask.await_args.args
+    assert set(questions) == set(mtr.MOVEMENT_TYPES)
+    assert all(isinstance(q, Noul) for q in questions.values())
+    # The rules travel with every question as shared framing.
+    assert mtr._JEV_RULES[0] in questions["push"].instructions["instructions"]
+    judged = json.loads(state)
+    assert judged["user_notes"] == "sore shoulders"
+    assert judged["training_history"][0]["movementTypes"] == ["legs"]
+    assert set(judged["days_since_last_trained"]) == set(mtr.MOVEMENT_TYPES)
 
 
 def test_recommendation_falls_back_to_claude_when_jev_fails():
     with patch.object(mtr, "use_jev", return_value=True), \
-            patch.object(mtr.jev_client, "ask", side_effect=RuntimeError("jev down")), \
+            _jev(side_effect=RuntimeError("jev down")), \
             patch.object(mtr, "log_exception") as log, \
             patch.object(mtr, "_recommend_with_claude", return_value=["pull"]):
         assert mtr.get_movement_type_recommendation([]) == ["pull"]

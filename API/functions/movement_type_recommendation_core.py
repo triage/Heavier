@@ -3,10 +3,9 @@ from __future__ import annotations
 
 import json
 from datetime import date, datetime
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
-from typesafe_sdk import Noul
 
 import jev_client
 from error_logging import log_exception
@@ -39,16 +38,40 @@ class Constants:
     USER_NOTES_MAX_CHARS = 200
 
 
-# Context for every Jev suitability question. The fixed rules — skip anything
-# trained today, prefer whatever has rested longest — are applied in code, so
-# Jev is only asked the judgement: recovered enough, and not ruled out by the
-# user's notes. Mirrors the considerations in the Claude prompt.
+# Context for every Jev suitability question, sent as the agent's instructions.
+# The fixed rules — skip anything trained today, prefer whatever has rested
+# longest — are applied in code, so Jev is only asked the judgement: recovered
+# enough, and not ruled out by the user's notes. Mirrors the considerations in
+# the Claude prompt.
 _JEV_RULES = [
     "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
     "`days_since_last_trained` gives, per movement type, days since it was last trained (null = not in the history).",
     "Similar movements typically need 48-72 hours (2-3 days) of recovery; a type absent from the history is fully recovered.",
     "If `user_notes` is present, respect it (e.g. an injury, soreness, or a stated plan to skip something).",
 ]
+
+
+def _suitability_question(movement_type: str) -> str:
+    return (
+        f"Is the user recovered enough, and otherwise fit, to train the "
+        f"'{movement_type}' movement type today "
+        f"(see `days_since_last_trained.{movement_type}`)?"
+    )
+
+
+def _suitability_field(movement_type: str) -> Any:
+    # A float bounded to 0..1 is asked as a yes/no and answered with Jev's
+    # probability of yes, which the ranking below needs unrounded.
+    return Field(ge=0, le=1, description=_suitability_question(movement_type))
+
+
+class JevSuitability(BaseModel):
+    """Probability that each movement type is appropriate to train today."""
+
+    push: float = _suitability_field("push")
+    pull: float = _suitability_field("pull")
+    legs: float = _suitability_field("legs")
+    core: float = _suitability_field("core")
 
 
 class MovementRecommendation(BaseModel):
@@ -60,6 +83,12 @@ _AGENT = lazy_agent(
     model_id=CLAUDE_HAIKU_MODEL,
     output_type=MovementRecommendation,
     max_tokens=MAX_TOKENS_DEFAULT,
+)
+
+_JEV_AGENT = jev_client.lazy_jev_agent(
+    name=FUNCTION_NAME,
+    output_type=JevSuitability,
+    instructions="\n".join(_JEV_RULES),
 )
 
 
@@ -137,23 +166,11 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         "days_since_last_trained": days_since,
         "user_notes": _sanitize_user_notes(user_notes),
     }
-    questions = {
-        movement_type: Noul(
-            instructions={
-                "question": (
-                    f"Is the user recovered enough, and otherwise fit, to train the "
-                    f"'{movement_type}' movement type today "
-                    f"(see `days_since_last_trained.{movement_type}`)?"
-                ),
-                "rules": _JEV_RULES,
-            },
-        )
-        for movement_type in MOVEMENT_TYPES
-    }
-    response = jev_client.ask(FUNCTION_NAME, state=state, questions=questions)
+    result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), json.dumps(state, ensure_ascii=False))
+    probabilities: dict[str, float] = result.output.model_dump()
 
     def suitable(movement_type: str) -> bool:
-        return response.nouls[movement_type].noul >= Constants.SUITABLE_THRESHOLD
+        return probabilities[movement_type] >= Constants.SUITABLE_THRESHOLD
 
     not_trained_today = [
         movement_type
@@ -181,7 +198,7 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
             or by_rest
             or list(MOVEMENT_TYPES)
         )
-        return [max(candidates, key=lambda t: response.nouls[t].noul)]
+        return [max(candidates, key=lambda t: probabilities[t])]
 
     recommended = [primary]
     if CORE_MOVEMENT_TYPE in not_trained_today and suitable(CORE_MOVEMENT_TYPE):

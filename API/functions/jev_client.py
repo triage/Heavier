@@ -1,22 +1,33 @@
-"""TypeSafe Jev client for typed classification decisions.
+"""pydantic-ai Agents backed by TypeSafe Jev, for typed classification decisions.
 
-The counterpart to `llm_agents.py` for System One questions (Choice / Noul /
-Score): callers hand over state and questions and get typed answers with
-probabilities back, with no JSON to parse.
+The counterpart to `llm_agents.py` for System One questions. Jev runs as a
+pydantic-ai model (`pydantic_ai.models.typesafe`), so each call is an ordinary
+`Agent.run_sync` and gets the same Logfire instrumentation as the Claude
+agents via `Agent.instrument_all()` in `main.py`.
+
+An agent's `output_type` *is* its questions: each field becomes one Jev
+question, and the field's description is what Jev is asked. A `Literal` /
+`Enum` field is a pick-one (Choice), a `float` bounded to 0..1 is a yes/no
+answered with its probability (Noul). The prompt is only the material being
+judged. Per-field confidence comes back in `provider_details["confidence"]`.
 
 `TYPESAFE_API_KEY` is read lazily for the same reason `llm_agents._api_key`
 is: Firebase `SecretParam.value` only resolves inside a handler invocation,
 and the test suite swaps `shared_params` between module imports.
 
 Callers are expected to fall back to their Claude path on any exception from
-`ask`, so the client is tuned to fail fast rather than retry hard.
+`run`, so the client is tuned to fail fast rather than retry hard.
 """
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, Mapping
+from typing import Any, Callable
 
-from typesafe_sdk import RetryPolicy, SystemOneResponse, TypeSafeClient
+from pydantic_ai import Agent
+from pydantic_ai.agent import AgentRunResult
+from pydantic_ai.models.typesafe import TypeSafeModel, TypeSafeModelSettings
+from pydantic_ai.providers.typesafe import TypeSafeProvider
+from typesafe_sdk import AsyncTypeSafeClient, RetryPolicy
 
 from model_config import JEV_MODEL
 from usage_logger import track
@@ -39,23 +50,51 @@ def _api_key() -> str:
 
 
 @lru_cache(maxsize=None)
-def _client_for_key(api_key: str) -> TypeSafeClient:
-    return TypeSafeClient(
+def _model_for_key(api_key: str) -> TypeSafeModel:
+    client = AsyncTypeSafeClient(
         api_key=api_key,
-        model=JEV_MODEL,
         timeout=Constants.TIMEOUT_SECONDS,
         retry=RetryPolicy(max_retries=Constants.MAX_RETRIES),
     )
+    return TypeSafeModel(
+        JEV_MODEL,
+        provider=TypeSafeProvider(typesafe_client=client),
+        settings=TypeSafeModelSettings(timeout=Constants.TIMEOUT_SECONDS),
+    )
 
 
-def _client() -> TypeSafeClient:
-    """The cached client, keyed on the API key so a rotated secret gets a fresh one."""
-    return _client_for_key(_api_key())
+def _model() -> TypeSafeModel:
+    """The cached Jev model, keyed on the API key so a rotated secret gets a fresh one."""
+    return _model_for_key(_api_key())
 
 
-def ask(function_name: str, state: Any, questions: Mapping[str, Any]) -> SystemOneResponse:
-    """Ask Jev `questions` about `state` in a single request, logging usage."""
+def lazy_jev_agent(
+    *, name: str, output_type: Any, instructions: str | None = None
+) -> Callable[[], Agent]:
+    """Defer Jev agent construction until first call. See `llm_agents.lazy_agent`.
+
+    `name` labels the agent's Logfire span (use the function name).
+    `instructions` go to Jev as shared framing alongside every field's question.
+    """
+    cached: Agent | None = None
+
+    def _get() -> Agent:
+        nonlocal cached
+        if cached is None:
+            cached = Agent(_model(), name=name, output_type=output_type, instructions=instructions)
+        return cached
+
+    return _get
+
+
+def run(function_name: str, agent: Agent, prompt: str) -> AgentRunResult:
+    """Run a Jev `agent` on `prompt` (the text being judged), logging usage."""
     with track(function_name, JEV_MODEL) as t:
-        response = _client().system_one(state=state, questions=questions)
-        t.record(response.usage)
-    return response
+        result = agent.run_sync(prompt)
+        t.record(result.usage)
+    return result
+
+
+def confidence(result: AgentRunResult, field: str) -> float:
+    """Jev's confidence in `field`'s answer, 0 (undecided) to 1."""
+    return result.response.provider_details["confidence"][field]

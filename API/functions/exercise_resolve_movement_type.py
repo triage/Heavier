@@ -1,7 +1,9 @@
+import json
+from enum import Enum
 from typing import Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from pydantic_ai import UseEnumMemberDocstrings
 from firebase_functions import https_fn
-from typesafe_sdk import Choice
 
 import jev_client
 from error_logging import log_exception
@@ -31,15 +33,37 @@ class Constants:
 
 UNKNOWN_MOVEMENT_TYPE = "unknown"
 
-# Jev Choice criteria. The descriptions carry what the Claude prompt's few-shot
-# examples taught, so both paths bucket the same exercises the same way.
-_MOVEMENT_TYPE_CRITERIA = {
-    "push": "Upper-body pressing: pushing weight away from the body, e.g. bench press, overhead press, push-up, dip, tricep extension.",
-    "pull": "Upper-body pulling: pulling weight toward the body, e.g. lat pull-down, row, pull-up, bicep curl, rear delt fly.",
-    "legs": "Lower body, including hip hinges: e.g. squat, deadlift, leg press, lunge, leg curl, calf raise.",
-    "core": "Trunk and abdominal work: e.g. ab crunch, plank, Russian twist, hanging leg raise.",
-    UNKNOWN_MOVEMENT_TYPE: "Not a recognisable strength exercise, or too ambiguous to place in any bucket above.",
-}
+class JevMovementType(UseEnumMemberDocstrings, str, Enum):
+    """Movement type buckets as Jev sees them.
+
+    Each member's docstring is its description in the schema, which Jev reads
+    as that option's criteria. They carry what the Claude prompt's few-shot
+    examples taught, so both paths bucket the same exercises the same way.
+    """
+
+    push = "push"
+    """Upper-body pressing: pushing weight away from the body, e.g. bench press, overhead press, push-up, dip, tricep extension."""
+    pull = "pull"
+    """Upper-body pulling: pulling weight toward the body, e.g. lat pull-down, row, pull-up, bicep curl, rear delt fly."""
+    legs = "legs"
+    """Lower body, including hip hinges: e.g. squat, deadlift, leg press, lunge, leg curl, calf raise."""
+    core = "core"
+    """Trunk and abdominal work: e.g. ab crunch, plank, Russian twist, hanging leg raise."""
+    unknown = UNKNOWN_MOVEMENT_TYPE
+    """Not a recognisable strength exercise, or too ambiguous to place in any bucket above."""
+
+
+class JevMovementTypeClassification(BaseModel):
+    """Classifies a weightlifting exercise name into a movement type bucket."""
+
+    # Member values are fixed English keywords, so the answer is language-
+    # independent by construction — no instruction needed for non-English input.
+    movement_type: JevMovementType = Field(
+        description=(
+            "Which movement type bucket does this weightlifting exercise belong to? "
+            "The exercise name may be in a language other than English."
+        ),
+    )
 
 
 class MovementTypeClassification(BaseModel):
@@ -52,6 +76,8 @@ _AGENT = lazy_agent(
     output_type=MovementTypeClassification,
     max_tokens=MAX_TOKENS_DEFAULT,
 )
+
+_JEV_AGENT = jev_client.lazy_jev_agent(name=FUNCTION_NAME, output_type=JevMovementTypeClassification)
 
 
 @https_fn.on_call(
@@ -96,28 +122,17 @@ def resolve_movement_type(query: str, preferred_language: str = "") -> dict:
 
 
 def _resolve_with_jev(query: str) -> str:
-    """Classify `query` with a single Jev Choice question.
+    """Classify `query` with a single Jev pick-one question.
 
-    Criteria keys are fixed English keywords, so the answer is language-
-    independent by construction — no instruction needed for non-English input.
+    The name goes to Jev labelled as `exercise_name` rather than bare: a bare
+    non-English name ("Kreuzheben") drops Jev's confidence below
+    `Constants.MIN_CONFIDENCE` even when it picks the right bucket.
     """
-    response = jev_client.ask(
-        FUNCTION_NAME,
-        state={"exercise_name": query},
-        questions={
-            "movement_type": Choice(
-                instructions=(
-                    "`exercise_name` is a weightlifting exercise, possibly in a language other "
-                    "than English. Which movement type bucket does it belong to?"
-                ),
-                criteria=_MOVEMENT_TYPE_CRITERIA,
-            ),
-        },
-    )
-    answer = response.choices["movement_type"]
-    if answer.confidence < Constants.MIN_CONFIDENCE:
+    prompt = json.dumps({"exercise_name": query}, ensure_ascii=False)
+    result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), prompt)
+    if jev_client.confidence(result, "movement_type") < Constants.MIN_CONFIDENCE:
         return UNKNOWN_MOVEMENT_TYPE
-    return answer.choice
+    return result.output.movement_type.value
 
 
 def _resolve_with_claude(query: str, preferred_language: str) -> dict:
