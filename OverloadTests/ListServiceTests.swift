@@ -141,7 +141,8 @@ struct ListServiceTests {
 
     // MARK: - Exercise.lastLift caching
 
-    @Test func lastLiftIsCachedUntilInvalidated() async throws {
+    @Test func savingNewLiftUpdatesCachedLastLift() async throws {
+        Exercise.observeLiftChanges()
         let context = createContext()
         let now = Date()
 
@@ -154,11 +155,61 @@ struct ListServiceTests {
         let laterLift = createLift(context: context, exercise: exercise, timestamp: now)
         try context.save()
 
-        // Stale cached value until explicitly invalidated.
-        #expect(exercise.lastLift === earlierLift)
+        #expect(exercise.lastLift === laterLift)
+        #expect(exercise.lastGroup(context: context)?.contains(laterLift) == true)
+    }
 
-        exercise.invalidateLiftCaches()
+    @Test func deletingMostRecentLiftUpdatesCachedLastLift() async throws {
+        Exercise.observeLiftChanges()
+        let context = createContext()
+        let now = Date()
+
+        let exercise = createExercise(context: context, name: "Bench Press")
+        let earlierLift = createLift(context: context, exercise: exercise, timestamp: now.addingTimeInterval(-60 * 60))
+        let laterLift = createLift(context: context, exercise: exercise, timestamp: now)
+        try context.save()
 
         #expect(exercise.lastLift === laterLift)
+
+        context.delete(laterLift)
+        try context.save()
+
+        #expect(exercise.lastLift === earlierLift)
+    }
+
+    @Test func invalidatesExerciseOwningChangedLift() async throws {
+        let context = createContext()
+        let now = Date()
+
+        let exercise = createExercise(context: context, name: "Bench Press")
+        let earlierLift = createLift(context: context, exercise: exercise, timestamp: now.addingTimeInterval(-60 * 60))
+        try context.save()
+        #expect(exercise.lastLift === earlierLift)
+
+        // Unsaved, so no change notification has run; only the direct call below invalidates.
+        let laterLift = createLift(context: context, exercise: exercise, timestamp: now)
+        Exercise.invalidateLiftCaches(forChangesIn: [NSUpdatedObjectsKey: Set<NSManagedObject>([laterLift])])
+
+        #expect(exercise.lastLift === laterLift)
+    }
+
+    @Test func movesExerciseToTopAfterSavingNewLift() async throws {
+        Exercise.observeLiftChanges()
+        let context = createContext()
+        let now = Date()
+
+        let squat = createExercise(context: context, name: "Squat")
+        createLift(context: context, exercise: squat, timestamp: now.addingTimeInterval(-2 * 60 * 60))
+        let bench = createExercise(context: context, name: "Bench Press")
+        createLift(context: context, exercise: bench, timestamp: now.addingTimeInterval(-60 * 60))
+        try context.save()
+
+        let service = ListService(context: context)
+        #expect(service.rows(from: [squat, bench], query: "") as? [Exercise] == [bench, squat])
+
+        createLift(context: context, exercise: squat, timestamp: now)
+        try context.save()
+
+        #expect(service.rows(from: [squat, bench], query: "") as? [Exercise] == [squat, bench])
     }
 }

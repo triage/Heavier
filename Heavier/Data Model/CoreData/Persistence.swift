@@ -65,6 +65,9 @@ struct PersistenceController {
     }
 
     init(inMemory: Bool = false) {
+        // Before any fetched results controller exists, so cached lift state is always
+        // invalidated ahead of controllers re-sorting on it.
+        Exercise.observeLiftChanges()
         container = NSPersistentCloudKitContainer(name: "Overload")
         if inMemory {
             container.persistentStoreDescriptions.first!.url = URL(fileURLWithPath: "/dev/null")
