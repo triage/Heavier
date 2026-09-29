@@ -79,7 +79,20 @@ extension RecordLiftIntent {
                metWeightTarget
     }
     
-    static func displayRepresentation(lift: Lift, recommendedLiftResponse: RecommendedLiftResponse?) -> String? {
+    /// Whether today's lifts met the goal. Prefers the server's verdict, which judges
+    /// sets, reps and weight against the goal; falls back to the on-device check
+    /// when the server couldn't be reached or no goal was sent.
+    static func isGoalMet(liftsToday: [Lift]?, recommendedLiftResponse: RecommendedLiftResponse?, goalEvaluation: GoalEvaluation?) -> Bool {
+        guard recommendedLiftResponse != nil else {
+            return false
+        }
+        if let goalEvaluation = goalEvaluation {
+            return goalEvaluation.metGoal
+        }
+        return metGoal(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse)
+    }
+
+    static func displayRepresentation(lift: Lift, recommendedLiftResponse: RecommendedLiftResponse?, goalEvaluation: GoalEvaluation? = nil) -> String? {
 
         guard let exercise = lift.exercise,
               let name = exercise.name else {
@@ -109,6 +122,7 @@ extension RecordLiftIntent {
                 liftsToday: liftsToday,
                 previousDate: previousDate,
                 recommendedLiftResponse: recommendedLiftResponse,
+                goalEvaluation: goalEvaluation,
                 boosts: boosts
             )
         }
@@ -126,7 +140,7 @@ extension RecordLiftIntent {
             if let dailyVolume = dailyVolume {
                 let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
 
-                let didMeetGoal = metGoal(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse)
+                let didMeetGoal = isGoalMet(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse, goalEvaluation: goalEvaluation)
 
                 if didMeetGoal, let recommendedLiftResponse = recommendedLiftResponse {
                     if let boost = boosts.randomElement() {
@@ -176,6 +190,7 @@ extension RecordLiftIntent {
         liftsToday: [Lift]?,
         previousDate: (date: Date, lifts: [Lift])?,
         recommendedLiftResponse: RecommendedLiftResponse?,
+        goalEvaluation: GoalEvaluation?,
         boosts: [String]
     ) -> String {
         let dailyReps = liftsToday?.reps ?? 0
@@ -191,7 +206,7 @@ extension RecordLiftIntent {
            let dateFormatted = previousDate.date.localizedMonthDayRepresentation {
             let previousReps = previousDate.lifts.reps
 
-            let didMeetGoal = metGoal(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse)
+            let didMeetGoal = isGoalMet(liftsToday: liftsToday, recommendedLiftResponse: recommendedLiftResponse, goalEvaluation: goalEvaluation)
 
             if didMeetGoal, let recommendedLiftResponse = recommendedLiftResponse {
                 if let boost = boosts.randomElement() {

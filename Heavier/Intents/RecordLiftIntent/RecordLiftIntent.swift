@@ -205,7 +205,19 @@ struct RecordLiftIntent: AppIntent {
         } catch {
             /* noop */
         }
-        
+
+        // Ask the server whether saving this lift meets today's goal. Must run
+        // before the save so today's lifts exclude the pending one. A nil result
+        // falls back to the on-device check in displayRepresentation.
+        var goalEvaluation: GoalEvaluation? = nil
+        if let recommended = recommended {
+            goalEvaluation = await GoalEvaluationService().evaluate(
+                goal: recommended,
+                todayLifts: exercise.liftsToday() ?? [],
+                pendingLift: .init(weight: weight, reps: reps, sets: sets)
+            )
+        }
+
         let lift = Lift(context: context)
         lift.id = UUID()
         lift.timestamp = Date()
@@ -221,7 +233,8 @@ struct RecordLiftIntent: AppIntent {
         if let entity = LiftEntity(
             lift: lift,
             context: .record,
-            recommended: recommended
+            recommended: recommended,
+            goalEvaluation: goalEvaluation
         ) {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": true, "name": exercise?.name ?? ""])
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])
