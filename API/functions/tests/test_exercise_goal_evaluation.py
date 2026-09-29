@@ -1,8 +1,9 @@
 """Unit tests for exercise_goal's optional goal-evaluation mode.
 
-The LLM calls are replaced with mocks; we verify parameter parsing, the prompt
-contents, and that `exercise_goal` only takes the evaluation path when the
-optional `recommendedGoal` is sent (older clients keep the original behavior).
+The LLM calls are replaced with mocks; we verify parameter parsing, the goal
+status rules, the reason prompt, and that `exercise_goal` only takes the
+evaluation path when the optional `recommendedGoal` is sent (older clients
+keep the original behavior).
 """
 import os
 import sys
@@ -43,9 +44,10 @@ stub_firebase_params()
 import exercise_goal as eg_module
 from exercise_goal import ExerciseGoalOutput, exercise_goal
 from exercise_goal_evaluation import (
-    GoalEvaluationOutput,
+    GoalReasonOutput,
     InvalidGoalEvaluationInput,
-    build_evaluation_prompt,
+    build_reason_prompt,
+    compute_goal_status,
     parse_pending_lift,
     parse_recommended_goal,
     parse_today_lifts,
@@ -102,25 +104,77 @@ def test_parse_today_lifts_accepts_list_json_string_and_missing():
 
 
 # ---------------------------------------------------------------------------
-# Prompt
+# Goal status rules
 # ---------------------------------------------------------------------------
 
-def test_prompt_includes_goal_lifts_and_pending_and_forbids_volume_judging():
-    prompt = build_evaluation_prompt(
+def _lift(weight, reps, sets):
+    return {"weight": float(weight), "reps": reps, "sets": sets}
+
+
+GOAL_PARSED = {"weight": 185.0, "reps": 8, "sets": 3}
+
+
+@pytest.mark.parametrize("today, pending, expected", [
+    # Final matching set completes the goal
+    ([_lift(185, 8, 2)], _lift(185, 8, 1), "met"),
+    # One set short (failed on Haiku in CI: it said "met")
+    ([_lift(185, 8, 1)], _lift(185, 8, 1), "not_met"),
+    # Warm-ups below goal weight don't count (failed on Haiku in CI)
+    ([_lift(95, 10, 1), _lift(135, 8, 1), _lift(185, 8, 1)], _lift(185, 8, 1), "not_met"),
+    # Warm-ups plus a full set of working sets still meets it
+    ([_lift(95, 10, 1), _lift(185, 8, 2)], _lift(185, 8, 1), "met"),
+    # More volume at a light weight is not the goal
+    ([_lift(135, 15, 3)], _lift(135, 15, 1), "not_met"),
+    # Short on reps doesn't count toward the goal
+    ([_lift(185, 8, 2)], _lift(185, 7, 1), "not_met"),
+    # Heavier than the goal
+    ([_lift(195, 8, 2)], _lift(195, 8, 1), "exceeded"),
+    # An extra set
+    ([_lift(185, 8, 3)], _lift(185, 8, 1), "exceeded"),
+    # More reps on a counting set
+    ([_lift(185, 8, 2)], _lift(185, 10, 1), "exceeded"),
+    # Unit-conversion noise is neither a miss nor "heavier"
+    ([_lift(184.2, 8, 2)], _lift(185.9, 8, 1), "met"),
+    # No pending lift: judge today's lifts alone
+    ([_lift(185, 8, 3)], None, "met"),
+    ([], None, "not_met"),
+])
+def test_compute_goal_status(today, pending, expected):
+    assert compute_goal_status(GOAL_PARSED, today, pending) == expected
+
+
+def test_bodyweight_goal_ignores_weight():
+    goal = {"weight": 0.0, "reps": 10, "sets": 3}
+    assert compute_goal_status(goal, [_lift(0, 10, 2)], _lift(0, 10, 1)) == "met"
+    assert compute_goal_status(goal, [_lift(0, 10, 2)], _lift(0, 9, 1)) == "not_met"
+    assert compute_goal_status(goal, [_lift(0, 10, 2)], _lift(0, 12, 1)) == "exceeded"
+
+
+# ---------------------------------------------------------------------------
+# Reason prompt
+# ---------------------------------------------------------------------------
+
+def test_reason_prompt_includes_verdict_goal_and_lifts():
+    prompt = build_reason_prompt(
         parse_recommended_goal(GOAL),
         [{"weight": 185.0, "reps": 8, "sets": 2}],
         {"weight": 185.0, "reps": 8, "sets": 1},
+        "met",
     )
+    assert "The user has met today's goal." in prompt
+    assert "do not re-judge it" in prompt
     assert '"weight": 185' in prompt
     assert '"sets": 2' in prompt
-    assert "Pending lift about to be saved:\n{" in prompt
-    assert "Do NOT judge by total volume" in prompt
-    assert "Respond in" not in prompt and "must be in" not in prompt
+    assert "Lift just recorded:\n{" in prompt
+    assert "must be in" not in prompt
 
 
-def test_prompt_without_pending_lift_and_with_language():
-    prompt = build_evaluation_prompt(parse_recommended_goal(GOAL), [], None, "German")
-    assert "none (judge the lifts already logged today on their own)" in prompt
+def test_reason_prompt_for_each_status_and_language():
+    goal = parse_recommended_goal(GOAL)
+    assert "has not met today's goal yet" in build_reason_prompt(goal, [], None, "not_met")
+    assert "gone beyond today's goal" in build_reason_prompt(goal, [], None, "exceeded")
+    prompt = build_reason_prompt(goal, [], None, "met", "German")
+    assert "Lift just recorded:\nnone" in prompt
     assert "'goalStatusReason' field must be in German" in prompt
 
 
@@ -128,10 +182,10 @@ def test_prompt_without_pending_lift_and_with_language():
 # Handler routing
 # ---------------------------------------------------------------------------
 
-@patch.object(eg_module, "evaluate_goal")
-def test_recommended_goal_routes_to_evaluation_and_echoes_goal(mock_evaluate):
-    mock_evaluate.return_value = _run_result(
-        GoalEvaluationOutput(goalStatus="met", goalStatusReason="Third set of 8 at 185 — goal done.")
+@patch.object(eg_module, "generate_reason")
+def test_recommended_goal_routes_to_evaluation_and_echoes_goal(mock_reason):
+    mock_reason.return_value = _run_result(
+        GoalReasonOutput(goalStatusReason=" Third set of 8 at 185 — goal done. ")
     )
     result = exercise_goal(_req({
         "recommendedGoal": {**GOAL, "change": "maintain", "reason": "Repeat."},
@@ -144,36 +198,54 @@ def test_recommended_goal_routes_to_evaluation_and_echoes_goal(mock_evaluate):
         "weight": 185.0, "reps": 8, "sets": 3, "change": "maintain", "reason": "Repeat.",
         "goalStatus": "met", "goalStatusReason": "Third set of 8 at 185 — goal done.",
     }
-    goal, today, pending, language = mock_evaluate.call_args.args
+    goal, today, pending, status, language = mock_reason.call_args.args
     assert goal == {"weight": 185.0, "reps": 8, "sets": 3, "units": "lbs"}
     assert today == [{"weight": 185.0, "reps": 8, "sets": 2}]
     assert pending == {"weight": 185.0, "reps": 8, "sets": 1}
+    assert status == "met"
     assert language == "German"
 
 
-@patch.object(eg_module, "evaluate_goal")
-def test_evaluation_mode_does_not_require_lifts(mock_evaluate):
-    mock_evaluate.return_value = _run_result(GoalEvaluationOutput(goalStatus="not_met"))
+@patch.object(eg_module, "generate_reason")
+def test_status_comes_from_code_not_the_model(mock_reason):
+    # 2 of 3 sets: the model is only asked to phrase "not_met".
+    mock_reason.return_value = _run_result(GoalReasonOutput(goalStatusReason="One more set to go."))
+    result = exercise_goal(_req({
+        "recommendedGoal": GOAL,
+        "todayLifts": [{"weight": 185, "reps": 8, "sets": 1}],
+        "pendingLift": {"weight": 185, "reps": 8, "sets": 1},
+    }))
+    assert result["goalStatus"] == "not_met"
+    assert mock_reason.call_args.args[3] == "not_met"
+
+
+@patch.object(eg_module, "generate_reason")
+def test_evaluation_mode_does_not_require_lifts(mock_reason):
+    mock_reason.return_value = _run_result(GoalReasonOutput(goalStatusReason="Not yet."))
     result = exercise_goal(_req({"recommendedGoal": GOAL}))
     assert result["goalStatus"] == "not_met"
 
 
-@patch.object(eg_module, "evaluate_goal")
-def test_malformed_recommended_goal_is_invalid_argument(mock_evaluate):
+@patch.object(eg_module, "generate_reason")
+def test_malformed_recommended_goal_is_invalid_argument(mock_reason):
     with pytest.raises(_MockHttpsError, match="recommendedGoal"):
         exercise_goal(_req({"recommendedGoal": {"weight": 185}}))
-    mock_evaluate.assert_not_called()
+    mock_reason.assert_not_called()
 
 
-@patch.object(eg_module, "evaluate_goal", side_effect=RuntimeError("boom"))
-def test_evaluation_llm_failure_is_internal_error(_mock_evaluate):
-    with pytest.raises(_MockHttpsError, match="boom"):
-        exercise_goal(_req({"recommendedGoal": GOAL}))
+@patch.object(eg_module, "generate_reason", side_effect=RuntimeError("boom"))
+def test_reason_llm_failure_still_returns_status(_mock_reason):
+    result = exercise_goal(_req({
+        "recommendedGoal": GOAL,
+        "todayLifts": [{"weight": 185, "reps": 8, "sets": 3}],
+    }))
+    assert result["goalStatus"] == "met"
+    assert result["goalStatusReason"] is None
 
 
-@patch.object(eg_module, "evaluate_goal")
+@patch.object(eg_module, "generate_reason")
 @patch.object(eg_module, "_AGENT")
-def test_without_recommended_goal_keeps_recommendation_behavior(mock_agent_factory, mock_evaluate):
+def test_without_recommended_goal_keeps_recommendation_behavior(mock_agent_factory, mock_reason):
     agent = MagicMock()
     agent.run_sync.return_value = _run_result(
         ExerciseGoalOutput(weight=190, reps=8, sets=3, change="increase", reason="Hit 3x8 last time.")
@@ -187,7 +259,7 @@ def test_without_recommended_goal_keeps_recommendation_behavior(mock_agent_facto
 
     assert result == {"weight": 190, "reps": 8, "sets": 3, "change": "increase", "reason": "Hit 3x8 last time."}
     assert "goalStatus" not in result
-    mock_evaluate.assert_not_called()
+    mock_reason.assert_not_called()
 
 
 def test_without_recommended_goal_still_requires_lifts():

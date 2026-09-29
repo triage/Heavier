@@ -1,13 +1,17 @@
-"""Judge whether a lift the user is about to save meets today's recommended goal.
+"""Judge whether a just-recorded lift meets today's recommended goal.
 
 Used by `exercise_goal` when the client passes the optional `recommendedGoal`
 parameter. The client (the Siri "Record a lift" intent) sends the goal it was
-given earlier today, the lifts already logged today for the exercise, and the
-pending lift it is about to commit. The model decides whether committing that
-lift will leave the user having met, exceeded, or not yet met the goal —
-judged against the goal's sets, reps and weight, not total daily volume.
+given earlier today, today's earlier lifts for the exercise, and the lift being
+judged. The status — met, exceeded, or not met — is computed here in code from
+the goal's sets, reps and weight, not total daily volume. The model only writes
+the one-sentence reason Siri reads aloud, in the user's language.
 
-Kept separate from `exercise_goal.py` so the parsing and prompt building can be
+The status is deliberately not left to the model: Haiku miscounted qualifying
+sets in integration tests (calling 2 of 3 sets "met", and counting warm-ups
+toward the goal), and the rules are plain arithmetic.
+
+Kept separate from `exercise_goal.py` so the rules and prompt building can be
 unit tested without a Firebase request or an LLM call.
 """
 from __future__ import annotations
@@ -24,23 +28,27 @@ from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 GoalStatus = Literal["exceeded", "met", "not_met"]
 
 
-class GoalEvaluationOutput(BaseModel):
-    """Verdict on the recommended goal. Field names match the iOS wire contract."""
-    goalStatus: GoalStatus
-    goalStatusReason: str | None = None
+class GoalReasonOutput(BaseModel):
+    """The sentence Siri reads aloud about the goal."""
+    goalStatusReason: str
 
 
 class InvalidGoalEvaluationInput(ValueError):
     """Raised when the evaluation parameters are present but malformed."""
 
 
-# Haiku: this is a narrow comparison on a handful of numbers, and it runs
+# Haiku: it only phrases a verdict already decided in code, and it runs
 # while the user is waiting on Siri, so latency matters more than depth.
 EVALUATION_MODEL = CLAUDE_HAIKU_MODEL
 
+# Weights within this fraction of the goal weight count as equal to it, so
+# rounding from lb/kg conversion doesn't turn a match into a miss (or a
+# "heavier than planned").
+WEIGHT_TOLERANCE = 0.01
+
 _AGENT = lazy_agent(
     model_id=EVALUATION_MODEL,
-    output_type=GoalEvaluationOutput,
+    output_type=GoalReasonOutput,
     max_tokens=MAX_TOKENS_DEFAULT,
 )
 
@@ -100,13 +108,59 @@ def parse_today_lifts(raw: Any) -> list[dict]:
     return [_parse_lift(lift, f"todayLifts[{i}]") for i, lift in enumerate(raw)]
 
 
-def build_evaluation_prompt(
+def compute_goal_status(
     recommended_goal: dict,
     today_lifts: list[dict],
     pending_lift: dict | None,
+) -> GoalStatus:
+    """Decide whether today's lifts plus the pending lift meet the goal.
+
+    A goal of "S sets of R reps at W" needs S sets that each have at least R
+    reps at a weight of at least W. Sets below the goal weight (warm-ups,
+    back-off sets) or short of the goal reps don't count. A goal weight of 0 is
+    a bodyweight exercise: only sets and reps are judged.
+
+    "exceeded" means the goal is met and the user went beyond it on the
+    counting sets: more sets, more reps, or a heavier weight than the goal.
+    """
+    lifts = today_lifts + ([pending_lift] if pending_lift is not None else [])
+    goal_weight = recommended_goal["weight"]
+    goal_reps = recommended_goal["reps"]
+    goal_sets = recommended_goal["sets"]
+    bodyweight = goal_weight == 0
+
+    def at_goal_weight(lift: dict) -> bool:
+        return bodyweight or lift["weight"] >= goal_weight * (1 - WEIGHT_TOLERANCE)
+
+    counting = [lift for lift in lifts if lift["reps"] >= goal_reps and at_goal_weight(lift)]
+    counting_sets = sum(lift["sets"] for lift in counting)
+    if counting_sets < goal_sets:
+        return "not_met"
+
+    more_reps = any(lift["reps"] > goal_reps for lift in counting)
+    heavier = not bodyweight and any(
+        lift["weight"] > goal_weight * (1 + WEIGHT_TOLERANCE) for lift in counting
+    )
+    if counting_sets > goal_sets or more_reps or heavier:
+        return "exceeded"
+    return "met"
+
+
+_STATUS_DESCRIPTIONS = {
+    "exceeded": "The user has met and gone beyond today's goal.",
+    "met": "The user has met today's goal.",
+    "not_met": "The user has not met today's goal yet.",
+}
+
+
+def build_reason_prompt(
+    recommended_goal: dict,
+    today_lifts: list[dict],
+    pending_lift: dict | None,
+    status: GoalStatus,
     language_name: str | None = None,
 ) -> str:
-    """Prompt asking the model whether the goal will be met once the lift is saved."""
+    """Prompt asking the model to phrase an already-decided goal status."""
     language_instruction = ""
     if language_name:
         language_instruction = (
@@ -116,60 +170,46 @@ def build_evaluation_prompt(
     pending_for_prompt = (
         json.dumps(pending_lift, ensure_ascii=False)
         if pending_lift is not None
-        else "none (judge the lifts already logged today on their own)"
+        else "none"
     )
 
     return f"""
 You are a JSON generator for a progressive overload weightlifting app.
-The user was given a goal for today for one exercise. They are about to save
-another lift for that exercise. Decide whether, once that pending lift is saved,
-today's lifts will meet or exceed the goal.
+The user was given a goal for today for one exercise and just recorded a lift.
+Whether they met the goal has already been decided — do not re-judge it:
+{_STATUS_DESCRIPTIONS[status]}
 
-A goal of "S sets of R reps at W" means S separate sets, each of at least R reps,
-each at a weight of at least W.
+A goal of "S sets of R reps at W" means S sets, each of at least R reps at a
+weight of at least W. Only sets at or above the goal weight and reps count;
+lighter sets are warm-ups or back-off sets. A goal weight of 0 is a bodyweight
+exercise.
 
-Rules:
-- Judge against the goal's sets, reps and weight. Do NOT judge by total volume
-  (weight x reps x sets): many light sets or one very heavy set can beat the
-  goal's volume without meeting the goal.
-- Count only the working sets from today's lifts plus the pending lift. A set
-  counts toward the goal only if its weight is at least the goal weight and its
-  reps are at least the goal reps. Sets lighter than the goal weight (warm-ups,
-  back-off sets) or with fewer reps than the goal do not count.
-- Weights are in the same units throughout. Treat weights within 1% of the goal
-  weight as equal to it (rounding from unit conversion).
-- A goal weight of 0 is a bodyweight exercise: ignore weight and judge sets and
-  reps only.
-- "met": the counting sets are at least the goal's sets, and none of the
-  conditions for "exceeded" hold.
-- "exceeded": the goal is met AND the user went beyond it — more counting sets
-  than the goal, more reps than the goal on the counting sets, or a heavier
-  weight than the goal on the counting sets.
-- "not_met": fewer counting sets than the goal.
-- goalStatusReason: one short sentence the user will hear from Siri, e.g.
-  "That's your third set of 8 at 185, so today's goal is done."
-  Plain text, no markdown.
+Write goalStatusReason: one short, encouraging sentence the user will hear
+from Siri that states the verdict above and the key numbers behind it (e.g.
+"That's your third set of 8 at 185, so today's goal is done." or "That's 2 of
+your 3 sets of 8 at 185 — one more to go."). Plain text, no markdown.
 {language_instruction}
-Respond with ONLY valid JSON: {{ "goalStatus": "exceeded" | "met" | "not_met", "goalStatusReason": string }}
+Respond with ONLY valid JSON: {{ "goalStatusReason": string }}
 No markdown. No comments. No trailing commas.
 ---
 Today's goal:
 {json.dumps(recommended_goal, ensure_ascii=False)}
 
-Lifts already logged today (before the pending lift):
+Earlier lifts today:
 {json.dumps(today_lifts, ensure_ascii=False)}
 
-Pending lift about to be saved:
+Lift just recorded:
 {pending_for_prompt}
 """.strip()
 
 
-def evaluate_goal(
+def generate_reason(
     recommended_goal: dict,
     today_lifts: list[dict],
     pending_lift: dict | None,
+    status: GoalStatus,
     language_name: str | None = None,
 ):
-    """Run the evaluation agent. Returns the pydantic-ai run result."""
-    prompt = build_evaluation_prompt(recommended_goal, today_lifts, pending_lift, language_name)
+    """Run the reason agent. Returns the pydantic-ai run result."""
+    prompt = build_reason_prompt(recommended_goal, today_lifts, pending_lift, status, language_name)
     return _AGENT().run_sync(prompt)

@@ -13,7 +13,8 @@ from error_logging import log_exception
 from exercise_goal_evaluation import (
     EVALUATION_MODEL,
     InvalidGoalEvaluationInput,
-    evaluate_goal,
+    compute_goal_status,
+    generate_reason,
     parse_pending_lift,
     parse_recommended_goal,
     parse_today_lifts,
@@ -157,13 +158,13 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
 
     Evaluation mode (when the optional `recommendedGoal` is sent):
         recommendedGoal: {weight, reps, sets, units?} — the goal given earlier today
-        todayLifts: [{weight, reps, sets}] already logged today (optional)
-        pendingLift: {weight, reps, sets} about to be saved (optional)
+        todayLifts: [{weight, reps, sets}] earlier today, excluding pendingLift (optional)
+        pendingLift: {weight, reps, sets} the lift being judged (optional)
         preferredLanguage: BCP-47 tag for 'goalStatusReason' (optional)
         Returns: the recommended goal echoed back (weight, reps, sets, change,
-        reason) plus goalStatus ("exceeded" | "met" | "not_met") and
-        goalStatusReason — whether the user will have met the goal once the
-        pending lift is saved. `lifts` is not required in this mode.
+        reason) plus goalStatus ("exceeded" | "met" | "not_met", computed in
+        code from sets/reps/weight) and goalStatusReason (a model-written
+        sentence, or null if that call failed). `lifts` is not required.
 
     Clients that never send `recommendedGoal` get the original behavior.
     """
@@ -271,21 +272,23 @@ def _evaluate_recommended_goal(
             message=str(e)
         )
 
+    # The verdict is computed in code; the model only phrases it. A failed
+    # reason call still returns the verdict, since Siri can speak it without one.
+    status = compute_goal_status(recommended_goal, today_lifts, pending_lift)
+    reason: str | None = None
     try:
         with track(FUNCTION_NAME, EVALUATION_MODEL) as t:
-            result = evaluate_goal(
+            result = generate_reason(
                 recommended_goal,
                 today_lifts,
                 pending_lift,
+                status,
                 response_language_name(preferred_language),
             )
             t.record(result.usage)
+        reason = result.output.goalStatusReason.strip() or None
     except Exception as e:
-        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: goal evaluation LLM call failed")
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INTERNAL,
-            message=str(e)
-        )
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: goal reason LLM call failed")
 
     # Echo the goal so the response stays a superset of the recommendation shape.
     echoed = ExerciseGoalOutput(
@@ -295,4 +298,4 @@ def _evaluate_recommended_goal(
         change=recommended_goal_raw.get("change") if isinstance(recommended_goal_raw, dict) else None,
         reason=recommended_goal_raw.get("reason") if isinstance(recommended_goal_raw, dict) else None,
     ).model_dump()
-    return {**echoed, **result.output.model_dump()}
+    return {**echoed, "goalStatus": status, "goalStatusReason": reason}

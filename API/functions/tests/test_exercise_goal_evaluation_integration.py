@@ -1,6 +1,9 @@
 """
-Integration tests for exercise_goal_evaluation.
+Integration tests for exercise_goal_evaluation's model-written reason.
 These tests hit the real Anthropic API and require ANTHROPIC_API_KEY env var.
+
+The goal status itself is computed in code and covered by the unit tests in
+test_exercise_goal_evaluation.py; here we check the sentence Siri reads aloud.
 
 Run with:  ANTHROPIC_API_KEY=sk-... pytest -m integration
 Skip with: pytest -m "not integration"
@@ -11,7 +14,7 @@ import sys
 import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from exercise_goal_evaluation import evaluate_goal
+from exercise_goal_evaluation import compute_goal_status, generate_reason
 
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
@@ -22,44 +25,39 @@ pytestmark = [
 ]
 
 GOAL = {"weight": 185.0, "reps": 8, "sets": 3, "units": "lbs"}
+PENDING = {"weight": 185.0, "reps": 8, "sets": 1}
 
 
-def _status(today, pending, goal=GOAL):
-    return evaluate_goal(goal, today, pending).output.goalStatus
+def _reason(today, pending=PENDING, language_name=None):
+    status = compute_goal_status(GOAL, today, pending)
+    return generate_reason(GOAL, today, pending, status, language_name).output.goalStatusReason
 
 
-def test_final_matching_set_meets_goal():
-    today = [{"weight": 185.0, "reps": 8, "sets": 2}]
-    assert _status(today, {"weight": 185.0, "reps": 8, "sets": 1}) == "met"
+def _assert_spoken_sentence(reason: str):
+    assert reason.strip()
+    assert "*" not in reason and "#" not in reason
+    # One short sentence for Siri, not a paragraph.
+    assert len(reason) < 200
 
 
-def test_one_set_short_is_not_met():
-    today = [{"weight": 185.0, "reps": 8, "sets": 1}]
-    assert _status(today, {"weight": 185.0, "reps": 8, "sets": 1}) == "not_met"
+def test_met_reason_is_a_short_sentence():
+    _assert_spoken_sentence(_reason([{"weight": 185.0, "reps": 8, "sets": 2}]))
 
 
-def test_heavier_weight_exceeds_goal():
-    today = [{"weight": 195.0, "reps": 8, "sets": 2}]
-    assert _status(today, {"weight": 195.0, "reps": 8, "sets": 1}) == "exceeded"
+def test_not_met_reason_is_a_short_sentence():
+    _assert_spoken_sentence(_reason([{"weight": 185.0, "reps": 8, "sets": 1}]))
 
 
-def test_higher_volume_with_light_weight_is_not_met():
-    # 4x15 at 135 = 8100 lbs of volume, well above the goal's 3x8x185 = 4440,
-    # but no set is at the goal weight — volume alone must not count.
-    today = [{"weight": 135.0, "reps": 15, "sets": 3}]
-    assert _status(today, {"weight": 135.0, "reps": 15, "sets": 1}) == "not_met"
+def test_exceeded_reason_is_a_short_sentence():
+    _assert_spoken_sentence(_reason([{"weight": 185.0, "reps": 8, "sets": 3}]))
 
 
-def test_warmups_do_not_count_toward_sets():
-    today = [
-        {"weight": 95.0, "reps": 10, "sets": 1},
-        {"weight": 135.0, "reps": 8, "sets": 1},
-        {"weight": 185.0, "reps": 8, "sets": 1},
-    ]
-    assert _status(today, {"weight": 185.0, "reps": 8, "sets": 1}) == "not_met"
+def test_reason_mentions_the_goal_weight():
+    assert "185" in _reason([{"weight": 185.0, "reps": 8, "sets": 2}])
 
 
-def test_bodyweight_goal_ignores_weight():
-    goal = {"weight": 0.0, "reps": 10, "sets": 3}
-    today = [{"weight": 0.0, "reps": 10, "sets": 2}]
-    assert _status(today, {"weight": 0.0, "reps": 10, "sets": 1}, goal=goal) == "met"
+def test_reason_respects_preferred_language():
+    reason = _reason([{"weight": 185.0, "reps": 8, "sets": 2}], language_name="German")
+    _assert_spoken_sentence(reason)
+    lowered = reason.lower()
+    assert any(word in lowered for word in ("satz", "sätze", "ziel", "wiederholung", "geschafft", "heute"))
