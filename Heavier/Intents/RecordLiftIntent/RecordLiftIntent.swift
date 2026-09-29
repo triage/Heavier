@@ -205,7 +205,7 @@ struct RecordLiftIntent: AppIntent {
         } catch {
             /* noop */
         }
-
+        
         let lift = Lift(context: context)
         lift.id = UUID()
         lift.timestamp = Date()
@@ -218,25 +218,10 @@ struct RecordLiftIntent: AppIntent {
         // Schedule workout summary notification for 1 hour from now
         NotificationManager.shared.scheduleWorkoutSummaryNotification()
 
-        // Ask the server whether this lift met today's goal. Runs after the save
-        // so a slow or failed call can never lose the lift; the new lift is sent
-        // as the pending one and excluded from today's earlier lifts. Skipped when
-        // there's no previous day, since the response doesn't mention the goal
-        // then. A nil result falls back to the on-device check.
-        var goalEvaluation: GoalEvaluation? = nil
-        if let recommended = recommended, exercise.liftsOnPreviousDay() != nil {
-            goalEvaluation = await GoalEvaluationService().evaluate(
-                goal: recommended,
-                todayLifts: (exercise.liftsToday() ?? []).filter { $0 != lift },
-                pendingLift: .init(weight: weight, reps: reps, sets: sets)
-            )
-        }
-
         if let entity = LiftEntity(
             lift: lift,
             context: .record,
-            recommended: recommended,
-            goalEvaluation: goalEvaluation
+            recommended: recommended
         ) {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": true, "name": exercise?.name ?? ""])
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])

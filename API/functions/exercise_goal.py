@@ -10,15 +10,6 @@ from llm_agents import lazy_agent
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
-from exercise_goal_evaluation import (
-    EVALUATION_MODEL,
-    InvalidGoalEvaluationInput,
-    compute_goal_status,
-    generate_reason,
-    parse_pending_lift,
-    parse_recommended_goal,
-    parse_today_lifts,
-)
 
 FUNCTION_NAME = "exercise_goal"
 CACHE_TTL = "5m"
@@ -148,37 +139,12 @@ def _build_static_instructions(goal: str) -> str:
     secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
 )
 def exercise_goal(req: https_fn.CallableRequest) -> dict:
-    """Recommend today's goal for an exercise, or judge progress against one.
+    """Parse a user's goal text into a structured JSON object using Anthropic.
 
-    Recommendation mode (default):
-        lifts: recent lifts, bucketed by date (required)
-        goal: hypertrophy | strength | endurance (optional)
-        preferredLanguage: BCP-47 tag for the 'reason' text (optional)
-        Returns: weight, reps, sets, change, reason
-
-    Evaluation mode (when the optional `recommendedGoal` is sent):
-        recommendedGoal: {weight, reps, sets, units?} — the goal given earlier today
-        todayLifts: [{weight, reps, sets}] earlier today, excluding pendingLift (optional)
-        pendingLift: {weight, reps, sets} the lift being judged (optional)
-        preferredLanguage: BCP-47 tag for 'goalStatusReason' (optional)
-        Returns: the recommended goal echoed back (weight, reps, sets, change,
-        reason) plus goalStatus ("exceeded" | "met" | "not_met", computed in
-        code from sets/reps/weight) and goalStatusReason (a model-written
-        sentence, or null if that call failed). `lifts` is not required.
-
-    Clients that never send `recommendedGoal` get the original behavior.
+    Returns fields: goal, targetWeight, reps, sets, exercise (resolved), movementType, timeframe
     """
 
     logger.info("starting")
-
-    # Optional `preferredLanguage` parameter
-    preferred_language = req.data.get("preferredLanguage", "")
-    if preferred_language:
-        preferred_language = str(preferred_language).strip()
-
-    recommended_goal_raw = req.data.get("recommendedGoal")
-    if recommended_goal_raw is not None:
-        return _evaluate_recommended_goal(req, recommended_goal_raw, preferred_language)
 
     # Require the `lifts` parameter (must not be None)
     lifts_raw = req.data.get("lifts")
@@ -208,6 +174,11 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
             code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
             message="Invalid 'lifts' parameter type"
         )
+
+    # Optional `preferredLanguage` parameter
+    preferred_language = req.data.get("preferredLanguage", "")
+    if preferred_language:
+        preferred_language = str(preferred_language).strip()
 
     # Include lifts in the prompt so the model can consider them when producing goals
     processed_lifts = unwrap_protobuf_wrappers(lifts)
@@ -254,48 +225,3 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
         )
 
     return result.output.model_dump()
-
-
-def _evaluate_recommended_goal(
-    req: https_fn.CallableRequest,
-    recommended_goal_raw,
-    preferred_language: str,
-) -> dict:
-    """Evaluation mode: will saving the pending lift meet today's goal?"""
-    try:
-        recommended_goal = parse_recommended_goal(unwrap_protobuf_wrappers(recommended_goal_raw))
-        today_lifts = parse_today_lifts(unwrap_protobuf_wrappers(req.data.get("todayLifts")))
-        pending_lift = parse_pending_lift(unwrap_protobuf_wrappers(req.data.get("pendingLift")))
-    except InvalidGoalEvaluationInput as e:
-        raise https_fn.HttpsError(
-            code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
-            message=str(e)
-        )
-
-    # The verdict is computed in code; the model only phrases it. A failed
-    # reason call still returns the verdict, since Siri can speak it without one.
-    status = compute_goal_status(recommended_goal, today_lifts, pending_lift)
-    reason: str | None = None
-    try:
-        with track(FUNCTION_NAME, EVALUATION_MODEL) as t:
-            result = generate_reason(
-                recommended_goal,
-                today_lifts,
-                pending_lift,
-                status,
-                response_language_name(preferred_language),
-            )
-            t.record(result.usage)
-        reason = result.output.goalStatusReason.strip() or None
-    except Exception as e:
-        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: goal reason LLM call failed")
-
-    # Echo the goal so the response stays a superset of the recommendation shape.
-    echoed = ExerciseGoalOutput(
-        weight=recommended_goal["weight"],
-        reps=recommended_goal["reps"],
-        sets=recommended_goal["sets"],
-        change=recommended_goal_raw.get("change") if isinstance(recommended_goal_raw, dict) else None,
-        reason=recommended_goal_raw.get("reason") if isinstance(recommended_goal_raw, dict) else None,
-    ).model_dump()
-    return {**echoed, "goalStatus": status, "goalStatusReason": reason}
