@@ -54,6 +54,19 @@ final class ListViewObservable: NSObject, ObservableObject, NSFetchedResultsCont
         } catch { }
     }
 
+    func controller(
+        _ controller: NSFetchedResultsController<NSFetchRequestResult>,
+        didChange anObject: Any,
+        at indexPath: IndexPath?,
+        for type: NSFetchedResultsChangeType,
+        newIndexPath: IndexPath?
+    ) {
+        // Adding or deleting a lift reports its exercise as updated. Invalidate here as well as in
+        // `Exercise.observeLiftChanges()` because this is guaranteed to run before
+        // `controllerDidChangeContent` re-sorts on `lastLiftDate`.
+        (anObject as? Exercise)?.invalidateLiftCaches()
+    }
+
     func controllerDidChangeContent(_ controller: NSFetchedResultsController<NSFetchRequestResult>) {
         guard let exercises = controller.fetchedObjects as? [Exercise] else {
             return
