@@ -44,9 +44,14 @@ final class GoalEvaluationService {
         /// Weights are rounded to this many decimal places so unit conversion noise
         /// (e.g. 184.99998 lb) doesn't reach the model
         static let weightDecimalPlaces = 2.0
+        /// Give up on the server after this long and fall back to the on-device check.
+        /// Siri is waiting on this call; a Haiku response normally takes 1-2 seconds,
+        /// and Firebase's default of 70 seconds would outlast Siri's patience.
+        static let timeoutSeconds: TimeInterval = 5
     }
 
-    /// A lift the user has confirmed but not yet saved. Weight is in the user's display units.
+    /// The lift being judged (the one just recorded), kept separate from today's
+    /// earlier lifts. Weight is in the user's display units.
     struct PendingLift {
         let weight: Double
         let reps: Int
@@ -70,8 +75,8 @@ final class GoalEvaluationService {
     /// Builds the evaluation-mode request for `exercise_goal`.
     /// - Parameters:
     ///   - goal: Today's recommended goal (weight already in display units).
-    ///   - todayLifts: Lifts already saved today for the exercise, excluding the pending lift.
-    ///   - pendingLift: The lift about to be saved.
+    ///   - todayLifts: Today's earlier lifts for the exercise, excluding `pendingLift`.
+    ///   - pendingLift: The lift being judged.
     func payload(goal: RecommendedLiftResponse, todayLifts: [AnyLift], pendingLift: PendingLift) -> [String: Any] {
         var recommendedGoal: [String: Any] = [
             "weight": rounded(goal.weight),
@@ -117,14 +122,15 @@ final class GoalEvaluationService {
         return try? JSONDecoder().decode(GoalEvaluation.self, from: json)
     }
 
-    /// Asks the server whether saving `pendingLift` will meet or exceed `goal`.
-    /// Returns nil on any failure so the caller can fall back to the on-device check.
+    /// Asks the server whether today's lifts plus `pendingLift` meet or exceed `goal`.
+    /// Returns nil on any failure or timeout so the caller can fall back to the
+    /// on-device check.
     func evaluate(goal: RecommendedLiftResponse, todayLifts: [AnyLift], pendingLift: PendingLift) async -> GoalEvaluation? {
         #if canImport(FirebaseFunctions)
         do {
-            let response = try await Functions.functions()
-                .httpsCallable(Constants.functionName)
-                .call(payload(goal: goal, todayLifts: todayLifts, pendingLift: pendingLift))
+            let callable = Functions.functions().httpsCallable(Constants.functionName)
+            callable.timeoutInterval = Constants.timeoutSeconds
+            let response = try await callable.call(payload(goal: goal, todayLifts: todayLifts, pendingLift: pendingLift))
             return Self.decode(response.data)
         } catch {
             return nil

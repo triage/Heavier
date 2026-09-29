@@ -206,18 +206,6 @@ struct RecordLiftIntent: AppIntent {
             /* noop */
         }
 
-        // Ask the server whether saving this lift meets today's goal. Must run
-        // before the save so today's lifts exclude the pending one. A nil result
-        // falls back to the on-device check in displayRepresentation.
-        var goalEvaluation: GoalEvaluation? = nil
-        if let recommended = recommended {
-            goalEvaluation = await GoalEvaluationService().evaluate(
-                goal: recommended,
-                todayLifts: exercise.liftsToday() ?? [],
-                pendingLift: .init(weight: weight, reps: reps, sets: sets)
-            )
-        }
-
         let lift = Lift(context: context)
         lift.id = UUID()
         lift.timestamp = Date()
@@ -229,6 +217,20 @@ struct RecordLiftIntent: AppIntent {
 
         // Schedule workout summary notification for 1 hour from now
         NotificationManager.shared.scheduleWorkoutSummaryNotification()
+
+        // Ask the server whether this lift met today's goal. Runs after the save
+        // so a slow or failed call can never lose the lift; the new lift is sent
+        // as the pending one and excluded from today's earlier lifts. Skipped when
+        // there's no previous day, since the response doesn't mention the goal
+        // then. A nil result falls back to the on-device check.
+        var goalEvaluation: GoalEvaluation? = nil
+        if let recommended = recommended, exercise.liftsOnPreviousDay() != nil {
+            goalEvaluation = await GoalEvaluationService().evaluate(
+                goal: recommended,
+                todayLifts: (exercise.liftsToday() ?? []).filter { $0 != lift },
+                pendingLift: .init(weight: weight, reps: reps, sets: sets)
+            )
+        }
 
         if let entity = LiftEntity(
             lift: lift,
