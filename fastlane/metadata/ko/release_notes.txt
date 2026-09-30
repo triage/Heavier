@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavier를 이용해 주셔서 감사합니다! 1.43.0 버전에서는 과거 웨이트 트레이닝 분석에 멋진 개선 사항을 추가했습니다.

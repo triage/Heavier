@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavierをご利用いただきありがとうございます!バージョン1.43.0では、過去のウェイトトレーニング分析に嬉しい改善を加えました。

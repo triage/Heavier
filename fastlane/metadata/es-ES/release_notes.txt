@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+¡Gracias por usar Heavier! En la versión 1.43.0, hemos añadido interesantes mejoras a tu análisis histórico de entrenamiento de fuerza.

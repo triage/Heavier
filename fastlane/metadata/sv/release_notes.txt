@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Tack för att du använder Heavier! I 1.43.0 har vi lagt till trevliga förbättringar av din historiska styrketräningsanalys.
