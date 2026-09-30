@@ -25,9 +25,62 @@ extension Exercise {
     /// Clears cached lift-derived state for this exercise. Call this whenever a `Lift`
     /// belonging to the exercise is created or deleted, since that can change what the
     /// most recent lift (and therefore the cached values derived from it) is.
+    ///
+    /// Most callers don't need to: `observeLiftChanges()` does this automatically for every
+    /// change a managed object context reports.
     func invalidateLiftCaches() {
         Exercise.lastGroupCache.removeObject(forKey: self)
         Exercise.lastLiftCache.removeObject(forKey: self)
+    }
+
+    /// `userInfo` keys of `NSManagedObjectContext.didChangeObjectsNotification` whose objects can
+    /// change an exercise's most recent lift. Refreshed objects are how changes merged in from
+    /// other contexts (Siri, CloudKit imports, background saves) show up.
+    private static let liftChangeKeys = [
+        NSInsertedObjectsKey,
+        NSUpdatedObjectsKey,
+        NSDeletedObjectsKey,
+        NSRefreshedObjectsKey,
+        NSInvalidatedObjectsKey
+    ]
+
+    private static let liftChangeObserver: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: NSManagedObjectContext.didChangeObjectsNotification,
+        object: nil,
+        queue: nil
+    ) { notification in
+        guard let userInfo = notification.userInfo else {
+            return
+        }
+        Exercise.invalidateLiftCaches(forChangesIn: userInfo)
+    }
+
+    /// Starts invalidating the lift caches whenever any managed object context reports a change
+    /// to a `Lift` or `Exercise`, so every path that records, edits or deletes a lift (the lift
+    /// sheet, Siri, iCloud sync) is covered without each one remembering to invalidate.
+    ///
+    /// Call this before creating any `NSFetchedResultsController` that reads `lastLift`, so this
+    /// observer runs ahead of the controller's own change handling. Calling it again is a no-op.
+    static func observeLiftChanges() {
+        _ = liftChangeObserver
+    }
+
+    /// Invalidates the caches of every exercise touched by a context change: the exercises
+    /// themselves, and the exercises owning any changed lifts. A deleted lift may already have
+    /// lost its `exercise`, but its exercise is then reported as updated (its `lifts` changed).
+    static func invalidateLiftCaches(forChangesIn userInfo: [AnyHashable: Any]) {
+        for key in liftChangeKeys {
+            guard let objects = userInfo[key] as? Set<NSManagedObject> else {
+                continue
+            }
+            for object in objects {
+                if let exercise = object as? Exercise {
+                    exercise.invalidateLiftCaches()
+                } else if let lift = object as? Lift {
+                    lift.exercise?.invalidateLiftCaches()
+                }
+            }
+        }
     }
     
     func lastGroup(context: NSManagedObjectContext) -> [Lift]? {

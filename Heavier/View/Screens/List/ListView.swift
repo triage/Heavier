@@ -148,7 +148,7 @@ private extension Exercise {
 struct ExerciseCell: View {
     @Binding var exerciseSelected: Exercise?
 
-    var exercise: Exercise
+    @ObservedObject var exercise: Exercise
     var settings = Settings.shared
     
     @Environment(\.managedObjectContext) var context
