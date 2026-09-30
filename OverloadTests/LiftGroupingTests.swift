@@ -20,8 +20,8 @@ struct LiftGroupingTests {
 
     private func createContext() -> NSManagedObjectContext {
         let description = NSPersistentStoreDescription()
-        description.url = URL(fileURLWithPath: "/dev/null")
-        let container = NSPersistentContainer(name: "Overload")
+        description.type = NSInMemoryStoreType
+        let container = NSPersistentContainer(name: "Overload", managedObjectModel: sharedCoreDataTestModel)
         container.persistentStoreDescriptions = [description]
         container.loadPersistentStores { _, error in
             if let error = error as NSError? {

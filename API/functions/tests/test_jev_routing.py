@@ -206,8 +206,12 @@ def test_recommendation_asks_one_noul_per_type_in_a_single_request():
     state, questions = ask.await_args.args
     assert set(questions) == set(mtr.MOVEMENT_TYPES)
     assert all(isinstance(q, Noul) for q in questions.values())
-    # The rules travel with every question as shared framing.
-    assert mtr._JEV_RULES[0] in questions["push"].instructions["instructions"]
+    # The rules travel with every question as shared framing. pydantic-ai
+    # decides which key of the question payload carries them ("instructions"
+    # before 2.50, "background" since), so check the payload's values rather
+    # than pinning the test to one release's key name.
+    for question in questions.values():
+        assert "\n".join(mtr._JEV_RULES) in question.instructions.values()
     judged = json.loads(state)
     assert judged["user_notes"] == "sore shoulders"
     assert judged["training_history"][0]["movementTypes"] == ["legs"]

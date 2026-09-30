@@ -13,8 +13,8 @@ struct ListServiceTests {
 
     private func createContext() -> NSManagedObjectContext {
         let description = NSPersistentStoreDescription()
-        description.url = URL(fileURLWithPath: "/dev/null")
-        let container = NSPersistentContainer(name: "Overload")
+        description.type = NSInMemoryStoreType
+        let container = NSPersistentContainer(name: "Overload", managedObjectModel: sharedCoreDataTestModel)
         container.persistentStoreDescriptions = [description]
         container.loadPersistentStores { _, error in
             if let error = error as NSError? {
@@ -38,6 +38,7 @@ struct ListServiceTests {
         timestamp: Date
     ) -> Lift {
         let lift = Lift(context: context)
+        lift.id = UUID()
         lift.exercise = exercise
         lift.reps = 10
         lift.sets = 3
