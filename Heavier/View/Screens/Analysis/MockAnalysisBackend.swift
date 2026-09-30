@@ -260,7 +260,7 @@ enum MockAnalysisStore {
     /// copy of the model every time, and two live copies make Core Data's
     /// class-to-entity lookup ambiguous — `+[Exercise entity]` starts logging
     /// "failed to find a unique match", and inserting by subclass can trap.
-    private static let model: NSManagedObjectModel? = {
+    static let model: NSManagedObjectModel? = {
         guard let url = Bundle.main.url(forResource: Constants.modelName, withExtension: "momd"),
               let model = NSManagedObjectModel(contentsOf: url) else {
             assertionFailure("Mock analysis store couldn't load the \(Constants.modelName) model")
@@ -271,7 +271,7 @@ enum MockAnalysisStore {
 
     static func container(seeded: Bool = true) -> NSPersistentContainer {
         let description = NSPersistentStoreDescription()
-        description.url = URL(fileURLWithPath: "/dev/null")
+        description.type = NSInMemoryStoreType
 
         let container: NSPersistentContainer
         if let model {

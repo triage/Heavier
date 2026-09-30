@@ -12,6 +12,7 @@ import CoreData
 fileprivate extension Lift {
     convenience init(context: NSManagedObjectContext, exercise: Exercise, reps: Int16, sets: Int16, weight: Float) {
         self.init(context: context)
+        self.id = UUID()
         self.reps = reps
         self.sets = sets
         self.weight = weight
@@ -19,12 +20,11 @@ fileprivate extension Lift {
     }
 }
 
-
 class TestCoreDataStack: NSObject {
     lazy var persistentContainer: NSPersistentContainer = {
         let description = NSPersistentStoreDescription()
-        description.url = URL(fileURLWithPath: "/dev/null")
-        let container = NSPersistentContainer(name: "Overload")
+        description.type = NSInMemoryStoreType
+        let container = NSPersistentContainer(name: "Overload", managedObjectModel: sharedCoreDataTestModel)
         container.persistentStoreDescriptions = [description]
         container.loadPersistentStores { _, error in
             if let error = error as NSError? {
@@ -44,6 +44,7 @@ struct RecordLiftIntentTests {
     func createExercise(context: NSManagedObjectContext) -> Exercise {
         let exercise = Exercise(context: context)
         exercise.name = "Test"
+        exercise.id = UUID()
         return exercise
     }
     
