@@ -29,7 +29,7 @@ from firebase_functions import logger
 # Anthropic list pricing per 1M tokens, USD.
 # https://www.anthropic.com/pricing — confirm before merging the infra commit.
 PRICING: dict[str, dict[str, float]] = {
-    "claude-sonnet-4-5-20250929": {"input": 3.00, "output": 15.00},
+    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
     "claude-haiku-4-5-20251001": {"input": 1.00, "output": 5.00},
     "claude-opus-5": {"input": 5.00, "output": 25.00},
     "claude-fable-5": {"input": 10.00, "output": 50.00},

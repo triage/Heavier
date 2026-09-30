@@ -21,7 +21,7 @@ from typing import Any
 
 from pydantic_ai import CachePoint
 
-from llm_agents import lazy_agent
+from llm_agents import lazy_agent, sonnet_model_settings
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from utils import response_language_name
 
@@ -32,6 +32,7 @@ AGENT = lazy_agent(
     model_id=CLAUDE_SONNET_MODEL,
     output_type=str,
     max_tokens=MAX_TOKENS_LONG_RESPONSE,
+    model_settings=sonnet_model_settings(MAX_TOKENS_LONG_RESPONSE),
 )
 
 _STATIC_INSTRUCTIONS = """

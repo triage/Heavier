@@ -7,7 +7,7 @@ from typing import Optional
 from pydantic import BaseModel, Field
 from pydantic_ai import CachePoint
 
-from llm_agents import lazy_agent
+from llm_agents import lazy_agent, sonnet_model_settings
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from usage_logger import track
 from utils import response_language_name
@@ -38,6 +38,7 @@ _AGENT = lazy_agent(
     model_id=CLAUDE_SONNET_MODEL,
     output_type=WorkoutPlanOutput,
     max_tokens=MAX_TOKENS_LONG_RESPONSE,
+    model_settings=sonnet_model_settings(MAX_TOKENS_LONG_RESPONSE),
 )
 
 
