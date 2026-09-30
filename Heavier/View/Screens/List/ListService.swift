@@ -30,17 +30,22 @@ public class ListService {
     /// Orders fetched exercises by most-recently-lifted first, then surfaces a direct
     /// name match (or an "add new" placeholder row) at the top of the list.
     public func rows(from exercises: [Exercise], query: String) -> [AnyHashable] {
-        var rows: [AnyHashable] = exercises.sorted {
-            if $0.lastLiftDate != nil && $1.lastLiftDate == nil {
-                return true
-            } else if $0.lastLiftDate == nil && $1.lastLiftDate != nil {
-                return false
+        // Read each date once up front: the comparator runs O(n log n) times, and a date not yet
+        // cached costs a fetch.
+        var rows: [AnyHashable] = exercises
+            .map { (exercise: $0, date: $0.lastLiftDate) }
+            .sorted {
+                if $0.date != nil && $1.date == nil {
+                    return true
+                } else if $0.date == nil && $1.date != nil {
+                    return false
+                }
+                guard let first = $0.date, let second = $1.date else {
+                    return false
+                }
+                return first > second
             }
-            guard let first = $0.lastLiftDate, let second = $1.lastLiftDate else {
-                return false
-            }
-            return first > second
-        }
+            .map(\.exercise)
 
         if let directMatch = exercises.first(where: { $0.name?.lowercased() == query.lowercased() }),
            let index = rows.firstIndex(of: directMatch) {

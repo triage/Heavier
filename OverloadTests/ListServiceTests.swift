@@ -193,6 +193,54 @@ struct ListServiceTests {
         #expect(exercise.lastLift === laterLift)
     }
 
+    @Test func lastLiftIsNilForExerciseWithoutLifts() async throws {
+        let context = createContext()
+        let exercise = createExercise(context: context, name: "Bench Press")
+        try context.save()
+
+        #expect(exercise.lastLift == nil)
+    }
+
+    @Test func lastLiftIsNewestByTimestampNotInsertionOrder() async throws {
+        let context = createContext()
+        let now = Date()
+
+        let exercise = createExercise(context: context, name: "Bench Press")
+        let newest = createLift(context: context, exercise: exercise, timestamp: now)
+        createLift(context: context, exercise: exercise, timestamp: now.addingTimeInterval(-60 * 60))
+        try context.save()
+
+        #expect(exercise.lastLift === newest)
+    }
+
+    @Test func lastLiftIgnoresOtherExercisesLifts() async throws {
+        let context = createContext()
+        let now = Date()
+
+        let bench = createExercise(context: context, name: "Bench Press")
+        let benchLift = createLift(context: context, exercise: bench, timestamp: now.addingTimeInterval(-60 * 60))
+        let squat = createExercise(context: context, name: "Squat")
+        createLift(context: context, exercise: squat, timestamp: now)
+        try context.save()
+
+        #expect(bench.lastLift === benchLift)
+    }
+
+    @Test func invalidatedExerciseIsInvalidated() async throws {
+        let context = createContext()
+        let now = Date()
+
+        let exercise = createExercise(context: context, name: "Bench Press")
+        let earlierLift = createLift(context: context, exercise: exercise, timestamp: now.addingTimeInterval(-60 * 60))
+        try context.save()
+        #expect(exercise.lastLift === earlierLift)
+
+        let laterLift = createLift(context: context, exercise: exercise, timestamp: now)
+        Exercise.invalidateLiftCaches(forChangesIn: [NSInvalidatedObjectsKey: Set<NSManagedObject>([exercise, laterLift])])
+
+        #expect(exercise.lastLift === laterLift)
+    }
+
     @Test func movesExerciseToTopAfterSavingNewLift() async throws {
         Exercise.observeLiftChanges()
         let context = createContext()

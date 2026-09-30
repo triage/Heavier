@@ -68,6 +68,9 @@ extension Exercise {
     /// Invalidates the caches of every exercise touched by a context change: the exercises
     /// themselves, and the exercises owning any changed lifts. A deleted lift may already have
     /// lost its `exercise`, but its exercise is then reported as updated (its `lifts` changed).
+    ///
+    /// Invalidated lifts are skipped: their data is gone, so reading `exercise` would fire a
+    /// fault Core Data can no longer fulfill. Their exercise is reported alongside them.
     static func invalidateLiftCaches(forChangesIn userInfo: [AnyHashable: Any]) {
         for key in liftChangeKeys {
             guard let objects = userInfo[key] as? Set<NSManagedObject> else {
@@ -76,7 +79,7 @@ extension Exercise {
             for object in objects {
                 if let exercise = object as? Exercise {
                     exercise.invalidateLiftCaches()
-                } else if let lift = object as? Lift {
+                } else if key != NSInvalidatedObjectsKey, let lift = object as? Lift {
                     lift.exercise?.invalidateLiftCaches()
                 }
             }
@@ -126,29 +129,33 @@ extension Exercise {
         return fetchRequest
     }
     
+    /// The exercise's most recent lift by timestamp. `timestamp` is required by the model, so
+    /// only a lift not yet saved can lack one, and such a lift is never the most recent.
+    ///
+    /// Cached, and on a miss fetched with a limit of one rather than by sorting `lifts`: sorting
+    /// fires the fault of every lift the exercise has, and the Exercises list re-sorts on this for
+    /// every exercise whenever a change (an iCloud import batch, a Siri save) invalidates the
+    /// cache - which loaded most of the user's history on the main thread each time.
     var lastLift: Lift? {
         if let cached = Exercise.lastLiftCache.object(forKey: self) {
             return cached
         }
-        guard let lifts = lifts?.array as? [Lift] else {
+        // Checked first because a miss can't be cached: a never-lifted exercise would otherwise
+        // cost a fetch on every read. Only fires the relationship fault, not the lifts' own.
+        guard let context = managedObjectContext, let lifts, lifts.count > 0 else {
             return nil
         }
-        let mostRecent = lifts.sorted {
-
-            if $0.timestamp != nil && $1.timestamp == nil {
-                return true
-            } else if $0.timestamp == nil && $1.timestamp != nil {
-                return false
-            }
-
-            guard let first = $0.timestamp, let second = $1.timestamp else {
-                return true
-            }
-            return first > second
-        }.first
-        if let mostRecent {
-            Exercise.lastLiftCache.setObject(mostRecent, forKey: self)
+        let fetchRequest: NSFetchRequest<Lift> = Lift.fetchRequest()
+        fetchRequest.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            Lift.CoreData.Predicate.exercise(self),
+            NSPredicate(format: "%K != nil", #keyPath(Lift.timestamp))
+        ])
+        fetchRequest.sortDescriptors = [Lift.CoreData.SortDescriptor.timestamp(ascending: false)]
+        fetchRequest.fetchLimit = 1
+        guard let mostRecent = (try? context.fetch(fetchRequest))?.first else {
+            return nil
         }
+        Exercise.lastLiftCache.setObject(mostRecent, forKey: self)
         return mostRecent
     }
 }
