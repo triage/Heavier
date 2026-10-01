@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+¡Gracias por usar Heavier! En la versión 1.44.0 incluimos algunas correcciones de errores necesarias y mejoras de rendimiento.

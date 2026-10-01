@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavier를 이용해 주셔서 감사합니다! 1.44.0 버전에서는 필요한 버그 수정과 성능 개선이 이루어졌습니다.

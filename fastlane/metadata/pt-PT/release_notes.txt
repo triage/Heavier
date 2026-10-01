@@ -1,1 +1,1 @@
-Obrigado por usar o Heavier! Na versão 1.35.0, atualizamos nossas recomendações para o treino de hoje, adicionando exercícios e objetivos recomendados!
+Obrigado por utilizar o Heavier! Na versão 1.44.0, incluímos algumas correções de erros necessárias e melhorias de desempenho.
