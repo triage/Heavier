@@ -90,29 +90,29 @@ git push origin release-{RELEASE_VERSION}
 
 ### 7. Upload release notes to App Store Connect
 
-Read App Store Connect credentials from `~/.claude/settings.json`:
+Read App Store Connect credentials from the `env` block of `~/.claude/settings.json`:
 
 ```json
 {
-  "ios": {
-    "asc_key_id": "ABC123XYZ",
-    "asc_issuer_id": "12345678-1234-1234-1234-123456789012",
-    "asc_key_filepath": "/Users/username/.appstoreconnect/AuthKey_ABC123XYZ.p8"
+  "env": {
+    "ASC_KEY_ID": "ABC123XYZ",
+    "ASC_ISSUER_ID": "12345678-1234-1234-1234-123456789012",
+    "ASC_KEY_FILEPATH": "~/.apple/AuthKey_ABC123XYZ.p8"
   }
 }
 ```
 
-Then run the fastlane lane with these credentials as parameters:
+These are already exported into the shell environment, so just run:
 
 ```bash
 bundle exec fastlane upload_release_notes \
   version:{RELEASE_VERSION} \
-  asc_key_id:{ASC_KEY_ID from settings.json} \
-  asc_issuer_id:{ASC_ISSUER_ID from settings.json} \
-  asc_key_filepath:{ASC_KEY_FILEPATH from settings.json}
+  asc_key_id:$ASC_KEY_ID \
+  asc_issuer_id:$ASC_ISSUER_ID \
+  asc_key_filepath:$ASC_KEY_FILEPATH
 ```
 
-**Note:** If credentials are not found in `~/.claude/settings.json`, inform the user that they need to set up their App Store Connect API credentials in that file.
+**Note:** If these env vars are not found in `~/.claude/settings.json`, inform the user that they need to set up their App Store Connect API credentials there.
 
 ### 8. Confirm and summarise
 
