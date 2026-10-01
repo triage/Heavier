@@ -6,7 +6,7 @@ from pydantic_ai import CachePoint
 
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
-from llm_agents import lazy_agent
+from llm_agents import lazy_agent, sonnet_model_settings
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
@@ -28,6 +28,7 @@ _AGENT = lazy_agent(
     model_id=CLAUDE_SONNET_MODEL,
     output_type=ExerciseGoalOutput,
     max_tokens=MAX_TOKENS_DEFAULT,
+    model_settings=sonnet_model_settings(MAX_TOKENS_DEFAULT),
 )
 
 

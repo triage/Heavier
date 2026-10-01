@@ -23,7 +23,7 @@ def test_cost_haiku_round_numbers():
 
 
 def test_cost_sonnet_round_numbers():
-    assert _compute_cost("claude-sonnet-4-5-20250929", 1_000_000, 1_000_000) == 18.0
+    assert _compute_cost("claude-sonnet-5-5", 1_000_000, 1_000_000) == 12.0
 
 
 def test_cost_unknown_model_is_zero():
@@ -37,40 +37,40 @@ def test_cost_proportional():
 
 
 def test_cost_includes_cache_write_at_5m_multiplier():
-    # 1M cache-write tokens on sonnet @ $3/Mtok input rate * 1.25 = 3.75
+    # 1M cache-write tokens on sonnet @ $2/Mtok input rate * 1.25 = 2.5
     cost = _compute_cost(
-        "claude-sonnet-4-5-20250929", 0, 0, cache_write_tokens=1_000_000, cache_ttl="5m"
+        "claude-sonnet-5-5", 0, 0, cache_write_tokens=1_000_000, cache_ttl="5m"
     )
-    assert cost == pytest.approx(3.75, abs=1e-6)
+    assert cost == pytest.approx(2.5, abs=1e-6)
 
 
 def test_cost_includes_cache_write_at_1h_multiplier():
-    # 1M cache-write tokens on sonnet @ $3/Mtok input rate * 2.0 = 6.0
+    # 1M cache-write tokens on sonnet @ $2/Mtok input rate * 2.0 = 4.0
     cost = _compute_cost(
-        "claude-sonnet-4-5-20250929", 0, 0, cache_write_tokens=1_000_000, cache_ttl="1h"
+        "claude-sonnet-5-5", 0, 0, cache_write_tokens=1_000_000, cache_ttl="1h"
     )
-    assert cost == pytest.approx(6.0, abs=1e-6)
+    assert cost == pytest.approx(4.0, abs=1e-6)
 
 
 def test_cost_includes_cache_read_at_discounted_rate():
-    # 1M cache-read tokens on sonnet @ $3/Mtok input rate * 0.1 = 0.3
+    # 1M cache-read tokens on sonnet @ $2/Mtok input rate * 0.1 = 0.2
     cost = _compute_cost(
-        "claude-sonnet-4-5-20250929", 0, 0, cache_read_tokens=1_000_000
+        "claude-sonnet-5-5", 0, 0, cache_read_tokens=1_000_000
     )
-    assert cost == pytest.approx(0.3, abs=1e-6)
+    assert cost == pytest.approx(0.2, abs=1e-6)
 
 
 def test_cost_sums_all_four_disjoint_token_buckets():
     cost = _compute_cost(
-        "claude-sonnet-4-5-20250929",
+        "claude-sonnet-5-5",
         input_tokens=1_000_000,
         output_tokens=1_000_000,
         cache_write_tokens=1_000_000,
         cache_read_tokens=1_000_000,
         cache_ttl="5m",
     )
-    # 3.0 (input) + 15.0 (output) + 3.75 (cache write) + 0.3 (cache read)
-    assert cost == pytest.approx(22.05, abs=1e-6)
+    # 2.0 (input) + 10.0 (output) + 2.5 (cache write) + 0.2 (cache read)
+    assert cost == pytest.approx(14.7, abs=1e-6)
 
 
 class _FakeUsage:
@@ -132,7 +132,7 @@ def test_track_emits_structured_log(monkeypatch):
 def test_track_emits_cache_tokens_and_uses_ttl_multiplier(monkeypatch):
     captured = _capture_logs(monkeypatch)
 
-    with track("workout_summary", "claude-sonnet-4-5-20250929", cache_ttl="1h") as t:
+    with track("workout_summary", "claude-sonnet-5-5", cache_ttl="1h") as t:
         t.record(
             _FakeUsage(
                 input_tokens=100,
@@ -146,7 +146,7 @@ def test_track_emits_cache_tokens_and_uses_ttl_multiplier(monkeypatch):
     assert payload["cache_write_tokens"] == 2000
     assert payload["cache_read_tokens"] == 8000
     expected = _compute_cost(
-        "claude-sonnet-4-5-20250929", 100, 50, 2000, 8000, cache_ttl="1h"
+        "claude-sonnet-5-5", 100, 50, 2000, 8000, cache_ttl="1h"
     )
     assert payload["cost_usd"] == pytest.approx(expected, abs=1e-9)
 
@@ -154,7 +154,7 @@ def test_track_emits_cache_tokens_and_uses_ttl_multiplier(monkeypatch):
 def test_track_handles_missing_usage(monkeypatch):
     captured = _capture_logs(monkeypatch)
 
-    with track("workout_summary", "claude-sonnet-4-5-20250929"):
+    with track("workout_summary", "claude-sonnet-5-5"):
         pass
 
     payload = captured[0]
@@ -173,7 +173,7 @@ def test_track_handles_alt_field_names(monkeypatch):
         "requests": 1,
     })()
 
-    with track("exercise_goal", "claude-sonnet-4-5-20250929") as t:
+    with track("exercise_goal", "claude-sonnet-5-5") as t:
         t.record(alt)
 
     payload = captured[0]
@@ -191,7 +191,7 @@ def test_track_marks_a_failed_call_and_names_the_error(monkeypatch):
     captured = _capture_logs(monkeypatch)
 
     with pytest.raises(TimeoutError):
-        with track("workout_summary", "claude-sonnet-4-5-20250929"):
+        with track("workout_summary", "claude-sonnet-5-5"):
             raise TimeoutError("upstream took too long")
 
     assert len(captured) == 1
@@ -206,7 +206,7 @@ def test_track_records_a_failure_after_usage_was_reported(monkeypatch):
     captured = _capture_logs(monkeypatch)
 
     with pytest.raises(RuntimeError):
-        with track("workout_trends_stream", "claude-sonnet-4-5-20250929") as t:
+        with track("workout_trends_stream", "claude-sonnet-5-5") as t:
             t.record(_FakeUsage(input_tokens=1000, output_tokens=200))
             raise RuntimeError("connection reset")
 
@@ -222,7 +222,7 @@ def test_track_records_cancellation_as_a_failure(monkeypatch):
     captured = _capture_logs(monkeypatch)
 
     with pytest.raises(KeyboardInterrupt):
-        with track("workout_summary_stream", "claude-sonnet-4-5-20250929"):
+        with track("workout_summary_stream", "claude-sonnet-5-5"):
             raise KeyboardInterrupt()
 
     assert captured[0]["ok"] is False
@@ -235,7 +235,7 @@ def test_track_reraises_the_original_exception(monkeypatch):
     sentinel = ValueError("the original")
 
     with pytest.raises(ValueError) as caught:
-        with track("exercise_goal", "claude-sonnet-4-5-20250929"):
+        with track("exercise_goal", "claude-sonnet-5-5"):
             raise sentinel
 
     assert caught.value is sentinel

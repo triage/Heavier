@@ -22,11 +22,12 @@ from functools import lru_cache
 from typing import Any, Callable, Iterator, Sequence
 
 from pydantic_ai import Agent
-from pydantic_ai.models.anthropic import AnthropicModel
+from pydantic_ai.models.anthropic import AnthropicModel, AnthropicModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.settings import ModelSettings
 
 from error_logging import log_exception
+from model_config import CLAUDE_SONNET_THINKING
 from usage_logger import track
 
 
@@ -61,6 +62,18 @@ def _model(model_id: str) -> AnthropicModel:
     a client built around the stale value for the life of the process.
     """
     return _model_for_key(model_id, _api_key())
+
+
+def sonnet_model_settings(max_tokens: int) -> AnthropicModelSettings:
+    """Model settings for the `CLAUDE_SONNET_MODEL` agents: thinking off.
+
+    See `CLAUDE_SONNET_THINKING` for why. Pass as `model_settings=` to
+    `lazy_agent`/`build_agent`.
+    """
+    return AnthropicModelSettings(
+        max_tokens=max_tokens,
+        anthropic_thinking=CLAUDE_SONNET_THINKING,  # type: ignore[typeddict-item]
+    )
 
 
 def build_agent(
