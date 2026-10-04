@@ -7,7 +7,9 @@ addendum so the model returns validated JSON matching LiftParams.
 """
 from __future__ import annotations
 
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, field_validator
 
 from llm_agents import lazy_agent
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
@@ -16,15 +18,38 @@ from usage_logger import track
 FUNCTION_NAME = "lift_resolve_params"
 
 
+WeightUnits = Literal["lb", "kg"]
+
+# Spellings the model might return for weightUnits despite the prompt asking
+# for "lb"/"kg". Anything else is treated as "not spoken" (None), so a stray
+# value can never flip the unit the client records in.
+_WEIGHT_UNIT_ALIASES: dict[str, WeightUnits] = {
+    "lb": "lb", "lbs": "lb", "pound": "lb", "pounds": "lb",
+    "kg": "kg", "kgs": "kg", "kilo": "kg", "kilos": "kg",
+    "kilogram": "kg", "kilograms": "kg",
+}
+
+
 class LiftParams(BaseModel):
     """Structured lift extraction. Field names match the iOS wire contract."""
     exercise: str | None = None
     weight: float | None = None
+    # The unit the user explicitly spoke for the weight ("lb" or "kg"), or None
+    # when no unit was said. The client falls back to the user's unit setting
+    # when this is None.
+    weightUnits: WeightUnits | None = None
     sets: int | None = None
     reps: int | None = None
     movementType: str | None = None
     isBodyweight: bool = False
     inputUnclear: bool = False
+
+    @field_validator("weightUnits", mode="before")
+    @classmethod
+    def _normalize_weight_units(cls, value: object) -> WeightUnits | None:
+        if not isinstance(value, str):
+            return None
+        return _WEIGHT_UNIT_ALIASES.get(value.strip().lower().rstrip("."))
 
 
 _AGENT = lazy_agent(
@@ -70,7 +95,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
 
     return f"""
         Weightlifting
-        Analyze and respond in JSON: {{ weight, reps, sets, exercise, isBodyweight, inputUnclear }}
+        Analyze and respond in JSON: {{ weight, weightUnits, reps, sets, exercise, isBodyweight, inputUnclear }}
         Return only JSON
         Any value could be null
         Remove plurals from the exercise name
@@ -85,6 +110,13 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         For bodyweight exercises, weight should be null unless the user explicitly mentions added weight.
         If the user mentions added weight for a typically bodyweight exercise, set isBodyweight to false.
         isBodyweight must be a JSON boolean (true/false), NEVER a string.
+        IMPORTANT - Weight Units:
+        Set "weightUnits" to the unit the user explicitly SAID for the weight, in any language:
+        - "lb" for pounds (e.g. "pounds", "pound", "lbs", "libras", "Pfund", "ポンド")
+        - "kg" for kilograms (e.g. "kilograms", "kilos", "kilo", "kg", "kilogramos", "Kilo", "キロ")
+        - null when no unit is spoken (e.g. "at 135"). NEVER guess a unit from the language, the exercise, or the size of the number.
+        Return the weight exactly as spoken — NEVER convert between pounds and kilograms.
+        weightUnits must be exactly "lb", "kg", or null.
         {recent_context}
 
         IMPORTANT - Multilingual Input:
@@ -126,55 +158,63 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         inputUnclear must be a JSON boolean (true/false), NEVER a string.
         ---
         Example (English): "I did deadlift, 1 set of 10 at 225 pounds"
-        Result: {{ weight: 225, sets: 1, reps: 10, exercise: "deadlift", movementType: "legs", isBodyweight: false, inputUnclear: false }}
+        Result: {{ weight: 225, weightUnits: "lb", sets: 1, reps: 10, exercise: "deadlift", movementType: "legs", isBodyweight: false, inputUnclear: false }}
         ---
         Example (English): "2 sets of 10 at 300 pounds"
-        Result: {{ weight: 300, sets: 2, reps: 10, exercise: null, isBodyweight: false }}
+        Result: {{ weight: 300, weightUnits: "lb", sets: 2, reps: 10, exercise: null, isBodyweight: false }}
         ---
         Example (English - garbled): "Standing table pulled over one set of wraps at 60 pounds"
-        Result: {{ weight: 60, sets: 1, reps: null, exercise: "cable pull over", movementType: "pull", isBodyweight: false }}
+        Result: {{ weight: 60, weightUnits: "lb", sets: 1, reps: null, exercise: "cable pull over", movementType: "pull", isBodyweight: false }}
         Reasoning: "wraps" is likely "reps" but no number is stated, so reps is null. "table pulled over" is likely "cable pull over".
         ---
         Example (Spanish): "Press de banca, 2 series de 8 a 100 kilos"
-        Result: {{ weight: 100, sets: 2, reps: 8, exercise: "press de banca", movementType: "push", isBodyweight: false }}
+        Result: {{ weight: 100, weightUnits: "kg", sets: 2, reps: 8, exercise: "press de banca", movementType: "push", isBodyweight: false }}
         Reasoning: Keep exercise name in Spanish. "series" means sets, "kilos" is the weight unit.
         ---
         Example (German): "Kreuzheben, 3 Sätze von 5 bei 150 Kilo"
-        Result: {{ weight: 150, sets: 3, reps: 5, exercise: "kreuzheben", movementType: "legs", isBodyweight: false }}
+        Result: {{ weight: 150, weightUnits: "kg", sets: 3, reps: 5, exercise: "kreuzheben", movementType: "legs", isBodyweight: false }}
         Reasoning: Keep exercise name in German. "Sätze" means sets, "Kilo" is the weight unit.
         ---
         Example (Japanese): "ベンチプレス、2セット、10回、80キロ"
-        Result: {{ weight: 80, sets: 2, reps: 10, exercise: "ベンチプレス", movementType: "push", isBodyweight: false }}
+        Result: {{ weight: 80, weightUnits: "kg", sets: 2, reps: 10, exercise: "ベンチプレス", movementType: "push", isBodyweight: false }}
         Reasoning: Keep exercise name in Japanese. "セット" means sets, "回" means reps, "キロ" is the weight unit.
         ---
         Example (English): "Let's pull down, 2 sets of 10 at 300 pounds"
-        Result: {{ weight: 300, sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull", isBodyweight: false }}
+        Result: {{ weight: 300, weightUnits: "lb", sets: 2, reps: 10, exercise: "lat pull down", movementType: "pull", isBodyweight: false }}
         ---
         Example (English): "5 reps of barbell bench press"
-        Result: {{ weight: null, sets: null, reps: 5, exercise: "barbell bench press", movementType: "push", isBodyweight: false }}
+        Result: {{ weight: null, weightUnits: null, sets: null, reps: 5, exercise: "barbell bench press", movementType: "push", isBodyweight: false }}
+        ---
+        Example (English - kilograms): "Squat 3 sets of 5 at 20 kilograms"
+        Result: {{ weight: 20, weightUnits: "kg", sets: 3, reps: 5, exercise: "squat", movementType: "legs", isBodyweight: false }}
+        Reasoning: The user explicitly said "kilograms", so weightUnits is "kg". The weight stays 20 — never convert it.
+        ---
+        Example (English - no units): "Bench press 3 sets of 8 at 135"
+        Result: {{ weight: 135, weightUnits: null, sets: 3, reps: 8, exercise: "bench press", movementType: "push", isBodyweight: false }}
+        Reasoning: No unit was spoken, so weightUnits is null. Do not assume pounds.
         ---
         Example (English - bodyweight): "10 pull-ups"
-        Result: {{ weight: null, sets: null, reps: 10, exercise: "pull-up", movementType: "pull", isBodyweight: true }}
+        Result: {{ weight: null, weightUnits: null, sets: null, reps: 10, exercise: "pull-up", movementType: "pull", isBodyweight: true }}
         Reasoning: Pull-ups are a bodyweight exercise. No weight was mentioned, so weight is null. No set count was stated either, so sets is null — one set is an inference, and the rules above forbid inferring numbers.
         ---
         Example (English - bodyweight): "3 sets of 15 push-ups"
-        Result: {{ weight: null, sets: 3, reps: 15, exercise: "push-up", movementType: "push", isBodyweight: true }}
+        Result: {{ weight: null, weightUnits: null, sets: 3, reps: 15, exercise: "push-up", movementType: "push", isBodyweight: true }}
         Reasoning: Push-ups are a bodyweight exercise. No added weight mentioned.
         ---
         Example (English - bodyweight with added weight): "Weighted dips 3 sets of 8 at 45 pounds"
-        Result: {{ weight: 45, sets: 3, reps: 8, exercise: "weighted dip", movementType: "push", isBodyweight: false }}
+        Result: {{ weight: 45, weightUnits: "lb", sets: 3, reps: 8, exercise: "weighted dip", movementType: "push", isBodyweight: false }}
         Reasoning: Although dips are typically bodyweight, the user specified added weight, so isBodyweight is false.
         ---
         Example (English - written numbers): "Close grip cable row one set of nine reps at 158 pounds"
-        Result: {{ weight: 158, sets: 1, reps: 9, exercise: "close grip cable row", movementType: "pull", isBodyweight: false }}
+        Result: {{ weight: 158, weightUnits: "lb", sets: 1, reps: 9, exercise: "close grip cable row", movementType: "pull", isBodyweight: false }}
         Reasoning: "one" → 1, "nine" → 9. "cable roll" is likely "cable row". Always return numeric values, not strings.
         ---
         Example (English - garbled): "Bench press at wraps"
-        Result: {{ weight: null, sets: null, reps: null, exercise: "bench press", movementType: "push", isBodyweight: false, inputUnclear: false }}
+        Result: {{ weight: null, weightUnits: null, sets: null, reps: null, exercise: "bench press", movementType: "push", isBodyweight: false, inputUnclear: false }}
         Reasoning: "wraps" likely means "reps" but no number is mentioned, so reps is null. The exercise is still clearly identifiable, so inputUnclear is false.
         ---
         Example (English - badly garbled): "Play some squat of my Mexican 180 pounds"
-        Result: {{ weight: 180, sets: null, reps: null, exercise: null, movementType: null, isBodyweight: false, inputUnclear: true }}
+        Result: {{ weight: 180, weightUnits: "lb", sets: null, reps: null, exercise: null, movementType: null, isBodyweight: false, inputUnclear: true }}
         Reasoning: "Play some" and "my Mexican" are clearly Siri transcription errors. The input is too garbled to confidently identify the exercise or parameters. The user likely said something like "free motion squat, one set of 10 reps at 180 pounds" but Siri mangled it beyond reliable parsing.
         =====
         {query}

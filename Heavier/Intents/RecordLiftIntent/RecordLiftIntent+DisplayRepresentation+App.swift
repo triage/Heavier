@@ -45,7 +45,14 @@ extension RecordLiftIntent {
         return setsRemaining
     }
     
-    static func displayRepresentation(lift: Lift, recommendedLiftResponse: RecommendedLiftResponse?) -> String? {
+    /// The spoken summary after recording a lift.
+    /// - Parameter units: The unit to speak weights in. Defaults to the user's setting; Siri passes
+    ///   the unit the user spoke the lift in, so the reply (including today's goal) matches it.
+    static func displayRepresentation(
+        lift: Lift,
+        recommendedLiftResponse: RecommendedLiftResponse?,
+        units: Settings.Units = Settings().units
+    ) -> String? {
 
         guard let exercise = lift.exercise,
               let name = exercise.name else {
@@ -67,7 +74,7 @@ extension RecordLiftIntent {
             previousDate = liftsOnPreviousDay
         }
 
-        let units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
+        let unitsName = units.spokenName
 
         if lift.isBodyweight {
             return displayRepresentationBodyweight(
@@ -81,8 +88,8 @@ extension RecordLiftIntent {
 
         var volumeMessage: String = ""
         if let dailyVolume = dailyVolume,
-           let dailyVolumeFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: dailyVolume) as NSNumber) {
-            volumeMessage = String(localized: ", for a total daily volume of \(dailyVolumeFormatted) \(units)")
+           let dailyVolumeFormatted = NumberFormatter.Heavier.weightFormatter.string(from: units.weight(fromStoredWeight: dailyVolume) as NSNumber) {
+            volumeMessage = String(localized: ", for a total daily volume of \(dailyVolumeFormatted) \(unitsName)")
         }
 
         var message = String(localized: "Recorded \(name)\(volumeMessage).")
@@ -90,15 +97,16 @@ extension RecordLiftIntent {
         // With a goal, judge today against the goal only; volume is the fallback when there's no goal.
         if let recommendedLiftResponse = recommendedLiftResponse {
             let progress = GoalProgress(goal: recommendedLiftResponse, lifts: liftsToday ?? [])
+            let goalWeight = goalWeightDescription(recommendedLiftResponse, in: units)
             if progress.metGoal {
                 if let boost = boosts.randomElement() {
-                    message.append(String(localized: "\n\(boost) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units)!"))
+                    message.append(String(localized: "\n\(boost) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(goalWeight) \(unitsName)!"))
                 }
             } else if shouldSummarizePreviousVolume(liftsToday: liftsToday) {
                 if let previousMessage = previousVolumeSummary(previousDate: previousDate, liftsToday: liftsToday, units: units) {
                     message.append("\n\(previousMessage)")
                 }
-                message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(Int(recommendedLiftResponse.weight)) \(units).")
+                message.append("\nYour goal for today should be to lift \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(goalWeight) \(unitsName).")
             } else {
                 message.append(String(localized: "\nYou have \(Lift.setsDescription(progress.setsRemaining)) remaining."))
             }
@@ -106,7 +114,7 @@ extension RecordLiftIntent {
         }
 
         if let previousDate = previousDate, let dailyVolume = dailyVolume {
-            let remaining = Lift.localize(weight: previousDate.lifts.volume - dailyVolume)
+            let remaining = units.weight(fromStoredWeight: previousDate.lifts.volume - dailyVolume)
 
             if remaining > 0 {
                 if shouldSummarizePreviousVolume(liftsToday: liftsToday),
@@ -120,34 +128,52 @@ extension RecordLiftIntent {
                         message.append(String(localized: "\nYou have \(Lift.setsDescription(setsRemaining)) remaining."))
                     case .volume:
                         if let remainingFormatted = NumberFormatter.Heavier.weightFormatter.string(from: remaining as NSNumber) {
-                            message.append(String(localized: "\nYou have \(remainingFormatted) \(units) remaining."))
+                            message.append(String(localized: "\nYou have \(remainingFormatted) \(unitsName) remaining."))
                         }
                     }
                 }
             } else if
                 let excessFormatted = NumberFormatter.Heavier.weightFormatter.string(from: -1 * remaining as NSNumber),
                 let boost = boosts.randomElement() {
-                message.append(String(localized: "\n\(boost) You improved on your previous volume by \(excessFormatted) \(units)."))
+                message.append(String(localized: "\n\(boost) You improved on your previous volume by \(excessFormatted) \(unitsName)."))
             }
         }
         return message
     }
 
+    /// Today's goal weight, spoken in `units`.
+    ///
+    /// The goal comes back from the recommendation service in the user's unit setting
+    /// (`goalUnits`). In that unit it's spoken as-is; in the other unit it's converted and
+    /// rounded to a whole number, since 61.23 kilograms isn't a weight anyone loads.
+    static func goalWeightDescription(
+        _ goal: RecommendedLiftResponse,
+        in units: Settings.Units,
+        goalUnits: Settings.Units = Settings().units
+    ) -> String {
+        guard units != goalUnits else {
+            return "\(Int(goal.weight))"
+        }
+        let converted = goalUnits.convert(weight: goal.weight, to: units)
+        return NumberFormatter.Heavier.weightFormatter.string(from: converted as NSNumber) ?? "\(Int(converted.rounded()))"
+    }
+
     /// "On [date], you lifted X [units], and your biggest lift was ..." for the previous
     /// day this exercise was done. The biggest-lift clause is only added on the first lift of the day.
-    private static func previousVolumeSummary(previousDate: (date: Date, lifts: [Lift])?, liftsToday: [Lift]?, units: String) -> String? {
+    private static func previousVolumeSummary(previousDate: (date: Date, lifts: [Lift])?, liftsToday: [Lift]?, units: Settings.Units) -> String? {
+        let unitsName = units.spokenName
         guard let previousDate = previousDate,
               let dateFormatted = previousDate.date.localizedMonthDayRepresentation,
-              let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: previousDate.lifts.volume) as NSNumber) else {
+              let volumeMessage = NumberFormatter.Heavier.weightFormatter.string(from: units.weight(fromStoredWeight: previousDate.lifts.volume) as NSNumber) else {
             return nil
         }
         var maximumLiftMessage = ""
         if shouldAddMaximumMessage(lifts: liftsToday ?? []),
            let maximumLift = previousDate.lifts.maximumWeightLift,
-           let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: maximumLift.weight) as NSNumber) {
-            maximumLiftMessage = String(localized: ", and your biggest lift was \(Lift.setsDescription(Int(maximumLift.sets))) of \(maximumLift.reps) at \(weightFormatted) \(units)")
+           let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: units.weight(fromStoredWeight: maximumLift.weight) as NSNumber) {
+            maximumLiftMessage = String(localized: ", and your biggest lift was \(Lift.setsDescription(Int(maximumLift.sets))) of \(maximumLift.reps) at \(weightFormatted) \(unitsName)")
         }
-        return String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(units)\(maximumLiftMessage).")
+        return String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(unitsName)\(maximumLiftMessage).")
     }
 
     private static func displayRepresentationBodyweight(

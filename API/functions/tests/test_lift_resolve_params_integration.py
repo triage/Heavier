@@ -316,3 +316,32 @@ def test_minor_garble_not_flagged():
     assert_numeric_types(result)
     assert result["inputUnclear"] is False, \
         f"Expected inputUnclear=False for minor garble, got {result.get('inputUnclear')}"
+
+
+# --- Spoken weight units ---
+
+
+@requires_api_key
+def test_spoken_kilograms_return_kg_units():
+    """An explicitly spoken unit comes back as weightUnits, and the weight is not converted."""
+    result = resolve("Bench press 3 sets of 8 at 20 kilograms")
+
+    assert result["weight"] == 20, f"Expected weight=20 (unconverted), got {result['weight']}"
+    assert result["weightUnits"] == "kg", f"Expected weightUnits='kg', got {result['weightUnits']!r}"
+
+
+@requires_api_key
+def test_spoken_pounds_return_lb_units():
+    result = resolve("Deadlift 1 set of 5 at 225 pounds")
+
+    assert result["weight"] == 225
+    assert result["weightUnits"] == "lb", f"Expected weightUnits='lb', got {result['weightUnits']!r}"
+
+
+@requires_api_key
+def test_unspoken_units_return_null():
+    """No unit spoken means no unit returned — the client falls back to the user's setting."""
+    result = resolve("Lat pull down 3 sets of 10 at 120")
+
+    assert result["weight"] == 120
+    assert result["weightUnits"] is None, f"Expected weightUnits=None, got {result['weightUnits']!r}"

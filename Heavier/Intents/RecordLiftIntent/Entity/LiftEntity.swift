@@ -138,7 +138,8 @@ struct LiftEntity {
         }
     }
     
-    init?(lift: Lift, context _context: Context, recommended: RecommendedLiftResponse?) {
+    /// - Parameter units: The unit to speak weights in; Siri passes the unit the lift was spoken in.
+    init?(lift: Lift, context _context: Context, recommended: RecommendedLiftResponse?, units recordedUnits: Settings.Units = Settings().units) {
         guard let id = lift.id, let exercise = lift.exercise else {
             return nil
         }
@@ -156,11 +157,11 @@ struct LiftEntity {
         reps = lift.reps
         sets = lift.sets
         weight = lift.weight
-        units = Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
+        units = recordedUnits.spokenName
         query = nil
         self.recommended = recommended
         entryDate = lift.timestamp
-        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift, recommendedLiftResponse: recommended) {
+        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift, recommendedLiftResponse: recommended, units: recordedUnits) {
             message = AttributedString(displayRepresentation)
         } else {
             message = nil

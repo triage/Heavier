@@ -1,0 +1,89 @@
+//
+//  SpokenWeightUnitsTests.swift
+//  HeavierTests
+//
+
+import Testing
+@testable import Heavier
+import Foundation
+
+struct SpokenWeightUnitsTests {
+
+    private enum Constants {
+        /// Allowed float error after a lb/kg round trip
+        static let tolerance: Float = 0.001
+        /// Allowed error for the Double conversions
+        static let doubleTolerance = 0.001
+    }
+
+    private func decode(_ json: String) throws -> RecordLiftIntent.ParamsResolved {
+        try JSONDecoder().decode(RecordLiftIntent.ParamsResolved.self, from: Data(json.utf8))
+    }
+
+    // MARK: - Cloud function codes
+
+    @Test func codesMapToUnits() {
+        #expect(Settings.Units(spokenWeightUnitsCode: "kg") == .metric)
+        #expect(Settings.Units(spokenWeightUnitsCode: "lb") == .imperial)
+        #expect(Settings.Units(spokenWeightUnitsCode: "KG") == .metric)
+    }
+
+    @Test func missingOrUnknownCodeIsNil() {
+        #expect(Settings.Units(spokenWeightUnitsCode: nil) == nil)
+        #expect(Settings.Units(spokenWeightUnitsCode: "stone") == nil)
+    }
+
+    @Test func decodesSpokenKilograms() throws {
+        let params = try decode(#"{"name": "squat", "weight": 20, "weightUnits": "kg", "reps": 5, "sets": 3}"#)
+        #expect(params.spokenUnits == .metric)
+    }
+
+    @Test func responseWithoutWeightUnitsHasNoSpokenUnits() throws {
+        // Older cloud function deployments don't send weightUnits
+        let params = try decode(#"{"name": "squat", "weight": 20, "reps": 5, "sets": 3}"#)
+        #expect(params.spokenUnits == nil)
+    }
+
+    @Test func unitsWithoutWeightAreIgnored() throws {
+        let params = try decode(#"{"name": "squat", "weightUnits": "lb", "reps": 5}"#)
+        #expect(params.spokenUnits == nil)
+    }
+
+    // MARK: - Conversion
+
+    @Test func kilogramsAreStoredAsIs() {
+        #expect(Settings.Units.metric.storedWeight(fromWeight: 20) == 20)
+        #expect(Settings.Units.metric.weight(fromStoredWeight: 20) == 20)
+    }
+
+    @Test func poundsAreStoredAsKilograms() {
+        let stored = Settings.Units.imperial.storedWeight(fromWeight: 220.462)
+        #expect(abs(stored - 100) < Constants.tolerance)
+        #expect(abs(Settings.Units.imperial.weight(fromStoredWeight: stored) - 220.462) < Constants.tolerance)
+    }
+
+    @Test func convertsBetweenUnits() {
+        #expect(abs(Settings.Units.imperial.convert(weight: 220.462, to: .metric) - 100) < Constants.doubleTolerance)
+        #expect(abs(Settings.Units.metric.convert(weight: 100, to: .imperial) - 220.462) < Constants.doubleTolerance)
+        #expect(Settings.Units.metric.convert(weight: 62.5, to: .metric) == 62.5)
+    }
+
+    // MARK: - Goal replay
+
+    @Test func goalInSettingUnitsIsSpokenAsIs() {
+        let goal = RecommendedLiftResponse(weight: 135, reps: 8, sets: 3, change: nil, reason: nil)
+        #expect(RecordLiftIntent.goalWeightDescription(goal, in: .imperial, goalUnits: .imperial) == "135")
+    }
+
+    @Test func poundGoalIsSpokenInKilograms() {
+        // 135 lb ≈ 61.2 kg
+        let goal = RecommendedLiftResponse(weight: 135, reps: 8, sets: 3, change: nil, reason: nil)
+        #expect(RecordLiftIntent.goalWeightDescription(goal, in: .metric, goalUnits: .imperial) == "61")
+    }
+
+    @Test func kilogramGoalIsSpokenInPounds() {
+        // 60 kg ≈ 132.3 lb
+        let goal = RecommendedLiftResponse(weight: 60, reps: 8, sets: 3, change: nil, reason: nil)
+        #expect(RecordLiftIntent.goalWeightDescription(goal, in: .imperial, goalUnits: .metric) == "132")
+    }
+}

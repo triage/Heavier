@@ -104,3 +104,53 @@ def test_recent_exercise_short_circuits_vocab_lookup(mock_resolve, mock_parse):
     assert result["name_original"] == "barbell bench press"
     assert result["nameSource"] == "exact_recent"
     mock_resolve.assert_not_called()
+
+
+# --- weightUnits ---
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_spoken_kilograms_are_returned(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(
+        exercise="squat", weight=20, weightUnits="kg", sets=3, reps=5,
+    )
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req("squat 3 sets of 5 at 20 kilograms"))
+
+    assert result["weight"] == 20
+    assert result["weightUnits"] == "kg"
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_unspoken_units_are_null(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=135, sets=3, reps=5)
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req("squat 3 sets of 5 at 135"))
+
+    assert result["weightUnits"] is None
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_units_without_a_weight_are_dropped(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=None, weightUnits="lb", reps=5)
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req("squat 5 reps in pounds"))
+
+    assert result["weightUnits"] is None
+
+
+def test_weight_units_aliases_normalize():
+    assert LiftParams(weightUnits="Kilograms").weightUnits == "kg"
+    assert LiftParams(weightUnits="lbs.").weightUnits == "lb"
+    assert LiftParams(weightUnits="pounds").weightUnits == "lb"
+
+
+def test_unknown_weight_units_become_none():
+    assert LiftParams(weightUnits="stone").weightUnits is None
+    assert LiftParams(weightUnits=None).weightUnits is None
