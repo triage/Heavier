@@ -18,16 +18,11 @@ from usage_logger import track
 FUNCTION_NAME = "lift_resolve_params"
 
 
+# Language-neutral unit codes. Input can be in any language, so the model maps
+# whatever unit word was spoken to one of these codes; the server never matches
+# unit words itself.
 WeightUnits = Literal["lb", "kg"]
-
-# Spellings the model might return for weightUnits despite the prompt asking
-# for "lb"/"kg". Anything else is treated as "not spoken" (None), so a stray
-# value can never flip the unit the client records in.
-_WEIGHT_UNIT_ALIASES: dict[str, WeightUnits] = {
-    "lb": "lb", "lbs": "lb", "pound": "lb", "pounds": "lb",
-    "kg": "kg", "kgs": "kg", "kilo": "kg", "kilos": "kg",
-    "kilogram": "kg", "kilograms": "kg",
-}
+_WEIGHT_UNIT_CODES: frozenset[str] = frozenset(("lb", "kg"))
 
 
 class LiftParams(BaseModel):
@@ -46,10 +41,13 @@ class LiftParams(BaseModel):
 
     @field_validator("weightUnits", mode="before")
     @classmethod
-    def _normalize_weight_units(cls, value: object) -> WeightUnits | None:
+    def _only_unit_codes(cls, value: object) -> str | None:
+        """Anything other than a unit code counts as "no unit spoken", so a stray
+        value can never flip the unit the client records in."""
         if not isinstance(value, str):
             return None
-        return _WEIGHT_UNIT_ALIASES.get(value.strip().lower().rstrip("."))
+        code = value.strip().lower()
+        return code if code in _WEIGHT_UNIT_CODES else None
 
 
 _AGENT = lazy_agent(
@@ -111,10 +109,10 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         If the user mentions added weight for a typically bodyweight exercise, set isBodyweight to false.
         isBodyweight must be a JSON boolean (true/false), NEVER a string.
         IMPORTANT - Weight Units:
-        Set "weightUnits" to the unit the user explicitly SAID for the weight, in any language:
-        - "lb" for pounds (e.g. "pounds", "pound", "lbs", "libras", "Pfund", "ポンド")
-        - "kg" for kilograms (e.g. "kilograms", "kilos", "kilo", "kg", "kilogramos", "Kilo", "キロ")
-        - null when no unit is spoken (e.g. "at 135"). NEVER guess a unit from the language, the exercise, or the size of the number.
+        Set "weightUnits" to the unit the user explicitly SAID for the weight. The unit can be spoken in ANY language, as a word or an abbreviation; always map it to one of these language-neutral codes:
+        - "lb" for any word for pounds (e.g. "pounds", "libras", "Pfund", "livres", "ポンド", "фунтов")
+        - "kg" for any word for kilograms (e.g. "kilograms", "kilos", "Kilo", "kilogrammes", "キロ", "公斤", "кг")
+        - null when no unit is spoken (e.g. "at 135"). NEVER guess a unit from the language, the user's country, the exercise, or the size of the number.
         Return the weight exactly as spoken — NEVER convert between pounds and kilograms.
         weightUnits must be exactly "lb", "kg", or null.
         {recent_context}

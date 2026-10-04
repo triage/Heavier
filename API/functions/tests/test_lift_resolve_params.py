@@ -145,12 +145,19 @@ def test_units_without_a_weight_are_dropped(mock_resolve, mock_parse):
     assert result["weightUnits"] is None
 
 
-def test_weight_units_aliases_normalize():
-    assert LiftParams(weightUnits="Kilograms").weightUnits == "kg"
-    assert LiftParams(weightUnits="lbs.").weightUnits == "lb"
-    assert LiftParams(weightUnits="pounds").weightUnits == "lb"
+def test_weight_unit_codes_are_accepted():
+    assert LiftParams(weightUnits="kg").weightUnits == "kg"
+    assert LiftParams(weightUnits=" LB ").weightUnits == "lb"
 
 
-def test_unknown_weight_units_become_none():
-    assert LiftParams(weightUnits="stone").weightUnits is None
+def test_non_code_weight_units_become_none():
+    # The model maps spoken unit words (in any language) to codes; the server
+    # doesn't interpret unit words, so anything else is treated as unspoken.
+    assert LiftParams(weightUnits="kilograms").weightUnits is None
+    assert LiftParams(weightUnits="キロ").weightUnits is None
     assert LiftParams(weightUnits=None).weightUnits is None
+
+
+def test_weight_units_is_optional():
+    assert LiftParams(weight=20).weightUnits is None
+    assert "weightUnits" not in (LiftParams.model_json_schema().get("required") or [])

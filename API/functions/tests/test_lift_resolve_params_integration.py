@@ -345,3 +345,27 @@ def test_unspoken_units_return_null():
 
     assert result["weight"] == 120
     assert result["weightUnits"] is None, f"Expected weightUnits=None, got {result['weightUnits']!r}"
+
+
+@requires_api_key
+@pytest.mark.parametrize("query, weight, units", [
+    ("Press de banca, 3 series de 8 a 60 kilos", 60, "kg"),
+    ("Kreuzheben, 3 Sätze von 5 bei 225 Pfund", 225, "lb"),
+    ("Développé couché, 3 séries de 8 à 100 livres", 100, "lb"),
+    ("スクワット、3セット、5回、100キロ", 100, "kg"),
+    ("Жим лёжа, 3 подхода по 8, 70 кг", 70, "kg"),
+])
+def test_spoken_units_in_other_languages(query, weight, units):
+    """Units spoken in any language map to the language-neutral lb/kg codes."""
+    result = resolve(query)
+
+    assert result["weight"] == weight, f"Expected weight={weight} (unconverted), got {result['weight']}"
+    assert result["weightUnits"] == units, f"Expected weightUnits={units!r}, got {result['weightUnits']!r}"
+
+
+@requires_api_key
+def test_unspoken_units_in_another_language_return_null():
+    """Speaking a metric-country language is not a spoken unit."""
+    result = resolve("Kreuzheben, 3 Sätze von 5 bei 140")
+
+    assert result["weightUnits"] is None, f"Expected weightUnits=None, got {result['weightUnits']!r}"
