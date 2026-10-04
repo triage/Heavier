@@ -104,3 +104,60 @@ def test_recent_exercise_short_circuits_vocab_lookup(mock_resolve, mock_parse):
     assert result["name_original"] == "barbell bench press"
     assert result["nameSource"] == "exact_recent"
     mock_resolve.assert_not_called()
+
+
+# --- weightUnits ---
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_spoken_kilograms_are_returned(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(
+        exercise="squat", weight=20, weightUnits="kg", sets=3, reps=5,
+    )
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req("squat 3 sets of 5 at 20 kilograms"))
+
+    assert result["weight"] == 20
+    assert result["weightUnits"] == "kg"
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_unspoken_units_are_null(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=135, sets=3, reps=5)
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req("squat 3 sets of 5 at 135"))
+
+    assert result["weightUnits"] is None
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_units_without_a_weight_are_dropped(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=None, weightUnits="lb", reps=5)
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req("squat 5 reps in pounds"))
+
+    assert result["weightUnits"] is None
+
+
+def test_weight_unit_codes_are_accepted():
+    assert LiftParams(weightUnits="kg").weightUnits == "kg"
+    assert LiftParams(weightUnits=" LB ").weightUnits == "lb"
+
+
+def test_non_code_weight_units_become_none():
+    # The model maps spoken unit words (in any language) to codes; the server
+    # doesn't interpret unit words, so anything else is treated as unspoken.
+    assert LiftParams(weightUnits="kilograms").weightUnits is None
+    assert LiftParams(weightUnits="キロ").weightUnits is None
+    assert LiftParams(weightUnits=None).weightUnits is None
+
+
+def test_weight_units_is_optional():
+    assert LiftParams(weight=20).weightUnits is None
+    assert "weightUnits" not in (LiftParams.model_json_schema().get("required") or [])

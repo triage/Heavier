@@ -40,10 +40,6 @@ struct RecordLiftIntent: AppIntent {
         Summary("\(\.$message) \(\.$sets) sets of \(\.$reps) reps at \(\.$weight)")
     }
     
-    var units: String {
-        Settings().units == .imperial ? String(localized: "pounds") : String(localized: "kilograms")
-    }
-    
     struct ParamsResolved: Codable {
         let reps: Int?
         let sets: Int?
@@ -53,6 +49,16 @@ struct RecordLiftIntent: AppIntent {
         let nameSource: String?
         let isBodyweight: Bool?
         let inputUnclear: Bool?
+        /// "lb" or "kg" when the user spoke a unit for the weight; nil otherwise
+        let weightUnits: String?
+
+        /// The unit the user spoke the weight in, if they spoke one alongside a weight
+        var spokenUnits: Settings.Units? {
+            guard weight != nil else {
+                return nil
+            }
+            return Settings.Units(spokenWeightUnitsCode: weightUnits)
+        }
     }
     
     func confirmationDialog(exercise: Exercise, units: String, reps: Int? = nil, sets: Int? = nil, weight: Double? = nil) -> String? {
@@ -83,6 +89,9 @@ struct RecordLiftIntent: AppIntent {
         var resolvedAsBodyweight = false
         var nameOriginal: String? = nil
         var nameSource: String? = nil
+        // The unit the user spoke the weight in ("20 kilograms"). When set, the lift is confirmed,
+        // stored and replayed in it instead of the unit setting.
+        var spokenUnits: Settings.Units? = nil
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
@@ -100,6 +109,7 @@ struct RecordLiftIntent: AppIntent {
                         resolvedAsBodyweight = reparsed.isBodyweight ?? false
                         nameOriginal = reparsed.name_original
                         nameSource = reparsed.nameSource
+                        spokenUnits = reparsed.spokenUnits
                     }
                 } else {
                     self.reps = parsed.reps
@@ -109,6 +119,7 @@ struct RecordLiftIntent: AppIntent {
                     resolvedAsBodyweight = parsed.isBodyweight ?? false
                     nameOriginal = parsed.name_original
                     nameSource = parsed.nameSource
+                    spokenUnits = parsed.spokenUnits
                 }
 
                 let mostRecentLift = Lift.CoreData.mostRecent(context: context)
@@ -133,7 +144,8 @@ struct RecordLiftIntent: AppIntent {
 
                 // they can forget their weight, too
                 if weight == nil, !resolvedAsBodyweight, let lastWeight = mostRecentLift?.weight {
-                    self.weight = Double(lastWeight)
+                    // Stored weights are kilograms; confirm in the unit setting
+                    self.weight = Double(Lift.localize(weight: lastWeight))
                 }
             }
         } catch (let error) {
@@ -176,13 +188,15 @@ struct RecordLiftIntent: AppIntent {
             }
         }
         
+        let recordedUnits = spokenUnits ?? Settings().units
+
         guard let sets = sets,
               let reps = reps,
               let weight = weight,
               let name = name,
               let confirmationDialog = confirmationDialog(
                 exercise: exercise,
-                units: units,
+                units: recordedUnits.spokenName,
                 reps: reps,
                 sets: sets,
                 weight: weight
@@ -211,7 +225,7 @@ struct RecordLiftIntent: AppIntent {
         lift.timestamp = Date()
         lift.reps = Int16(reps)
         lift.sets = Int16(sets)
-        lift.weight = Lift.normalize(weight: Float(weight))
+        lift.weight = recordedUnits.storedWeight(fromWeight: Float(weight))
         lift.exercise = exercise
         try context.save() // Save changes on the background context
 
@@ -221,7 +235,8 @@ struct RecordLiftIntent: AppIntent {
         if let entity = LiftEntity(
             lift: lift,
             context: .record,
-            recommended: recommended
+            recommended: recommended,
+            units: recordedUnits
         ) {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": true, "name": exercise?.name ?? ""])
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])

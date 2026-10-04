@@ -1,5 +1,28 @@
 # Heavier iOS App - Development Guidelines
 
+## Internationalization (always applies)
+
+**Heavier is an internationalized app. Never assume the user speaks, types, or reads English, or uses imperial units.** This applies to the iOS app, the Siri intents, and the cloud functions (including LLM prompts).
+
+### User input (voice, text, LLM parsing)
+
+- Input can be in **any language**. Siri transcripts, exercise names, and spoken units may be Spanish, German, Japanese, Russian, etc.
+- **Never match English words in code** (e.g. a dict of `"pounds"`, `"kilos"`, `"reps"`, `"sets"`). Let the LLM interpret the input and return **language-neutral values**: numbers, booleans, and fixed codes like `"lb"`/`"kg"`. Server code validates those codes only.
+- LLM prompts must say the input can be in any language and give examples in several languages and scripts. Do not translate user content (e.g. exercise names) unless the feature requires it.
+- Never infer something from the input language or the user's locale that the user didn't say (e.g. German input does not mean kilograms).
+- Integration tests for parsing features should cover non-English input, not just English.
+
+### Output (UI, Siri dialogs, notifications)
+
+- All user-facing strings go through localization: `String(localized:)` / `LocalizedStringResource` in Swift, with entries in the string catalogs (`Heavier/Extensions/Combine/Localizable.xcstrings`). Never build user-facing sentences from hard-coded English fragments.
+- Format numbers, dates, and weights with locale-aware formatters (`NumberFormatter`, `DateFormatter`, the `NumberFormatter.Heavier` / `DateFormatter.Heaver` helpers), not string interpolation of raw values.
+- When a cloud function returns text shown to the user, pass the user's language (the app sends `preferredLanguage`) and have the response written in it.
+
+### Units
+
+- Weights are stored in **kilograms**. Show them in the user's unit setting (`Settings.Units`) unless the user explicitly chose another unit for that interaction (e.g. said "20 kilograms" to Siri).
+- Never hard-code pounds as the default unit in logic, prompts, or examples.
+
 ## Architecture Patterns
 
 ### Data Access in Views

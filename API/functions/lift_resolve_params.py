@@ -55,6 +55,9 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
         "name_original": exercise_name_original,
         "nameSource": name_source,
         "weight": parsed.weight,
+        # Only meaningful alongside a weight; the client uses the user's unit
+        # setting when this is null.
+        "weightUnits": parsed.weightUnits if parsed.weight is not None else None,
         "sets": parsed.sets,
         "reps": parsed.reps,
         "isBodyweight": parsed.isBodyweight,
