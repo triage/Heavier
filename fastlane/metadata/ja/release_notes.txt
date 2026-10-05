@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavierをご利用いただきありがとうございます！バージョン1.45.0では、Siri連携に関する不具合を修正しました。

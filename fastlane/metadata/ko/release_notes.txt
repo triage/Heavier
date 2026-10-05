@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Heavier를 이용해 주셔서 감사합니다! 1.45.0 버전에서는 Siri 연동과 관련된 버그를 수정했습니다.

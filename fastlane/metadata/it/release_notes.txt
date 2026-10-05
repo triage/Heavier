@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Grazie per aver scelto Heavier! Nella versione 1.45.0 abbiamo risolto alcuni bug relativi alla nostra integrazione con Siri.
