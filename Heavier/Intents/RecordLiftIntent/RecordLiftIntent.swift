@@ -212,31 +212,48 @@ struct RecordLiftIntent: AppIntent {
             throw RecordLiftIntentError.willNotCreate
         }
 
+        let storedWeight = recordedUnits.storedWeight(fromWeight: Float(weight))
+        let liftTimestamp = Date()
+        // Today's lifts including this one, so a freshly fetched goal comes back with today's
+        // progress toward it and no second round trip is needed
+        var todayLifts: [AnyLift] = exercise.liftsToday() ?? []
+        todayLifts.append(GoalProgressService.PendingLift(sets: Int16(sets), reps: Int16(reps), weight: storedWeight, timestamp: liftTimestamp))
+
         var recommended: RecommendedLiftResponse? = nil
-        
+        let recommendedLiftService = RecommendedLiftService(exercise: exercise, recommendedLift: nil)
         do {
-            recommended = try await RecommendedLiftService(exercise: exercise, recommendedLift: nil).fetchRecommendation()
+            recommended = try await recommendedLiftService.fetchRecommendation(todayLifts: todayLifts)
         } catch {
             /* noop */
         }
         
         let lift = Lift(context: context)
         lift.id = UUID()
-        lift.timestamp = Date()
+        lift.timestamp = liftTimestamp
         lift.reps = Int16(reps)
         lift.sets = Int16(sets)
-        lift.weight = recordedUnits.storedWeight(fromWeight: Float(weight))
+        lift.weight = storedWeight
         lift.exercise = exercise
         try context.save() // Save changes on the background context
 
         // Schedule workout summary notification for 1 hour from now
         NotificationManager.shared.scheduleWorkoutSummaryNotification()
 
+        var goalProgress: GoalProgress? = nil
+        if let recommended {
+            goalProgress = await GoalProgressService().progress(
+                goal: recommended,
+                lifts: todayLifts,
+                prefetched: recommendedLiftService.progressData
+            )
+        }
+
         if let entity = LiftEntity(
             lift: lift,
             context: .record,
             recommended: recommended,
-            units: recordedUnits
+            units: recordedUnits,
+            goalProgress: goalProgress
         ) {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": true, "name": exercise?.name ?? ""])
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])

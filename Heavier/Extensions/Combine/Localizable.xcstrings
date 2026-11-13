@@ -499,6 +499,180 @@
         }
       }
     },
+    "\nBased on your sets so far, finish with %@ of %lld reps at %@ %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nNach deinen bisherigen Sätzen: Schließe mit %1$@ à %2$lld Wiederholungen mit %3$@ %4$@ ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nSegún tus series de hoy, termina con %1$@ de %2$lld repeticiones con %3$@ %4$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nD'après vos séries jusqu'ici, terminez par %1$@ de %2$lld répétitions à %3$@ %4$@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nIn base alle serie fatte finora, finisci con %1$@ da %2$lld ripetizioni a %3$@ %4$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nここまでのセットを踏まえて、%3$@ %4$@で%2$lld回を%1$@行って仕上げましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n지금까지의 세트를 보면, %3$@ %4$@로 %2$lld회씩 %1$@를 더 해서 마무리하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nCom base nas suas séries até agora, termine com %1$@ de %2$lld repetições com %3$@ %4$@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nPe baza seriilor de până acum, termină cu %1$@ de câte %2$lld repetări la %3$@ %4$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nUtifrån dina set hittills, avsluta med %1$@ med %2$lld reps på %3$@ %4$@."
+          }
+        }
+      }
+    },
+    "\nBased on your sets so far, finish with %@ of %lld reps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nNach deinen bisherigen Sätzen: Schließe mit %1$@ à %2$lld Wiederholungen ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nSegún tus series de hoy, termina con %1$@ de %2$lld repeticiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nD'après vos séries jusqu'ici, terminez par %1$@ de %2$lld répétitions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nIn base alle serie fatte finora, finisci con %1$@ da %2$lld ripetizioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nここまでのセットを踏まえて、%2$lld回を%1$@行って仕上げましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n지금까지의 세트를 보면, %2$lld회씩 %1$@를 더 해서 마무리하세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nCom base nas suas séries até agora, termine com %1$@ de %2$lld repetições."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nPe baza seriilor de până acum, termină cu %1$@ de câte %2$lld repetări."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\nUtifrån dina set hittills, avsluta med %1$@ med %2$lld reps."
+          }
+        }
+      }
+    },
+    "\n%@ That's all your sets for today." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ Das waren alle deine Sätze für heute."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ Esas son todas tus series de hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ C'était toutes vos séries pour aujourd'hui."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ Hai finito tutte le serie di oggi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ 今日のセットはこれで全部です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ 오늘 세트를 모두 마쳤어요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ Essas foram todas as suas séries de hoje."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ Acestea au fost toate seriile tale de azi."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\n%@ Det var alla dina set för idag."
+          }
+        }
+      }
+    },
     "\nYou have %@ remaining." : {
       "localizations" : {
         "de" : {

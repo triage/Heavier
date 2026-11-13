@@ -138,8 +138,10 @@ struct LiftEntity {
         }
     }
     
-    /// - Parameter units: The unit to speak weights in; Siri passes the unit the lift was spoken in.
-    init?(lift: Lift, context _context: Context, recommended: RecommendedLiftResponse?, units recordedUnits: Settings.Units = Settings().units) {
+    /// - Parameters:
+    ///   - units: The unit to speak weights in; Siri passes the unit the lift was spoken in.
+    ///   - goalProgress: Today's progress toward `recommended`; judged locally when nil.
+    init?(lift: Lift, context _context: Context, recommended: RecommendedLiftResponse?, units recordedUnits: Settings.Units = Settings().units, goalProgress: GoalProgress? = nil) {
         guard let id = lift.id, let exercise = lift.exercise else {
             return nil
         }
@@ -161,7 +163,7 @@ struct LiftEntity {
         query = nil
         self.recommended = recommended
         entryDate = lift.timestamp
-        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift, recommendedLiftResponse: recommended, units: recordedUnits) {
+        if let displayRepresentation = RecordLiftIntent.displayRepresentation(lift: lift, recommendedLiftResponse: recommended, units: recordedUnits, goalProgress: goalProgress) {
             message = AttributedString(displayRepresentation)
         } else {
             message = nil

@@ -46,12 +46,16 @@ extension RecordLiftIntent {
     }
     
     /// The spoken summary after recording a lift.
-    /// - Parameter units: The unit to speak weights in. Defaults to the user's setting; Siri passes
-    ///   the unit the user spoke the lift in, so the reply (including today's goal) matches it.
+    /// - Parameters:
+    ///   - units: The unit to speak weights in. Defaults to the user's setting; Siri passes
+    ///     the unit the user spoke the lift in, so the reply (including today's goal) matches it.
+    ///   - goalProgress: Today's progress toward `recommendedLiftResponse`, as judged by
+    ///     `GoalProgressService`. When nil it's judged locally (without goal adjustment).
     static func displayRepresentation(
         lift: Lift,
         recommendedLiftResponse: RecommendedLiftResponse?,
-        units: Settings.Units = Settings().units
+        units: Settings.Units = Settings().units,
+        goalProgress: GoalProgress? = nil
     ) -> String? {
 
         guard let exercise = lift.exercise,
@@ -82,6 +86,7 @@ extension RecordLiftIntent {
                 liftsToday: liftsToday,
                 previousDate: previousDate,
                 recommendedLiftResponse: recommendedLiftResponse,
+                goalProgress: goalProgress,
                 boosts: boosts
             )
         }
@@ -96,9 +101,11 @@ extension RecordLiftIntent {
 
         // With a goal, judge today against the goal only; volume is the fallback when there's no goal.
         if let recommendedLiftResponse = recommendedLiftResponse {
-            let progress = GoalProgress(goal: recommendedLiftResponse, lifts: liftsToday ?? [])
+            let progress = goalProgress ?? GoalProgress(goal: recommendedLiftResponse, lifts: liftsToday ?? [])
             let goalWeight = goalWeightDescription(recommendedLiftResponse, in: units)
-            if progress.metGoal {
+            if progress.isAdjusted {
+                message.append(adjustedGoalMessage(progress, units: units, boosts: boosts))
+            } else if progress.metGoal {
                 if let boost = boosts.randomElement() {
                     message.append(String(localized: "\n\(boost) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps at \(goalWeight) \(unitsName)!"))
                 }
@@ -152,10 +159,29 @@ extension RecordLiftIntent {
         goalUnits: Settings.Units = Settings().units
     ) -> String {
         guard units != goalUnits else {
-            return "\(Int(goal.weight))"
+            // Rounded rather than truncated: an adjusted goal is a lift's weight converted
+            // back from kilograms, e.g. 184.99 for 185 lb
+            return NumberFormatter.Heavier.weightFormatter.string(from: goal.weight as NSNumber) ?? "\(Int(goal.weight.rounded()))"
         }
         let converted = goalUnits.convert(weight: goal.weight, to: units)
         return NumberFormatter.Heavier.weightFormatter.string(from: converted as NSNumber) ?? "\(Int(converted.rounded()))"
+    }
+
+    /// What's left of a goal that was adjusted to how today is going (fewer reps, or a
+    /// lighter working weight than recommended).
+    /// - Parameter units: The unit to speak the weight in; nil for a bodyweight exercise.
+    static func adjustedGoalMessage(_ progress: GoalProgress, units: Settings.Units?, boosts: [String]) -> String {
+        let goal = progress.goal
+        if progress.setsRemaining == 0 {
+            let boost = boosts.randomElement() ?? ""
+            return String(localized: "\n\(boost) That's all your sets for today.")
+        }
+        let sets = Lift.setsDescription(progress.setsRemaining)
+        guard let units, goal.weight > 0 else {
+            return String(localized: "\nBased on your sets so far, finish with \(sets) of \(goal.reps) reps.")
+        }
+        let weight = goalWeightDescription(goal, in: units)
+        return String(localized: "\nBased on your sets so far, finish with \(sets) of \(goal.reps) reps at \(weight) \(units.spokenName).")
     }
 
     /// "On [date], you lifted X [units], and your biggest lift was ..." for the previous
@@ -181,6 +207,7 @@ extension RecordLiftIntent {
         liftsToday: [Lift]?,
         previousDate: (date: Date, lifts: [Lift])?,
         recommendedLiftResponse: RecommendedLiftResponse?,
+        goalProgress: GoalProgress?,
         boosts: [String]
     ) -> String {
         let dailyReps = liftsToday?.reps ?? 0
@@ -202,8 +229,10 @@ extension RecordLiftIntent {
 
         // With a goal, judge today against the goal only; total reps are the fallback when there's no goal.
         if let recommendedLiftResponse = recommendedLiftResponse {
-            let progress = GoalProgress(goal: recommendedLiftResponse, lifts: liftsToday ?? [])
-            if progress.metGoal {
+            let progress = goalProgress ?? GoalProgress(goal: recommendedLiftResponse, lifts: liftsToday ?? [])
+            if progress.isAdjusted {
+                message.append(adjustedGoalMessage(progress, units: nil, boosts: boosts))
+            } else if progress.metGoal {
                 if let boost = boosts.randomElement() {
                     message.append(String(localized: "\n\(boost) You met your goal of \(recommendedLiftResponse.sets) sets of \(recommendedLiftResponse.reps) reps!"))
                 }

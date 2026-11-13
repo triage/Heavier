@@ -14,6 +14,7 @@ from exercise_add_name import exercise_add_name
 from exercise_resolve_name import exercise_resolve_name
 from exercise_resolve_name_v2 import exercise_resolve_name_v2
 from lift_resolve_params import lift_resolve_params
+from lift_goal_progress import lift_goal_progress
 from exercise_resolve_movement_type import exercise_resolve_movement_type
 from exercise_goal import exercise_goal
 from workout_trends import workout_trends
