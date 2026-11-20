@@ -72,8 +72,56 @@ struct ExerciseLookupIntent: AppIntent {
         return .result(dialog: IntentDialog(stringLiteral: message))
     }
 
+    /// Resolve the spoken name to an exercise: exact, LLM-assisted and fuzzy matches first;
+    /// then a correction learned from earlier mis-heard Siri attempts (see
+    /// `SiriExerciseCorrectionService`) if that found nothing or an exercise with no lifts;
+    /// then a disambiguation prompt.
     @MainActor
     private func resolveExercise(name: String, context: NSManagedObjectContext) async throws -> Exercise? {
+        let matched = await matchWithoutPrompting(name: name, context: context)
+
+        // Siri often mis-hears an exercise as one the user never lifts. If the heard exercise
+        // has no lifts (or doesn't exist) and the user corrected this mis-hearing before when
+        // recording, look up the exercise they actually record.
+        if (matched?.lifts?.count ?? 0) == 0 {
+            let corrections = SiriExerciseCorrectionService()
+            if let corrected = corrections.correctedExercise(for: [name, matched?.name], context: context),
+               corrected != matched {
+                HeavierAnalytics.sendEvent("Siri", properties: [
+                    "action": "lookup_apply_name_correction",
+                    "heard": corrections.appliedCorrection?.misheardName ?? name,
+                    "name": corrected.name ?? ""
+                ])
+                return corrected
+            }
+        }
+
+        if let matched {
+            return matched
+        }
+
+        // Search for similar exercises and ask user to disambiguate
+        guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(name)) else {
+            return nil
+        }
+
+        if matches.count > 0 {
+            HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_disambiguate", "name": name])
+            let disambiguated = try await $exerciseName.requestDisambiguation(
+                among: matches.compactMap { $0.name },
+                dialog: IntentDialog(stringLiteral: String(localized: "We found a few exercises matching \(name). Which one?"))
+            )
+            if let found = try? Exercise.CoreData.findExactMatch(name: disambiguated, caseSensitive: true, context: context) {
+                return found
+            }
+        }
+
+        return nil
+    }
+
+    /// Every match that doesn't prompt the user: exact, LLM-assisted, then local fuzzy.
+    @MainActor
+    private func matchWithoutPrompting(name: String, context: NSManagedObjectContext) async -> Exercise? {
         // Try exact match first
         if let exactMatch = try? Exercise.CoreData.findExactMatch(name: name, caseSensitive: false, context: context) {
             return exactMatch
@@ -103,26 +151,6 @@ struct ExerciseLookupIntent: AppIntent {
         }
 
         // Try local fuzzy match
-        if let found = try? Exercise.CoreData.fuzzyMatch(name: name, context: context) {
-            return found
-        }
-
-        // Search for similar exercises and ask user to disambiguate
-        guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(name)) else {
-            return nil
-        }
-
-        if matches.count > 0 {
-            HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_disambiguate", "name": name])
-            let disambiguated = try await $exerciseName.requestDisambiguation(
-                among: matches.compactMap { $0.name },
-                dialog: IntentDialog(stringLiteral: String(localized: "We found a few exercises matching \(name). Which one?"))
-            )
-            if let found = try? Exercise.CoreData.findExactMatch(name: disambiguated, caseSensitive: true, context: context) {
-                return found
-            }
-        }
-
-        return nil
+        return try? Exercise.CoreData.fuzzyMatch(name: name, context: context)
     }
 }
