@@ -1,0 +1,97 @@
+name: Preview Release
+
+# Creates a GitHub pre-release tagged `preview-*` from a working branch.
+#
+# Run it from the Actions tab: "Preview Release" → "Run workflow", then pick the
+# branch under "Use workflow from". The release is built from the newest commit
+# on that branch.
+#
+# The tag is `preview-<marketing version>-<branch>-<short sha>`, e.g.
+# `preview-1.12.0-claude-peaceful-rubin-a4nmfp-3388a9b`. It never matches the
+# `release-*` pattern, so it does not trigger bump-ios-version.yml (and tags
+# pushed with GITHUB_TOKEN don't trigger other workflows anyway).
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: 'Optional notes to put at the top of the release'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Refuse to run on main
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          echo "::error::Preview releases are for working branches. Pick a branch other than ${{ github.ref_name }} under 'Use workflow from'."
+          exit 1
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute tag
+        id: tag
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          VERSION=$(grep -m 1 'MARKETING_VERSION = ' Heavier.xcodeproj/project.pbxproj | sed 's/.*MARKETING_VERSION = \([0-9.]*\);/\1/')
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read MARKETING_VERSION from Heavier.xcodeproj/project.pbxproj"
+            exit 1
+          fi
+
+          # Branch names can contain '/', which is awkward in tags: slugify it.
+          BRANCH_SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9.]/-/g; s/--*/-/g; s/^-//; s/-$//')
+          SHORT_SHA=$(git rev-parse --short=7 "$GITHUB_SHA")
+          TAG="preview-${VERSION}-${BRANCH_SLUG}-${SHORT_SHA}"
+
+          if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null; then
+            echo "::error::Tag ${TAG} already exists: this commit already has a preview release. Push a new commit to make another."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "Tag: $TAG"
+
+      - name: Create tag and pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          SHORT_SHA: ${{ steps.tag.outputs.short_sha }}
+          BRANCH: ${{ github.ref_name }}
+          EXTRA_NOTES: ${{ inputs.notes }}
+        run: |
+          NOTES_FILE=$(mktemp)
+          {
+            if [ -n "$EXTRA_NOTES" ]; then
+              printf '%s\n\n' "$EXTRA_NOTES"
+            fi
+            echo "Preview of ${VERSION} from branch \`${BRANCH}\` at ${SHORT_SHA}."
+            echo
+            echo "This is a pre-release, not a production release."
+          } > "$NOTES_FILE"
+
+          # `gh release create` creates the tag on the target commit.
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "Preview ${VERSION} (${BRANCH} @ ${SHORT_SHA})" \
+            --prerelease \
+            --notes-file "$NOTES_FILE" \
+            --generate-notes
+
+          echo "### Created preview release \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"
