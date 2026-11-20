@@ -92,6 +92,10 @@ struct RecordLiftIntent: AppIntent {
         // The unit the user spoke the weight in ("20 kilograms"). When set, the lift is confirmed,
         // stored and replayed in it instead of the unit setting.
         var spokenUnits: Settings.Units? = nil
+        // Learns from mis-heard exercise names: this run is recorded as an attempt, and
+        // only becomes "successful" once a lift is saved below.
+        let corrections = SiriExerciseCorrectionService()
+        let attemptID = UUID()
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
@@ -124,6 +128,10 @@ struct RecordLiftIntent: AppIntent {
 
                 let mostRecentLift = Lift.CoreData.mostRecent(context: context)
 
+                // Record what was heard before any prompt, so a declined or abandoned run
+                // still counts as an unsuccessful attempt.
+                corrections.recordAttempt(id: attemptID, names: [nameOriginal, self.name])
+
                 if let name = self.name {
                     exercise = try await RecordLiftIntent.resolveExercise(
                         name: name,
@@ -131,7 +139,8 @@ struct RecordLiftIntent: AppIntent {
                         nameSource: nameSource,
                         fuzzyMatchName: true,
                         context: context,
-                        resolve: $message
+                        resolve: $message,
+                        corrections: corrections
                     )
                 } else if let mostRecentExercise = mostRecentLift?.exercise {
                     /*
@@ -165,7 +174,8 @@ struct RecordLiftIntent: AppIntent {
                 nameSource: nameSource,
                 fuzzyMatchName: true,
                 context: context,
-                resolve: $message
+                resolve: $message,
+                corrections: corrections
             )
             if let name = exercise?.name {
                 self.name = name
@@ -188,6 +198,12 @@ struct RecordLiftIntent: AppIntent {
             }
         }
         
+        // A substituted correction isn't something the user said, so it isn't part of
+        // this attempt; the exercise matched from what they said is.
+        if corrections.appliedCorrection == nil {
+            corrections.recordAttempt(id: attemptID, names: [exercise?.name])
+        }
+
         let recordedUnits = spokenUnits ?? Settings().units
 
         guard let sets = sets,
@@ -204,10 +220,24 @@ struct RecordLiftIntent: AppIntent {
             throw AppIntentError.Unrecoverable.unknown
         }
         
-        let confirm = try await $name.requestConfirmation(for: name, dialog: IntentDialog(stringLiteral: confirmationDialog))
+        // If the user rejects a lift we had swapped in from a learned correction, stop
+        // applying that correction so they can reach the exercise they actually said.
+        let forgetAppliedCorrection = {
+            if let applied = corrections.appliedCorrection {
+                corrections.removeCorrection(for: applied.misheardName)
+            }
+        }
+        let confirm: Bool
+        do {
+            confirm = try await $name.requestConfirmation(for: name, dialog: IntentDialog(stringLiteral: confirmationDialog))
+        } catch {
+            forgetAppliedCorrection()
+            throw error
+        }
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "confirm", "name": exercise?.name ?? ""])
         
         if !confirm {
+            forgetAppliedCorrection()
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": false, "name": exercise?.name ?? "", "reason": "Not confirm"])
             throw RecordLiftIntentError.willNotCreate
         }
@@ -228,6 +258,11 @@ struct RecordLiftIntent: AppIntent {
         lift.weight = recordedUnits.storedWeight(fromWeight: Float(weight))
         lift.exercise = exercise
         try context.save() // Save changes on the background context
+
+        // Earlier attempts in this retry streak were mis-hearings of this exercise.
+        if let exerciseName = exercise.name {
+            corrections.recordSuccess(id: attemptID, exerciseName: exerciseName)
+        }
 
         // Schedule workout summary notification for 1 hour from now
         NotificationManager.shared.scheduleWorkoutSummaryNotification()
