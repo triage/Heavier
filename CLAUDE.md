@@ -204,3 +204,23 @@ Use a `Constants` enum (caseless) within the type that uses the values. Add doc 
 Creating a file on disk is not enough — it must be added to `Heavier.xcodeproj/project.pbxproj` to be compiled. Use the `xcodegen` tool or manually add the file reference to ensure it's included in the build target.
 
 For test files, ensure they are added to the `OverloadTests` target, not the main `Heavier` target.
+
+## Pull Requests
+
+**Every PR is iOS only or backend only — never both.**
+
+- **iOS:** the app, its tests, the Core Data model and `Heavier.xcodeproj` (`Heavier/`, `OverloadTests/`, …).
+- **Backend:** the Firebase Cloud Functions and their tests (`API/`).
+- When a feature spans both, open two PRs and say in each which one it depends on. The backend usually merges and deploys first, so it must keep working for app versions that don't send the new fields yet. The app must cope with a backend that doesn't have them yet.
+- Changes that are neither (docs, `.github/`, `.claude/`, `CLAUDE.md`) go in their own PR. Don't fold them into an iOS or backend PR.
+
+## Preview Builds
+
+A preview build of a working branch comes from the **Preview Release** GitHub Actions workflow (`.github/workflows/preview-release.yml`).
+
+- It creates a GitHub pre-release tagged `preview-<MARKETING_VERSION>-<branch slug>-<short sha>` on the branch's newest commit.
+- That `preview-*` tag triggers the **Xcode Cloud** build.
+- To run it: Actions → **Preview Release** → **Run workflow**, then pick the branch under "Use workflow from". The branch must be pushed and must contain the workflow file (merge `main` into it if it was cut before the workflow existed).
+- It refuses to run on `main` and won't re-tag a commit that already has a preview tag.
+- Never create `preview-*` tags or releases by hand. The workflow is the one place they're made, so the tag format stays consistent.
+- Claude can't start workflows here: the Claude GitHub App has no Actions write permission, so triggering returns `403 Resource not accessible by integration`. A person has to run it until that permission is granted.
