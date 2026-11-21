@@ -95,6 +95,7 @@ def test_jev_is_asked_one_noul_with_the_attempt_as_state():
         "recorded_exercise": "Beinbeuger",
         "heard_name": "Bein Bäuger",
         "seconds_before": 30,
+        "times_user_recorded_heard_name": 0,
     }
     assert set(questions) == {"is_mishearing"}
     assert isinstance(questions["is_mishearing"], Noul)

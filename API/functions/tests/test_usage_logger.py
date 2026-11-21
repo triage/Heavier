@@ -105,10 +105,9 @@ def _capture_logs(monkeypatch):
         def info(self, msg, **fields):
             captured.append(fields)
 
-    # Replace the whole `logger` rather than its `info`: which `logger` the
-    # module captured depends on which test module imported `usage_logger`
-    # first, and some of those (stubbed `firebase_functions` mocks) reject
-    # setting `info`.
+    # Replace the whole `logger`, never its `info`: see `_capture` in
+    # test_error_logging.py (pytest 9 deletes an auto-created mock attribute
+    # when undoing the patch).
     monkeypatch.setattr(usage_logger, "logger", _Logger())
     return captured
 

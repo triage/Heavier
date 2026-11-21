@@ -147,10 +147,15 @@ _JEV_INSTRUCTIONS = "\n".join([
     "`recorded_exercise` is the exercise the user finally recorded.",
     "`heard_name` is what Siri transcribed on an attempt that failed shortly before; "
     "`seconds_before` is how long before the recording it happened.",
+    "`times_user_recorded_heard_name` is how often this user has ever recorded `heard_name`: "
+    "they have never done it, then retried and recorded `recorded_exercise` within seconds.",
     "Names can be in any language or script (e.g. \"leg curl\", \"Beinbeuger\", \"レッグカール\", \"сгибание ног\").",
-    "A mishearing sounds like the recorded exercise spoken aloud, in that language. "
-    "A different exercise (another muscle, movement or piece of equipment) is not a mishearing, "
-    "even if the names look alike in writing.",
+    "Judge by sound: Siri often turns what was said into a different phrase, sometimes one that is itself "
+    "a real exercise name (\"leg curl\" heard as \"drag curl\"). If `heard_name` sounds like "
+    "`recorded_exercise` spoken aloud in that language, it is a mishearing even when it is a real exercise.",
+    "It is not a mishearing when the distinguishing words sound clearly different, e.g. another muscle or "
+    "movement (\"bicep curl\" vs \"leg curl\", \"front squat\" vs \"back squat\"): "
+    "then the user asked for a different exercise.",
 ])
 
 
@@ -181,6 +186,9 @@ def _judge_with_jev(exercise_name: str, attempt: Attempt) -> bool:
         "recorded_exercise": exercise_name,
         "heard_name": attempt.heard_name,
         "seconds_before": attempt.seconds_before,
+        # Always 0 here: attempts that matched an exercise with lifts are ruled
+        # out in code. Stated so Jev weighs it.
+        "times_user_recorded_heard_name": attempt.lift_count,
     }, ensure_ascii=False)
     result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), prompt)
     return result.output.is_mishearing >= Constants.MISHEARING_THRESHOLD
@@ -212,9 +220,12 @@ The user finally recorded this exercise: {json.dumps(exercise_name, ensure_ascii
 Shortly before, these attempts failed. Each is what Siri transcribed:
 {listed}
 
-For each attempt, answer true only if it is most likely Siri mis-transcribing the user saying the recorded exercise
-(it sounds like the recorded exercise spoken aloud). Answer false if it names a different exercise — another muscle,
-movement or piece of equipment — even if the names look alike in writing, or if you are unsure.
+The user has never recorded any of these attempted names, and retried within seconds.
+
+For each attempt, answer true if it is most likely Siri mis-transcribing the user saying the recorded exercise:
+judge by sound. Siri often turns what was said into a different phrase, sometimes one that is itself a real exercise
+name, so an attempt that sounds like the recorded exercise spoken aloud is a mishearing even if it is a real exercise.
+Answer false when the distinguishing words sound clearly different (another muscle or movement), or if you are unsure.
 Names can be in any language or script; judge them in their own language and do not translate them.
 
 Examples:
@@ -222,7 +233,8 @@ Examples:
 - recorded "lat pulldown", heard "let pull down" → true
 - recorded "Kreuzheben", heard "Kreuz heben" → true
 - recorded "レッグカール", heard "レッグカーブ" → true
-- recorded "leg curl", heard "bicep curl" → false (different exercise)
+- recorded "leg curl", heard "bicep curl" → false ("bicep" sounds nothing like "leg")
+- recorded "front squat", heard "back squat" → false
 - recorded "press de banca", heard "sentadilla" → false (different exercise)
 
 Return is_mishearing as a list with exactly {len(attempts)} booleans, in the order listed."""
