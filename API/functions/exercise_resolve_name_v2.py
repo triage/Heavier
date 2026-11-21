@@ -7,6 +7,7 @@ from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent
 from usage_logger import track
 from utils import response_language_name
+from name_corrections import NameCorrection, correction_for, parse_name_corrections, prompt_section
 
 FUNCTION_NAME = "exercise_resolve_name_v2"
 
@@ -40,13 +41,16 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
     Parameters:
         query: The voice input to resolve (e.g., "leg press", "we dealt fly")
         recent_exercises: Optional list of recent exercise names to prioritize matching
+        name_corrections: Optional list of the user's learned Siri mishearings,
+            `[{heard, exercise}]`. An exact heard name resolves straight to its
+            exercise; the rest are shown to the LLM.
 
     Returns:
         dict with:
             - name: The resolved exercise name (or original if no match)
             - name_original: The original query
             - matched: Whether a match was found
-            - source: "exact", "llm", "fuzzy", or "none"
+            - source: "user_correction", "exact", "llm", "fuzzy", or "none"
     """
     query = req.data.get("query")
     if not query:
@@ -56,11 +60,22 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
         )
 
     recent_exercises = req.data.get("recent_exercises", [])
+    name_corrections = parse_name_corrections(req.data.get("name_corrections"))
 
     # Optional `preferredLanguage` parameter
     preferred_language = req.data.get("preferredLanguage", "")
     if preferred_language:
         preferred_language = str(preferred_language).strip()
+
+    # The user recorded a specific exercise after Siri heard exactly this before.
+    corrected = correction_for(query, name_corrections)
+    if corrected:
+        return {
+            "name": corrected,
+            "name_original": query,
+            "matched": True,
+            "source": "user_correction"
+        }
 
     # First try exact match against vocabulary
     vocabulary_names = vocabulary_get_exercises()
@@ -73,8 +88,10 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
         }
 
     # If we have recent exercises, use LLM to interpret voice input
-    if recent_exercises:
-        resolved_name = llm_resolve_exercise_name(query, recent_exercises, preferred_language)
+    if recent_exercises or name_corrections:
+        resolved_name = llm_resolve_exercise_name(
+            query, recent_exercises, preferred_language, name_corrections
+        )
         if resolved_name:
             return {
                 "name": resolved_name,
@@ -102,12 +119,27 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
     }
 
 
-def llm_resolve_exercise_name(query: str, recent_exercises: list[str], preferred_language: str = "") -> str | None:
+def llm_resolve_exercise_name(
+    query: str,
+    recent_exercises: list[str],
+    preferred_language: str = "",
+    name_corrections: list[NameCorrection] | None = None,
+) -> str | None:
     """
     Use Claude to interpret voice input and match to recent exercises.
     Returns the matched exercise name or None if no confident match.
+
+    Exercises the user's corrections map to are candidates too, so a near-miss
+    of a known mishearing ("drag curls") can still reach its exercise.
     """
-    recent_list = ", ".join(recent_exercises)
+    name_corrections = name_corrections or []
+    candidates = list(recent_exercises)
+    known = {c.casefold() for c in candidates}
+    for correction in name_corrections:
+        if correction.exercise.casefold() not in known:
+            known.add(correction.exercise.casefold())
+            candidates.append(correction.exercise)
+    recent_list = ", ".join(candidates)
 
     # Add language instruction if preferred language is specified
     language_instruction = ""
@@ -148,6 +180,7 @@ Positive examples (these ARE matches):
   unstated specifier, all input tokens present in candidate)
 - "lat pull down" with candidate "lat pulldown" → "lat pulldown"
 {language_instruction}
+{prompt_section(name_corrections)}
 If the voice input clearly matches one of the recent exercises (accounting for mishearing), respond with ONLY the exact exercise name from the list.
 If there's no confident match, respond with "NO_MATCH".
 
@@ -162,7 +195,7 @@ Your response (exercise name or NO_MATCH):"""
         return None
 
     # Verify the LLM returned an actual entry from the list (case-insensitive).
-    for exercise in recent_exercises:
+    for exercise in candidates:
         if exercise.lower() == matched.lower():
             return exercise
 

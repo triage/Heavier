@@ -1,0 +1,259 @@
+"""Decide which failed Siri attempts were mishearings of the exercise the user recorded.
+
+The app calls this after the user confirms a Siri-recorded lift, sending the
+exercise name that finally worked plus up to five attempts from the previous
+five minutes that did not. For each attempt the answer is whether the name Siri
+heard was a speech-recognition mishearing of that exercise ("drag curl" for
+"leg curl"), as opposed to an unrelated retry: the user changing exercise,
+fixing the weight, or giving up on a different lift. Attempts judged yes become
+corrections the app stores and sends with later Siri requests.
+
+A wrong "yes" is sticky (it remaps a name on every later request) while a
+wrong "no" costs one more retry, so the rules here lean to "no":
+
+- Rules applied in code, before any model call: an attempt whose heard name is
+  the recorded exercise, or that matched an exercise the user has lifts for,
+  is never a correction. Remapping a name the user really lifts would hijack
+  that exercise.
+- The model is asked only about the rest, and a yes needs
+  `Constants.MISHEARING_THRESHOLD`.
+
+Jev answers each attempt as one yes/no question. Claude Haiku is the fallback
+when Jev fails, judging the remaining attempts in a single call.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+import jev_client
+from error_logging import log_exception
+from llm_agents import lazy_agent
+from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
+from usage_logger import track
+
+FUNCTION_NAME = "exercise_name_correction_check"
+
+
+class Constants:
+    # Most attempts judged per request. The app sends at most this many; extra
+    # ones are ignored so a misbehaving client can't fan out model calls.
+    MAX_ATTEMPTS = 5
+    # Longest name accepted. Exercise names are a few words.
+    MAX_NAME_LENGTH = 100
+    # Jev's probability that an attempt is a mishearing must reach this to
+    # count: "more likely yes than no". Chosen from the integration cases
+    # (Nov 2026, jev-latest): different exercises scored 0.08-0.31 (highest
+    # "calf extension" for "leg extension"), mishearings 0.59-0.95 (lowest
+    # "drag curl" for "leg curl", a real exercise name in its own right; the
+    # rest >= 0.83). 0.5 sits in that gap with margin on both sides; recheck
+    # those numbers before moving it or pinning a new Jev model.
+    MISHEARING_THRESHOLD = 0.5
+
+
+class Attempt(BaseModel):
+    """One failed Siri attempt as the app reports it."""
+
+    heard_name: str
+    # Lifts recorded for the exercise this attempt matched; 0 when it matched
+    # nothing or an exercise the user has never lifted.
+    lift_count: int = 0
+    # How long before the successful recording this attempt happened.
+    seconds_before: float | None = None
+
+
+class AttemptJudgement(BaseModel):
+    heard_name: str
+    is_mishearing: bool
+
+
+class RequestError(ValueError):
+    """The request is malformed; the message is safe to return to the client."""
+
+
+def _clean_name(value: Any, field: str) -> str:
+    if not isinstance(value, str) or not " ".join(value.split()):
+        raise RequestError(f"{field} must be a non-empty string")
+    name = " ".join(value.split())
+    if len(name) > Constants.MAX_NAME_LENGTH:
+        raise RequestError(f"{field} is longer than {Constants.MAX_NAME_LENGTH} characters")
+    return name
+
+
+def parse_request(data: Any) -> tuple[str, list[Attempt]]:
+    """Validate the callable's payload into the recorded name and its attempts."""
+    if not isinstance(data, dict):
+        raise RequestError("request must be an object")
+    exercise_name = _clean_name(data.get("exercise_name"), "exercise_name")
+
+    raw_attempts = data.get("attempts")
+    if not isinstance(raw_attempts, list):
+        raise RequestError("attempts must be a list")
+
+    attempts: list[Attempt] = []
+    for raw in raw_attempts[: Constants.MAX_ATTEMPTS]:
+        if not isinstance(raw, dict):
+            raise RequestError("each attempt must be an object")
+        lift_count = raw.get("lift_count", 0)
+        if isinstance(lift_count, bool) or not isinstance(lift_count, int) or lift_count < 0:
+            raise RequestError("lift_count must be a non-negative integer")
+        seconds_before = raw.get("seconds_before")
+        if seconds_before is not None and (
+            isinstance(seconds_before, bool) or not isinstance(seconds_before, (int, float))
+        ):
+            raise RequestError("seconds_before must be a number")
+        attempts.append(Attempt(
+            heard_name=_clean_name(raw.get("heard_name"), "heard_name"),
+            lift_count=lift_count,
+            seconds_before=seconds_before,
+        ))
+    return exercise_name, attempts
+
+
+def _ruled_out_in_code(exercise_name: str, attempt: Attempt) -> bool:
+    """Attempts that can never become a correction, whatever a model would say."""
+    return attempt.lift_count > 0 or attempt.heard_name.casefold() == exercise_name.casefold()
+
+
+def judge_attempts(exercise_name: str, attempts: list[Attempt]) -> list[AttemptJudgement]:
+    """One judgement per attempt, in the order given."""
+    candidates = [a for a in attempts if not _ruled_out_in_code(exercise_name, a)]
+    verdicts: dict[int, bool] = {}
+    if candidates:
+        try:
+            for attempt in candidates:
+                verdicts[id(attempt)] = _judge_with_jev(exercise_name, attempt)
+        except Exception as e:  # noqa: BLE001 — any Jev failure falls back to Claude
+            log_exception(
+                FUNCTION_NAME,
+                e,
+                message=f"{FUNCTION_NAME}: Jev failed; falling back to Claude",
+                severity="WARNING",
+            )
+            claude = _judge_with_claude(exercise_name, candidates)
+            verdicts = {id(a): v for a, v in zip(candidates, claude)}
+
+    return [
+        AttemptJudgement(heard_name=a.heard_name, is_mishearing=verdicts.get(id(a), False))
+        for a in attempts
+    ]
+
+
+# --- Jev ---------------------------------------------------------------------
+
+# Shared framing for the Jev question. The question itself is the field
+# description below; this explains the material it judges.
+_JEV_INSTRUCTIONS = "\n".join([
+    "A user speaks weightlifting exercises to Siri, which transcribes them; the transcription is sometimes wrong.",
+    "`recorded_exercise` is the exercise the user finally recorded.",
+    "`heard_name` is what Siri transcribed on an attempt that failed shortly before; "
+    "`seconds_before` is how long before the recording it happened.",
+    "`times_user_recorded_heard_name` is how often this user has ever recorded `heard_name`: "
+    "they have never done it, then retried and recorded `recorded_exercise` within seconds.",
+    "Names can be in any language or script (e.g. \"leg curl\", \"Beinbeuger\", \"レッグカール\", \"сгибание ног\").",
+    "Judge by sound: Siri often turns what was said into a different phrase, sometimes one that is itself "
+    "a real exercise name (\"leg curl\" heard as \"drag curl\"). If `heard_name` sounds like "
+    "`recorded_exercise` spoken aloud in that language, it is a mishearing even when it is a real exercise.",
+    "It is not a mishearing when the distinguishing words sound clearly different, e.g. another muscle or "
+    "movement (\"bicep curl\" vs \"leg curl\", \"front squat\" vs \"back squat\"): "
+    "then the user asked for a different exercise.",
+])
+
+
+class JevMishearing(BaseModel):
+    """Whether one failed attempt was Siri mishearing the recorded exercise."""
+
+    # A float bounded to 0..1 is asked as a yes/no and answered with Jev's
+    # probability of yes.
+    is_mishearing: float = Field(
+        ge=0,
+        le=1,
+        description=(
+            "Is `heard_name` most likely Siri mis-transcribing the user saying "
+            "`recorded_exercise`, rather than the user asking for a different exercise?"
+        ),
+    )
+
+
+_JEV_AGENT = jev_client.lazy_jev_agent(
+    name=FUNCTION_NAME,
+    output_type=JevMishearing,
+    instructions=_JEV_INSTRUCTIONS,
+)
+
+
+def _judge_with_jev(exercise_name: str, attempt: Attempt) -> bool:
+    return jev_mishearing_probability(exercise_name, attempt) >= Constants.MISHEARING_THRESHOLD
+
+
+def jev_mishearing_probability(exercise_name: str, attempt: Attempt) -> float:
+    """Jev's probability (0..1) that `attempt` was a mishearing of `exercise_name`."""
+    prompt = json.dumps({
+        "recorded_exercise": exercise_name,
+        "heard_name": attempt.heard_name,
+        "seconds_before": attempt.seconds_before,
+        # Always 0 here: attempts that matched an exercise with lifts are ruled
+        # out in code. Stated so Jev weighs it.
+        "times_user_recorded_heard_name": attempt.lift_count,
+    }, ensure_ascii=False)
+    result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), prompt)
+    return result.output.is_mishearing
+
+
+# --- Claude fallback -----------------------------------------------------------
+
+
+class ClaudeJudgements(BaseModel):
+    """One boolean per attempt, in the order the attempts were listed."""
+
+    is_mishearing: list[bool] = Field(default_factory=list)
+
+
+_CLAUDE_AGENT = lazy_agent(
+    model_id=CLAUDE_HAIKU_MODEL,
+    output_type=ClaudeJudgements,
+    max_tokens=MAX_TOKENS_DEFAULT,
+)
+
+
+def _claude_prompt(exercise_name: str, attempts: list[Attempt]) -> str:
+    listed = "\n".join(
+        f"{i + 1}. {json.dumps(a.heard_name, ensure_ascii=False)}"
+        for i, a in enumerate(attempts)
+    )
+    return f"""A user speaks weightlifting exercises to Siri, which transcribes them and sometimes gets them wrong.
+The user finally recorded this exercise: {json.dumps(exercise_name, ensure_ascii=False)}
+Shortly before, these attempts failed. Each is what Siri transcribed:
+{listed}
+
+The user has never recorded any of these attempted names, and retried within seconds.
+
+For each attempt, answer true if it is most likely Siri mis-transcribing the user saying the recorded exercise:
+judge by sound. Siri often turns what was said into a different phrase, sometimes one that is itself a real exercise
+name, so an attempt that sounds like the recorded exercise spoken aloud is a mishearing even if it is a real exercise.
+Answer false when the distinguishing words sound clearly different (another muscle or movement), or if you are unsure.
+Names can be in any language or script; judge them in their own language and do not translate them.
+
+Examples:
+- recorded "leg curl", heard "drag curl" → true
+- recorded "lat pulldown", heard "let pull down" → true
+- recorded "Kreuzheben", heard "Kreuz heben" → true
+- recorded "レッグカール", heard "レッグカーブ" → true
+- recorded "leg curl", heard "bicep curl" → false ("bicep" sounds nothing like "leg")
+- recorded "front squat", heard "back squat" → false
+- recorded "press de banca", heard "sentadilla" → false (different exercise)
+
+Return is_mishearing as a list with exactly {len(attempts)} booleans, in the order listed."""
+
+
+def _judge_with_claude(exercise_name: str, attempts: list[Attempt]) -> list[bool]:
+    with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
+        result = _CLAUDE_AGENT().run_sync(_claude_prompt(exercise_name, attempts))
+        t.record(result.usage)
+    verdicts = result.output.is_mishearing
+    if len(verdicts) != len(attempts):
+        # Can't tell which answer belongs to which attempt: learn nothing.
+        return [False] * len(attempts)
+    return verdicts

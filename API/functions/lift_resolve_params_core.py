@@ -12,6 +12,7 @@ from typing import Literal
 from pydantic import BaseModel, field_validator
 
 from llm_agents import lazy_agent
+from name_corrections import NameCorrection, prompt_section
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
 
@@ -60,16 +61,21 @@ _AGENT = lazy_agent(
 def resolve_lift_params(
     query: str,
     recent_exercises: list[str] | None = None,
+    name_corrections: list[NameCorrection] | None = None,
 ) -> LiftParams:
     """Parse a voice input string into structured lift parameters."""
-    prompt = _build_prompt(query, recent_exercises or [])
+    prompt = _build_prompt(query, recent_exercises or [], name_corrections or [])
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
         t.record(result.usage)
     return result.output
 
 
-def _build_prompt(query: str, recent_exercises: list[str]) -> str:
+def _build_prompt(
+    query: str,
+    recent_exercises: list[str],
+    name_corrections: list[NameCorrection] | None = None,
+) -> str:
     """Build the complete prompt for lift parameter extraction."""
     recent_context = ""
     if recent_exercises:
@@ -116,6 +122,7 @@ def _build_prompt(query: str, recent_exercises: list[str]) -> str:
         Return the weight exactly as spoken — NEVER convert between pounds and kilograms.
         weightUnits must be exactly "lb", "kg", or null.
         {recent_context}
+        {prompt_section(name_corrections or [])}
 
         IMPORTANT - Multilingual Input:
         The input can be in ANY language (English, Spanish, German, Japanese, etc.).
