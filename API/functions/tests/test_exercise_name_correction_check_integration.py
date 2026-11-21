@@ -11,7 +11,6 @@ Run with: ANTHROPIC_API_KEY=sk-... TYPESAFE_API_KEY=... pytest -m integration
 Skip with: pytest -m "not integration"
 """
 import os
-import warnings
 from unittest.mock import patch
 
 import pytest
@@ -49,19 +48,6 @@ def _judge(recorded: str, heard: str) -> bool:
     [judgement] = judge_attempts(recorded, [Attempt(heard_name=heard, seconds_before=45)])
     return judgement.is_mishearing
 
-
-@pytest.fixture(autouse=True)
-def _report_jev_probability(backend, request):
-    """Report Jev's raw probability for every case as a pytest warning (shown in the
-    summary even when tests pass), so MISHEARING_THRESHOLD can be tuned with margin."""
-    yield
-    if backend != "jev" or not hasattr(request.node, "callspec"):
-        return
-    params = request.node.callspec.params
-    p = core.jev_mishearing_probability(
-        params["recorded"], Attempt(heard_name=params["heard"], seconds_before=45)
-    )
-    warnings.warn(f"JEV_P {request.node.originalname} {params['heard']!r}→{params['recorded']!r} p={p:.3f}")
 
 
 def _explain(backend: str, recorded: str, heard: str) -> str:

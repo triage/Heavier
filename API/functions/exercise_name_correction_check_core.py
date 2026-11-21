@@ -44,10 +44,13 @@ class Constants:
     # Longest name accepted. Exercise names are a few words.
     MAX_NAME_LENGTH = 100
     # Jev's probability that an attempt is a mishearing must reach this to
-    # count. Above 0.5 on purpose: a stored correction remaps the name on every
-    # later request, so it should be clearly more likely right than wrong.
-    # Starting point; tune against the integration cases.
-    MISHEARING_THRESHOLD = 0.7
+    # count: "more likely yes than no". Chosen from the integration cases
+    # (Nov 2026, jev-latest): different exercises scored 0.08-0.31 (highest
+    # "calf extension" for "leg extension"), mishearings 0.59-0.95 (lowest
+    # "drag curl" for "leg curl", a real exercise name in its own right; the
+    # rest >= 0.83). 0.5 sits in that gap with margin on both sides; recheck
+    # those numbers before moving it or pinning a new Jev model.
+    MISHEARING_THRESHOLD = 0.5
 
 
 class Attempt(BaseModel):
