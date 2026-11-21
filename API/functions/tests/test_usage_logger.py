@@ -100,9 +100,16 @@ def _capture_logs(monkeypatch):
     what the assertions below care about.
     """
     captured: list[dict] = []
-    monkeypatch.setattr(
-        usage_logger.logger, "info", lambda msg, **fields: captured.append(fields)
-    )
+
+    class _Logger:
+        def info(self, msg, **fields):
+            captured.append(fields)
+
+    # Replace the whole `logger` rather than its `info`: which `logger` the
+    # module captured depends on which test module imported `usage_logger`
+    # first, and some of those (stubbed `firebase_functions` mocks) reject
+    # setting `info`.
+    monkeypatch.setattr(usage_logger, "logger", _Logger())
     return captured
 
 

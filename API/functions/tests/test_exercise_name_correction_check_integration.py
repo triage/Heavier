@@ -1,0 +1,90 @@
+"""
+Integration tests for exercise_name_correction_check.
+
+Every case runs against both backends: TypeSafe Jev (the primary path, needs
+TYPESAFE_API_KEY) and the Claude fallback (needs ANTHROPIC_API_KEY). Each
+backend skips when its key is unset. On the Jev run the Claude fallback is
+disabled, so a Jev failure fails the test instead of being rescued; on the
+Claude run Jev is forced to fail so the fallback is what answers.
+
+Run with: ANTHROPIC_API_KEY=sk-... TYPESAFE_API_KEY=... pytest -m integration
+Skip with: pytest -m "not integration"
+"""
+import os
+from unittest.mock import patch
+
+import pytest
+
+import exercise_name_correction_check_core as core
+from exercise_name_correction_check_core import Attempt, judge_attempts
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
+TYPESAFE_API_KEY = os.environ.get("TYPESAFE_API_KEY")
+
+pytestmark = pytest.mark.integration
+
+
+def _disabled(*_args, **_kwargs):
+    raise AssertionError("backend disabled for this run")
+
+
+@pytest.fixture(autouse=True, params=["jev", "claude"])
+def backend(request):
+    """Run each test once per backend, skipping a backend whose key is unset."""
+    if request.param == "jev":
+        if not TYPESAFE_API_KEY:
+            pytest.skip("TYPESAFE_API_KEY environment variable not set")
+        with patch.object(core, "_judge_with_claude", _disabled):
+            yield request.param
+    else:
+        if not ANTHROPIC_API_KEY:
+            pytest.skip("ANTHROPIC_API_KEY environment variable not set")
+        with patch.object(core, "_judge_with_jev", side_effect=RuntimeError("jev off")), \
+                patch.object(core, "log_exception"):
+            yield request.param
+
+
+def _judge(recorded: str, heard: str) -> bool:
+    [judgement] = judge_attempts(recorded, [Attempt(heard_name=heard, seconds_before=45)])
+    return judgement.is_mishearing
+
+
+@pytest.mark.parametrize(
+    "recorded, heard",
+    [
+        ("leg curl", "drag curl"),
+        ("lat pulldown", "let pull down"),
+        ("rear delt fly", "we dealt fly"),
+        ("tricep extension", "try set extension"),
+        # German
+        ("Kreuzheben", "Kreuz heben"),
+        ("Beinbeuger", "Bein Bäuger"),
+        # Spanish
+        ("press de banca", "pres de manca"),
+        # Japanese
+        ("レッグカール", "レッグカーブ"),
+        # Russian
+        ("становая тяга", "становая тяжка"),
+    ],
+)
+def test_mishearings_are_learned(recorded, heard):
+    assert _judge(recorded, heard) is True
+
+
+@pytest.mark.parametrize(
+    "recorded, heard",
+    [
+        ("leg curl", "bicep curl"),
+        ("leg extension", "calf extension"),
+        ("front squat", "back squat"),
+        ("bench press", "deadlift"),
+        # German
+        ("Kreuzheben", "Bankdrücken"),
+        # Spanish
+        ("press de banca", "sentadilla"),
+        # Japanese
+        ("ベンチプレス", "スクワット"),
+    ],
+)
+def test_different_exercises_are_not_learned(recorded, heard):
+    assert _judge(recorded, heard) is False

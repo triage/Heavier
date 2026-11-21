@@ -12,9 +12,15 @@ import FirebaseCore
 import FirebaseFunctions
 
 extension RecordLiftIntent {
+    /// `nameSource` the cloud reports when it applied one of the user's learned Siri
+    /// corrections (`SiriExerciseCorrectionService`).
+    static let userCorrectionSource = "user_correction"
+
     private enum Constants {
         /// Cloud sources we trust without re-checking against `name_original`.
-        static let highConfidenceSources: Set<String> = ["exact_recent", "exact_vocab", "llm_recent"]
+        static let highConfidenceSources: Set<String> = [
+            "exact_recent", "exact_vocab", "llm_recent", RecordLiftIntent.userCorrectionSource
+        ]
         /// Max local candidates sent to the cloud on the second round-trip.
         static let candidateShortlistLimit = 20
     }
@@ -53,7 +59,8 @@ extension RecordLiftIntent {
             originalName: originalName,
             nameSource: nameSource,
             fuzzyMatchName: fuzzyMatchName,
-            context: context
+            context: context,
+            nameCorrections: corrections?.namePayload() ?? []
         )
 
         // Siri often mis-hears an exercise as one the user never lifts. If the heard exercise
@@ -62,13 +69,12 @@ extension RecordLiftIntent {
         if (matched?.lifts?.count ?? 0) == 0,
            let corrections,
            let corrected = corrections.correctedExercise(
-            for: [cloudName, originalName, matched?.name],
-            context: context
+            for: [cloudName, originalName, matched?.name]
            ),
            corrected != matched {
             HeavierAnalytics.sendEvent("Siri", properties: [
                 "action": "apply name correction",
-                "heard": corrections.appliedCorrection?.misheardName ?? originalName,
+                "heard": corrections.appliedCorrection?.heardName ?? originalName,
                 "name": corrected.name ?? ""
             ])
             return corrected
@@ -126,7 +132,8 @@ extension RecordLiftIntent {
         originalName: String,
         nameSource: String?,
         fuzzyMatchName: Bool,
-        context: NSManagedObjectContext
+        context: NSManagedObjectContext,
+        nameCorrections: [[String: String]]
     ) async -> Exercise? {
         // 1. Exact match on cloud-resolved name when we trust the source.
         if let source = nameSource, Constants.highConfidenceSources.contains(source) {
@@ -153,7 +160,7 @@ extension RecordLiftIntent {
 
         // 4. Second round-trip with a token-filtered local shortlist.
         if fuzzyMatchName {
-            return await secondRoundTripMatch(query: originalName, context: context)
+            return await secondRoundTripMatch(query: originalName, context: context, nameCorrections: nameCorrections)
         }
         return nil
     }
@@ -163,14 +170,16 @@ extension RecordLiftIntent {
     /// an existing local Exercise and clears the discriminating-token gate.
     private static func secondRoundTripMatch(
         query: String,
-        context: NSManagedObjectContext
+        context: NSManagedObjectContext,
+        nameCorrections: [[String: String]]
     ) async -> Exercise? {
         let candidates = Exercise.CoreData.tokenFilteredCandidateNames(
             query: query,
             context: context,
             limit: Constants.candidateShortlistLimit
         )
-        guard !candidates.isEmpty else { return nil }
+        // A learned correction can resolve a query that shares no words with any local name.
+        guard !candidates.isEmpty || !nameCorrections.isEmpty else { return nil }
 
         do {
             guard let functions = await HeavierApp.functions else { return nil }
@@ -179,11 +188,21 @@ extension RecordLiftIntent {
                 "recent_exercises": candidates
             ]
             payload["preferredLanguage"] = Locale.preferredLanguages.first ?? "en"
+            if !nameCorrections.isEmpty {
+                payload["name_corrections"] = nameCorrections
+            }
             let response = try await functions.httpsCallable("exercise_resolve_name_v2").call(payload)
             guard let dict = response.data as? [String: Any],
                   (dict["matched"] as? Bool) == true,
-                  let resolvedName = dict["name"] as? String,
-                  ExerciseNameTokens.hasTokenCoverage(query: query, candidate: resolvedName) else {
+                  let resolvedName = dict["name"] as? String else {
+                return nil
+            }
+            // A mishearing shares few words with the exercise it meant ("drag curl" for
+            // "Leg Curl"), so a learned correction's exercise skips the token gate.
+            let correctionTargets = Set(nameCorrections.compactMap { $0["exercise"]?.lowercased() })
+            let isCorrection = (dict["source"] as? String) == RecordLiftIntent.userCorrectionSource
+                || correctionTargets.contains(resolvedName.lowercased())
+            guard isCorrection || ExerciseNameTokens.hasTokenCoverage(query: query, candidate: resolvedName) else {
                 return nil
             }
             return try? Exercise.CoreData.findExactMatch(name: resolvedName, caseSensitive: false, context: context)
