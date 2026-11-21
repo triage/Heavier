@@ -78,18 +78,25 @@ struct ExerciseLookupIntent: AppIntent {
     /// then a disambiguation prompt.
     @MainActor
     private func resolveExercise(name: String, context: NSManagedObjectContext) async throws -> Exercise? {
-        let matched = await matchWithoutPrompting(name: name, context: context)
+        let corrections = SiriExerciseCorrectionService(context: context)
+        // Send any mishearing checks a Siri recording queued but couldn't finish.
+        Task { await corrections.sendPendingChecks() }
+
+        let matched = await matchWithoutPrompting(
+            name: name,
+            context: context,
+            nameCorrections: corrections.namePayload()
+        )
 
         // Siri often mis-hears an exercise as one the user never lifts. If the heard exercise
         // has no lifts (or doesn't exist) and the user corrected this mis-hearing before when
         // recording, look up the exercise they actually record.
         if (matched?.lifts?.count ?? 0) == 0 {
-            let corrections = SiriExerciseCorrectionService()
-            if let corrected = corrections.correctedExercise(for: [name, matched?.name], context: context),
+            if let corrected = corrections.correctedExercise(for: [name, matched?.name]),
                corrected != matched {
                 HeavierAnalytics.sendEvent("Siri", properties: [
                     "action": "lookup_apply_name_correction",
-                    "heard": corrections.appliedCorrection?.misheardName ?? name,
+                    "heard": corrections.appliedCorrection?.heardName ?? name,
                     "name": corrected.name ?? ""
                 ])
                 return corrected
@@ -120,8 +127,13 @@ struct ExerciseLookupIntent: AppIntent {
     }
 
     /// Every match that doesn't prompt the user: exact, LLM-assisted, then local fuzzy.
+    /// `nameCorrections` (the user's learned Siri mishearings) go to the LLM resolver.
     @MainActor
-    private func matchWithoutPrompting(name: String, context: NSManagedObjectContext) async -> Exercise? {
+    private func matchWithoutPrompting(
+        name: String,
+        context: NSManagedObjectContext,
+        nameCorrections: [[String: String]]
+    ) async -> Exercise? {
         // Try exact match first
         if let exactMatch = try? Exercise.CoreData.findExactMatch(name: name, caseSensitive: false, context: context) {
             return exactMatch
@@ -133,11 +145,15 @@ struct ExerciseLookupIntent: AppIntent {
         // Try LLM-assisted resolution via cloud function with recent exercises context
         do {
             if let functions = HeavierApp.functions {
-                let response = try await functions.httpsCallable("exercise_resolve_name_v2").call([
+                var payload: [String: Any] = [
                     "query": name,
                     "recent_exercises": recentExercises,
                     "preferredLanguage": Locale.preferredLanguages.first ?? "en"
-                ])
+                ]
+                if !nameCorrections.isEmpty {
+                    payload["name_corrections"] = nameCorrections
+                }
+                let response = try await functions.httpsCallable("exercise_resolve_name_v2").call(payload)
                 if let data = response.data as? [String: Any],
                    let matched = data["matched"] as? Bool,
                    matched,

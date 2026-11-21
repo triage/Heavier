@@ -13,7 +13,13 @@ import CoreData
 
 extension RecordLiftIntent {
 
-    static func resolveParamsFromInput(_ message: String, context: NSManagedObjectContext? = nil) async -> ParamsResolved? {
+    /// - Parameter nameCorrections: The user's learned Siri mishearings
+    ///   (`SiriExerciseCorrectionService.namePayload()`), so the parser can map them.
+    static func resolveParamsFromInput(
+        _ message: String,
+        context: NSManagedObjectContext? = nil,
+        nameCorrections: [[String: String]] = []
+    ) async -> ParamsResolved? {
         do {
             guard let functions = await HeavierApp.functions else {
                 return nil
@@ -32,6 +38,10 @@ extension RecordLiftIntent {
             
             
             
+            if !nameCorrections.isEmpty {
+                payload["name_corrections"] = nameCorrections
+            }
+
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             payload["preferredLanguage"] = preferredLanguage
 

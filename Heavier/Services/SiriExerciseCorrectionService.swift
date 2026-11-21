@@ -9,162 +9,319 @@ import CoreData
 /// Learns which exercise the user meant when Siri mis-hears an exercise name.
 ///
 /// Siri regularly transcribes an exercise wrong ("leg curl" heard as "drag curl"), and the
-/// user retries until it comes out right. This service remembers those retries:
+/// user retries until it comes out right. This service:
 ///
-/// 1. Every `RecordLiftIntent` run records the exercise names it heard as an *attempt*.
-///    An attempt that never reaches `recordSuccess` (declined, cancelled, abandoned) stays
-///    behind as an unsuccessful attempt.
-/// 2. When a run records a lift, the names from the user's recent unsuccessful attempts
-///    are stored as *corrections* pointing at the exercise that was finally recorded.
-/// 3. On later runs, when the heard exercise has no recorded lifts (or doesn't exist) and a
-///    correction is stored for that name, `correctedExercise` returns the exercise the user
-///    ended up recording last time.
+/// 1. Records each `RecordLiftIntent` run as an *attempt*: the name Siri heard and the lift
+///    count of the exercise it matched. A run that never records a lift stays an unsuccessful
+///    attempt.
+/// 2. When a run records a lift, queues a *check*: the recorded exercise plus up to
+///    `Constants.maxAttemptsPerCheck` unsuccessful attempts from the previous
+///    `Constants.attemptWindow`. The check is sent to the `exercise_name_correction_check`
+///    cloud function, which judges (with Jev) which attempts were mishearings.
+/// 3. Stores each mishearing as an `ExerciseNameCorrection` in Core Data.
+/// 4. Supplies the stored corrections to the Siri name resolvers (`namePayload`), and swaps
+///    in the learned exercise when Siri hears a known mishearing that has no lifts
+///    (`correctedExercise`).
 ///
-/// Names are compared case- and width-insensitively, with no language-specific word
-/// matching, so this works for exercise names in any language or script.
-/// State is stored in `UserDefaults`; nothing leaves the device.
+/// Checks are queued in `UserDefaults` before they're sent, so one that can't finish before
+/// Siri's process is suspended is retried by `sendPendingChecks` on a later run.
+///
+/// Names are compared case-insensitively, with no language-specific word matching, so this
+/// works for exercise names in any language or script.
 final class SiriExerciseCorrectionService {
     private enum Constants {
-        /// UserDefaults key holding the pending (not yet successful) attempts.
-        static let attemptsKey = "SiriExerciseCorrection.attempts"
-        /// UserDefaults key holding learned misheard-name → exercise-name corrections.
-        static let correctionsKey = "SiriExerciseCorrection.corrections"
-        /// How long an unsuccessful attempt is considered part of the same "retry streak".
-        /// Retries after a mis-hearing happen within a minute or two; anything older is
-        /// probably an unrelated abandoned request and must not become a correction.
-        static let attemptWindow: TimeInterval = 10 * 60
-        /// Upper bound on stored corrections so the store can't grow without limit.
-        /// The least recently learned corrections are dropped first.
-        static let maxCorrections = 200
+        /// UserDefaults key holding unsuccessful attempts not yet sent in a check.
+        static let attemptsKey = "SiriExerciseCorrection.attempts.v2"
+        /// UserDefaults key holding checks queued for the cloud function.
+        static let pendingChecksKey = "SiriExerciseCorrection.pendingChecks"
+        /// UserDefaults key from the first, purely on-device version of this feature.
+        /// Its corrections were learned without a mishearing check, so they're discarded.
+        static let legacyCorrectionsKey = "SiriExerciseCorrection.corrections"
+        /// UserDefaults key from the first version's attempt store.
+        static let legacyAttemptsKey = "SiriExerciseCorrection.attempts"
+        /// How far back an unsuccessful attempt counts as part of the same retry streak.
+        /// Retries after a mishearing happen within a minute or two; older attempts are
+        /// likely unrelated.
+        static let attemptWindow: TimeInterval = 5 * 60
+        /// Most unsuccessful attempts sent with one check (the server's limit too).
+        static let maxAttemptsPerCheck = 5
+        /// How long a queued check is kept for retry before it's dropped.
+        static let pendingCheckLifetime: TimeInterval = 24 * 60 * 60
+        /// Most queued checks kept. A user offline for a long session still only
+        /// queues a handful of successful retries.
+        static let maxPendingChecks = 20
+        /// Most corrections sent with a Siri request (the server's limit too). The most
+        /// recently learned are sent.
+        static let maxCorrectionsSent = 50
     }
 
-    /// A pending attempt: the names heard during one intent run.
+    /// One Siri run that hasn't (yet) recorded a lift.
     struct Attempt: Codable, Equatable {
         let id: UUID
-        var names: [String]
+        let heardName: String
+        /// Lifts recorded for the exercise this run matched; 0 when it matched nothing.
+        var liftCount: Int
         let date: Date
     }
 
-    /// A learned correction: the exercise name the user eventually recorded.
-    struct Correction: Codable, Equatable {
+    /// A successful recording waiting to be checked against its unsuccessful attempts.
+    struct Check: Codable, Equatable {
+        struct CheckedAttempt: Codable, Equatable {
+            let heardName: String
+            let liftCount: Int
+            let secondsBefore: TimeInterval
+        }
+
+        let id: UUID
         let exerciseName: String
+        let attempts: [CheckedAttempt]
         let date: Date
     }
 
-    /// The correction applied by the last `correctedExercise` call on this instance, if any.
+    /// A correction applied by `correctedExercise`.
     struct AppliedCorrection: Equatable {
         /// The misheard name (as heard) that was corrected.
-        let misheardName: String
+        let heardName: String
         /// The exercise name the correction resolved to.
         let exerciseName: String
     }
 
+    /// Sends a check to the cloud and returns, per attempt and in order, whether it was a
+    /// mishearing.
+    typealias Checker = (Check) async throws -> [Bool]
+
+    private let context: NSManagedObjectContext
     private let defaults: UserDefaults
     private let dateProvider: () -> Date
+    private let checker: Checker
 
     /// Set when `correctedExercise` swaps in a learned exercise, so the caller can
     /// forget the correction if the user rejects it.
     private(set) var appliedCorrection: AppliedCorrection?
 
     init(
+        context: NSManagedObjectContext,
         defaults: UserDefaults = .standard,
-        dateProvider: @escaping () -> Date = { Date() }
+        dateProvider: @escaping () -> Date = { Date() },
+        checker: @escaping Checker = SiriExerciseCorrectionService.cloudChecker
     ) {
+        self.context = context
         self.defaults = defaults
         self.dateProvider = dateProvider
+        self.checker = checker
+        defaults.removeObject(forKey: Constants.legacyCorrectionsKey)
+        defaults.removeObject(forKey: Constants.legacyAttemptsKey)
     }
 
-    // MARK: - Recording
+    // MARK: - Attempts
 
-    /// Record exercise names heard during the intent run identified by `attemptID`.
-    /// Calling it again with the same id adds names to that attempt.
-    func recordAttempt(id attemptID: UUID, names: [String?]) {
-        let cleaned = names.compactMap { $0 }.filter { !Self.normalize($0).isEmpty }
-        guard !cleaned.isEmpty else { return }
-
+    /// Record the name Siri heard during the run identified by `attemptID`. Call before any
+    /// prompt, so a run the user abandons still counts as unsuccessful.
+    func recordAttempt(id attemptID: UUID, heardName: String?) {
+        guard let heardName = heardName.map(Self.clean), !heardName.isEmpty else { return }
         var attempts = recentAttempts()
-        if let index = attempts.firstIndex(where: { $0.id == attemptID }) {
-            for name in cleaned where !attempts[index].names.contains(name) {
-                attempts[index].names.append(name)
-            }
-        } else {
-            attempts.append(Attempt(id: attemptID, names: cleaned, date: dateProvider()))
-        }
+        guard !attempts.contains(where: { $0.id == attemptID }) else { return }
+        attempts.append(Attempt(id: attemptID, heardName: heardName, liftCount: 0, date: dateProvider()))
         save(attempts, forKey: Constants.attemptsKey)
     }
 
-    /// The run identified by `attemptID` recorded a lift for `exerciseName`.
-    /// Every name from the user's other recent attempts becomes a correction to `exerciseName`,
-    /// then the pending attempts are cleared.
-    func recordSuccess(id attemptID: UUID, exerciseName: String) {
-        let successKey = Self.normalize(exerciseName)
-        guard !successKey.isEmpty else { return }
+    /// Record which exercise the run identified by `attemptID` matched.
+    func recordMatch(id attemptID: UUID, exercise: Exercise?) {
+        var attempts = recentAttempts()
+        guard let index = attempts.firstIndex(where: { $0.id == attemptID }) else { return }
+        attempts[index].liftCount = exercise.map(Self.liftCount) ?? 0
+        save(attempts, forKey: Constants.attemptsKey)
+    }
 
+    /// The run identified by `attemptID` recorded a lift for `exerciseName`. Queues a check of
+    /// the user's other recent attempts and clears them.
+    ///
+    /// Returns the queued check, or nil when there was nothing to check.
+    @discardableResult
+    func recordSuccess(id attemptID: UUID, exerciseName: String) -> Check? {
         let now = dateProvider()
-        var corrections = storedCorrections()
-        for attempt in recentAttempts() where attempt.id != attemptID {
-            for name in attempt.names {
-                let key = Self.normalize(name)
-                guard !key.isEmpty, key != successKey else { continue }
-                corrections[key] = Correction(exerciseName: exerciseName, date: now)
+        let successKey = Self.key(exerciseName)
+        let others = recentAttempts()
+            .filter { $0.id != attemptID && Self.key($0.heardName) != successKey }
+            .suffix(Constants.maxAttemptsPerCheck)
+        defaults.removeObject(forKey: Constants.attemptsKey)
+
+        guard !others.isEmpty, !successKey.isEmpty else { return nil }
+        let check = Check(
+            id: UUID(),
+            exerciseName: exerciseName,
+            attempts: others.map {
+                Check.CheckedAttempt(
+                    heardName: $0.heardName,
+                    liftCount: $0.liftCount,
+                    secondsBefore: now.timeIntervalSince($0.date)
+                )
+            },
+            date: now
+        )
+        save(pendingChecks() + [check], forKey: Constants.pendingChecksKey)
+        return check
+    }
+
+    // MARK: - Checks
+
+    /// Send every queued check, storing the corrections the cloud judges to be mishearings.
+    /// A check that fails stays queued for the next call.
+    func sendPendingChecks() async {
+        for check in pendingChecks() {
+            do {
+                let verdicts = try await checker(check)
+                guard verdicts.count == check.attempts.count else {
+                    // Can't tell which answer is which attempt's: learn nothing.
+                    removePendingCheck(id: check.id)
+                    continue
+                }
+                let heardNames = zip(check.attempts, verdicts)
+                    .filter { $0.1 }
+                    .map { $0.0.heardName }
+                await saveCorrections(heardNames: heardNames, exerciseName: check.exerciseName)
+                removePendingCheck(id: check.id)
+            } catch {
+                // Offline or the function failed: keep it for the next run.
             }
         }
-        // The successful name is right by definition; don't let it be corrected away.
-        corrections.removeValue(forKey: successKey)
-
-        save(Self.trimmed(corrections), forKey: Constants.correctionsKey)
-        defaults.removeObject(forKey: Constants.attemptsKey)
     }
 
-    /// Forget the correction for `misheardName`, e.g. after the user rejected it.
-    func removeCorrection(for misheardName: String) {
-        var corrections = storedCorrections()
-        corrections.removeValue(forKey: Self.normalize(misheardName))
-        save(corrections, forKey: Constants.correctionsKey)
+    /// Checks waiting to be sent, oldest first, without expired ones.
+    func pendingChecks() -> [Check] {
+        let cutoff = dateProvider().addingTimeInterval(-Constants.pendingCheckLifetime)
+        let checks = load([Check].self, forKey: Constants.pendingChecksKey) ?? []
+        return Array(checks.filter { $0.date >= cutoff }.suffix(Constants.maxPendingChecks))
     }
 
-    // MARK: - Lookup
-
-    /// The exercise name a correction for `name` points to, if one has been learned.
-    func correctionTarget(for name: String) -> String? {
-        storedCorrections()[Self.normalize(name)]?.exerciseName
+    private func removePendingCheck(id: UUID) {
+        save(pendingChecks().filter { $0.id != id }, forKey: Constants.pendingChecksKey)
     }
 
-    /// The exercise to use instead of a heard name that has no lifts.
-    ///
-    /// Checks each candidate name in order for a learned correction whose exercise still
-    /// exists. Callers should only ask when the heard exercise has no recorded lifts or
-    /// doesn't exist, so a real exercise the user has logged is never replaced.
-    func correctedExercise(for names: [String?], context: NSManagedObjectContext) -> Exercise? {
-        appliedCorrection = nil
-        let corrections = storedCorrections()
-        for name in names.compactMap({ $0 }) {
-            let key = Self.normalize(name)
-            guard let correction = corrections[key],
-                  Self.normalize(correction.exerciseName) != key,
+    /// Store `heardNames` as mishearings of the exercise named `exerciseName`.
+    func saveCorrections(heardNames: [String], exerciseName: String) async {
+        let now = dateProvider()
+        await context.perform { [context] in
+            guard !heardNames.isEmpty,
                   let exercise = try? Exercise.CoreData.findExactMatch(
-                    name: correction.exerciseName,
+                    name: exerciseName,
                     caseSensitive: false,
                     context: context
                   ) else {
-                continue
+                return
             }
-            appliedCorrection = AppliedCorrection(misheardName: name, exerciseName: correction.exerciseName)
-            return exercise
+            for heardName in heardNames.map(Self.clean) where Self.key(heardName) != Self.key(exercise.name ?? "") {
+                let correction = Self.fetchCorrection(heardName: heardName, context: context)
+                    ?? ExerciseNameCorrection(context: context)
+                if correction.id == nil {
+                    correction.id = UUID()
+                }
+                correction.heardName = heardName
+                correction.exercise = exercise
+                correction.createdAt = now
+            }
+            try? context.save()
         }
-        return nil
     }
 
-    // MARK: - Storage
+    // MARK: - Using corrections
 
-    /// Attempts still inside the retry window, oldest first.
+    /// The user's corrections as sent to the cloud name resolvers
+    /// (`name_corrections`: `[{heard, exercise}]`), most recently learned first.
+    func namePayload() -> [[String: String]] {
+        context.performAndWait {
+            let request = ExerciseNameCorrection.fetchRequest()
+            request.sortDescriptors = [NSSortDescriptor(keyPath: \ExerciseNameCorrection.createdAt, ascending: false)]
+            request.fetchLimit = Constants.maxCorrectionsSent
+            let corrections = (try? context.fetch(request)) ?? []
+            return corrections.compactMap { correction in
+                guard let heard = correction.heardName, let exercise = correction.exercise?.name else {
+                    return nil
+                }
+                return ["heard": heard, "exercise": exercise]
+            }
+        }
+    }
+
+    /// The exercise to use instead of a heard name with no lifts.
+    ///
+    /// Checks each candidate name, in order, for a stored correction. Callers should only ask
+    /// when the heard exercise has no recorded lifts or doesn't exist, so an exercise the user
+    /// really logs is never replaced.
+    func correctedExercise(for names: [String?]) -> Exercise? {
+        appliedCorrection = nil
+        return context.performAndWait {
+            for name in names.compactMap({ $0 }) {
+                guard let correction = Self.fetchCorrection(heardName: Self.clean(name), context: context),
+                      let exercise = correction.exercise,
+                      let exerciseName = exercise.name,
+                      Self.key(exerciseName) != Self.key(name) else {
+                    continue
+                }
+                appliedCorrection = AppliedCorrection(heardName: name, exerciseName: exerciseName)
+                return exercise
+            }
+            return nil
+        }
+    }
+
+    /// Forget the correction for `heardName`, e.g. after the user rejected it.
+    func removeCorrection(heardName: String) {
+        context.performAndWait {
+            guard let correction = Self.fetchCorrection(heardName: Self.clean(heardName), context: context) else {
+                return
+            }
+            context.delete(correction)
+            try? context.save()
+        }
+    }
+
+    // MARK: - Cloud
+
+    /// Sends a check to the `exercise_name_correction_check` cloud function.
+    static let cloudChecker: Checker = { check in
+        guard let functions = await HeavierApp.functions else {
+            throw CheckError.unavailable
+        }
+        let payload: [String: Any] = [
+            "exercise_name": check.exerciseName,
+            "attempts": check.attempts.map {
+                [
+                    "heard_name": $0.heardName,
+                    "lift_count": $0.liftCount,
+                    "seconds_before": $0.secondsBefore
+                ] as [String: Any]
+            }
+        ]
+        let response = try await functions.httpsCallable("exercise_name_correction_check").call(payload)
+        guard let dict = response.data as? [String: Any],
+              let corrections = dict["corrections"] as? [[String: Any]] else {
+            throw CheckError.malformedResponse
+        }
+        return corrections.map { ($0["is_mishearing"] as? Bool) ?? false }
+    }
+
+    enum CheckError: Error {
+        case unavailable
+        case malformedResponse
+    }
+
+    // MARK: - Helpers
+
+    private static func fetchCorrection(heardName: String, context: NSManagedObjectContext) -> ExerciseNameCorrection? {
+        let request = ExerciseNameCorrection.fetchRequest()
+        request.predicate = NSPredicate(format: "heardName ==[c] %@", heardName)
+        request.fetchLimit = 1
+        return try? context.fetch(request).first
+    }
+
+    private static func liftCount(_ exercise: Exercise) -> Int {
+        exercise.lifts?.count ?? 0
+    }
+
     func recentAttempts() -> [Attempt] {
         let cutoff = dateProvider().addingTimeInterval(-Constants.attemptWindow)
         return load([Attempt].self, forKey: Constants.attemptsKey)?.filter { $0.date >= cutoff } ?? []
-    }
-
-    func storedCorrections() -> [String: Correction] {
-        load([String: Correction].self, forKey: Constants.correctionsKey) ?? [:]
     }
 
     private func load<T: Decodable>(_ type: T.Type, forKey key: String) -> T? {
@@ -177,18 +334,13 @@ final class SiriExerciseCorrectionService {
         defaults.set(data, forKey: key)
     }
 
-    /// Keep only the most recently learned corrections.
-    private static func trimmed(_ corrections: [String: Correction]) -> [String: Correction] {
-        guard corrections.count > Constants.maxCorrections else { return corrections }
-        let kept = corrections
-            .sorted { $0.value.date > $1.value.date }
-            .prefix(Constants.maxCorrections)
-        return Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
+    /// A name with surrounding and repeated whitespace removed.
+    static func clean(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// Language-neutral key for a name: trimmed, case- and width-folded.
-    static func normalize(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
+    /// Language-neutral comparison key: cleaned, case- and width-folded.
+    static func key(_ name: String) -> String {
+        clean(name).folding(options: [.caseInsensitive, .widthInsensitive], locale: nil)
     }
 }

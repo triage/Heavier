@@ -16,12 +16,31 @@ struct SiriExerciseCorrectionServiceTests {
         static let shortGap: TimeInterval = 30
         /// A gap long enough that an earlier abandoned attempt is unrelated.
         static let longGap: TimeInterval = 60 * 60
+        /// More attempts than one check may carry.
+        static let tooManyAttempts = 8
+        /// The most attempts one check carries.
+        static let maxAttemptsPerCheck = 5
     }
 
     /// Mutable clock so a test can move "now" between calls.
     private final class Clock {
         var now = Constants.start
     }
+
+    /// Records the checks sent to the cloud and answers with canned verdicts.
+    private final class FakeChecker {
+        var sent: [SiriExerciseCorrectionService.Check] = []
+        var verdicts: (SiriExerciseCorrectionService.Check) throws -> [Bool] = { check in
+            check.attempts.map { _ in true }
+        }
+
+        func check(_ check: SiriExerciseCorrectionService.Check) async throws -> [Bool] {
+            sent.append(check)
+            return try verdicts(check)
+        }
+    }
+
+    private struct Offline: Error {}
 
     private func makeDefaults() -> UserDefaults {
         let suite = "SiriExerciseCorrectionServiceTests.\(UUID().uuidString)"
@@ -30,144 +49,235 @@ struct SiriExerciseCorrectionServiceTests {
         return defaults
     }
 
-    private func makeService(defaults: UserDefaults, clock: Clock) -> SiriExerciseCorrectionService {
-        SiriExerciseCorrectionService(defaults: defaults, dateProvider: { clock.now })
-    }
-
     private func createContext() -> NSManagedObjectContext {
         TestCoreDataStack().persistentContainer.newBackgroundContext()
     }
 
-    @discardableResult
-    private func createExercise(_ name: String, liftCount: Int, context: NSManagedObjectContext) -> Exercise {
-        let exercise = Exercise(context: context)
-        exercise.name = name
-        exercise.id = UUID()
-        for _ in 0..<liftCount {
-            let lift = Lift(context: context)
-            lift.id = UUID()
-            lift.timestamp = Constants.start
-            lift.exercise = exercise
-        }
-        return exercise
+    private func makeService(
+        context: NSManagedObjectContext,
+        defaults: UserDefaults? = nil,
+        clock: Clock = Clock(),
+        checker: FakeChecker = FakeChecker()
+    ) -> SiriExerciseCorrectionService {
+        SiriExerciseCorrectionService(
+            context: context,
+            defaults: defaults ?? makeDefaults(),
+            dateProvider: { clock.now },
+            checker: { try await checker.check($0) }
+        )
     }
 
-    @Test func failedAttemptsBecomeCorrectionsAfterSuccess() {
-        let clock = Clock()
-        let service = makeService(defaults: makeDefaults(), clock: clock)
+    @discardableResult
+    private func createExercise(_ name: String, liftCount: Int, context: NSManagedObjectContext) -> Exercise {
+        context.performAndWait {
+            let exercise = Exercise(context: context)
+            exercise.name = name
+            exercise.id = UUID()
+            for _ in 0..<liftCount {
+                let lift = Lift(context: context)
+                lift.id = UUID()
+                lift.timestamp = Constants.start
+                lift.exercise = exercise
+            }
+            return exercise
+        }
+    }
 
-        service.recordAttempt(id: UUID(), names: ["drag curl", "Drag Curl"])
+    private func corrections(_ context: NSManagedObjectContext) -> [String: String] {
+        context.performAndWait {
+            let all = (try? context.fetch(ExerciseNameCorrection.fetchRequest())) ?? []
+            return Dictionary(uniqueKeysWithValues: all.compactMap { correction in
+                correction.heardName.map { ($0, correction.exercise?.name ?? "") }
+            })
+        }
+    }
+
+    // MARK: - Checks
+
+    @Test func successQueuesCheckOfEarlierAttempts() throws {
+        let context = createContext()
+        let legCurl = createExercise("Leg Curl", liftCount: 3, context: context)
+        let clock = Clock()
+        let service = makeService(context: context, clock: clock)
+
+        let first = UUID()
+        service.recordAttempt(id: first, heardName: " drag  curl ")
         clock.now += Constants.shortGap
-        service.recordAttempt(id: UUID(), names: ["dragon curl"])
+        let second = UUID()
+        service.recordAttempt(id: second, heardName: "Leg Press")
+        service.recordMatch(id: second, exercise: createExercise("Leg Press", liftCount: 7, context: context))
         clock.now += Constants.shortGap
         let success = UUID()
-        service.recordAttempt(id: success, names: ["leg curl"])
-        service.recordSuccess(id: success, exerciseName: "Leg Curl")
+        service.recordAttempt(id: success, heardName: "leg curl")
+        service.recordMatch(id: success, exercise: legCurl)
 
-        #expect(service.correctionTarget(for: "drag curl") == "Leg Curl")
-        #expect(service.correctionTarget(for: "DRAG CURL") == "Leg Curl")
-        #expect(service.correctionTarget(for: "dragon curl") == "Leg Curl")
-        #expect(service.correctionTarget(for: "leg curl") == nil)
+        let check = try #require(service.recordSuccess(id: success, exerciseName: "Leg Curl"))
+
+        typealias CheckedAttempt = SiriExerciseCorrectionService.Check.CheckedAttempt
+        #expect(check.exerciseName == "Leg Curl")
+        #expect(check.attempts == [
+            CheckedAttempt(heardName: "drag curl", liftCount: 0, secondsBefore: 2 * Constants.shortGap),
+            CheckedAttempt(heardName: "Leg Press", liftCount: 7, secondsBefore: Constants.shortGap),
+        ])
+        #expect(service.pendingChecks() == [check])
         #expect(service.recentAttempts().isEmpty)
     }
 
-    @Test func successWithoutEarlierAttemptsLearnsNothing() {
-        let service = makeService(defaults: makeDefaults(), clock: Clock())
-        let success = UUID()
-        service.recordAttempt(id: success, names: ["Leg Curl"])
-        service.recordSuccess(id: success, exerciseName: "Leg Curl")
+    @Test func attemptsWithTheRecordedNameAreNotChecked() {
+        let service = makeService(context: createContext())
+        service.recordAttempt(id: UUID(), heardName: "LEG CURL")
 
-        #expect(service.storedCorrections().isEmpty)
+        #expect(service.recordSuccess(id: UUID(), exerciseName: "Leg Curl") == nil)
+        #expect(service.pendingChecks().isEmpty)
     }
 
-    @Test func staleAttemptsAreNotLearned() {
+    @Test func staleAttemptsAreNotChecked() {
         let clock = Clock()
-        let service = makeService(defaults: makeDefaults(), clock: clock)
-
-        service.recordAttempt(id: UUID(), names: ["drag curl"])
+        let service = makeService(context: createContext(), clock: clock)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
         clock.now += Constants.longGap
+
+        #expect(service.recordSuccess(id: UUID(), exerciseName: "Leg Curl") == nil)
+    }
+
+    @Test func checkCarriesOnlyTheMostRecentAttempts() {
+        let clock = Clock()
+        let service = makeService(context: createContext(), clock: clock)
+        for i in 0..<Constants.tooManyAttempts {
+            service.recordAttempt(id: UUID(), heardName: "attempt \(i)")
+            clock.now += 1
+        }
+
+        let check = service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
+
+        #expect(check?.attempts.count == Constants.maxAttemptsPerCheck)
+        #expect(check?.attempts.last?.heardName == "attempt \(Constants.tooManyAttempts - 1)")
+    }
+
+    @Test func confirmedMishearingsAreStored() async {
+        let context = createContext()
+        createExercise("Leg Curl", liftCount: 3, context: context)
+        let checker = FakeChecker()
+        checker.verdicts = { _ in [true, false] }
+        let service = makeService(context: context, checker: checker)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+        service.recordAttempt(id: UUID(), heardName: "bicep curl")
         service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
 
-        #expect(service.correctionTarget(for: "drag curl") == nil)
+        await service.sendPendingChecks()
+
+        #expect(checker.sent.count == 1)
+        #expect(corrections(context) == ["drag curl": "Leg Curl"])
+        #expect(service.pendingChecks().isEmpty)
     }
 
-    @Test func successfulNameIsNeverCorrectedAway() {
-        let clock = Clock()
-        let service = makeService(defaults: makeDefaults(), clock: clock)
-
-        service.recordAttempt(id: UUID(), names: ["drag curl"])
-        service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
-        #expect(service.correctionTarget(for: "drag curl") == "Leg Curl")
-
-        // Later the user really does record "Drag Curl".
-        clock.now += Constants.longGap
-        service.recordAttempt(id: UUID(), names: ["leg curl"])
-        service.recordSuccess(id: UUID(), exerciseName: "Drag Curl")
-
-        #expect(service.correctionTarget(for: "drag curl") == nil)
-        #expect(service.correctionTarget(for: "leg curl") == "Drag Curl")
-    }
-
-    @Test func correctionsPersistAcrossInstances() {
+    @Test func failedCheckStaysQueuedAndIsRetried() async {
+        let context = createContext()
+        createExercise("Beinbeuger", liftCount: 2, context: context)
         let defaults = makeDefaults()
-        let clock = Clock()
-        let first = makeService(defaults: defaults, clock: clock)
-        first.recordAttempt(id: UUID(), names: ["drag curl"])
-
-        // Each Siri invocation creates its own service instance.
-        let second = makeService(defaults: defaults, clock: clock)
-        second.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
-
-        #expect(makeService(defaults: defaults, clock: clock).correctionTarget(for: "drag curl") == "Leg Curl")
-    }
-
-    @Test func nonEnglishNamesAreLearned() {
-        let clock = Clock()
-        let service = makeService(defaults: makeDefaults(), clock: clock)
-
-        service.recordAttempt(id: UUID(), names: ["Beinbeuger Maschine"])
-        service.recordAttempt(id: UUID(), names: ["レッグカール"])
-        service.recordAttempt(id: UUID(), names: ["ЖИМ ЛЁЖА"])
+        let checker = FakeChecker()
+        checker.verdicts = { _ in throw Offline() }
+        let service = makeService(context: context, defaults: defaults, checker: checker)
+        service.recordAttempt(id: UUID(), heardName: "Bein Bäuger")
         service.recordSuccess(id: UUID(), exerciseName: "Beinbeuger")
 
-        #expect(service.correctionTarget(for: "beinbeuger maschine") == "Beinbeuger")
-        #expect(service.correctionTarget(for: "レッグカール") == "Beinbeuger")
-        #expect(service.correctionTarget(for: "жим лёжа") == "Beinbeuger")
+        await service.sendPendingChecks()
+        #expect(service.pendingChecks().count == 1)
+        #expect(corrections(context).isEmpty)
+
+        // A later Siri run, with a new service instance, retries it.
+        let online = FakeChecker()
+        await makeService(context: context, defaults: defaults, checker: online).sendPendingChecks()
+
+        #expect(online.sent.count == 1)
+        #expect(corrections(context) == ["Bein Bäuger": "Beinbeuger"])
     }
 
-    @Test func correctedExerciseReturnsLearnedExercise() {
+    @Test func mismatchedVerdictsLearnNothing() async {
+        let context = createContext()
+        createExercise("Leg Curl", liftCount: 3, context: context)
+        let checker = FakeChecker()
+        checker.verdicts = { _ in [true, true, true] }
+        let service = makeService(context: context, checker: checker)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+        service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
+
+        await service.sendPendingChecks()
+
+        #expect(corrections(context).isEmpty)
+        #expect(service.pendingChecks().isEmpty)
+    }
+
+    @Test func relearningAMishearingRepointsIt() async {
+        let context = createContext()
+        createExercise("Leg Curl", liftCount: 3, context: context)
+        createExercise("Hamstring Curl", liftCount: 1, context: context)
+        let service = makeService(context: context)
+
+        await service.saveCorrections(heardNames: ["drag curl"], exerciseName: "Leg Curl")
+        await service.saveCorrections(heardNames: ["Drag Curl"], exerciseName: "Hamstring Curl")
+
+        #expect(corrections(context) == ["Drag Curl": "Hamstring Curl"])
+    }
+
+    // MARK: - Using corrections
+
+    @Test func correctedExerciseReturnsLearnedExercise() async {
         let context = createContext()
         let legCurl = createExercise("Leg Curl", liftCount: 3, context: context)
-        createExercise("Drag Curl", liftCount: 0, context: context)
-        let service = makeService(defaults: makeDefaults(), clock: Clock())
-        service.recordAttempt(id: UUID(), names: ["drag curl"])
-        service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
+        let service = makeService(context: context)
+        await service.saveCorrections(heardNames: ["drag curl"], exerciseName: "Leg Curl")
 
-        let corrected = service.correctedExercise(for: [nil, "Drag Curl"], context: context)
+        let corrected = service.correctedExercise(for: [nil, "Drag Curl"])
 
         #expect(corrected == legCurl)
-        #expect(service.appliedCorrection == SiriExerciseCorrectionService.AppliedCorrection(misheardName: "Drag Curl", exerciseName: "Leg Curl"))
-    }
-
-    @Test func correctedExerciseIgnoresDeletedTarget() {
-        let context = createContext()
-        let service = makeService(defaults: makeDefaults(), clock: Clock())
-        service.recordAttempt(id: UUID(), names: ["drag curl"])
-        service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
-
-        #expect(service.correctedExercise(for: ["drag curl"], context: context) == nil)
+        #expect(service.appliedCorrection == SiriExerciseCorrectionService.AppliedCorrection(
+            heardName: "Drag Curl",
+            exerciseName: "Leg Curl"
+        ))
+        #expect(service.correctedExercise(for: ["something else"]) == nil)
         #expect(service.appliedCorrection == nil)
     }
 
-    @Test func removedCorrectionIsNoLongerApplied() {
+    @Test func removedCorrectionIsNoLongerApplied() async {
         let context = createContext()
-        createExercise("Leg Curl", liftCount: 1, context: context)
-        let service = makeService(defaults: makeDefaults(), clock: Clock())
-        service.recordAttempt(id: UUID(), names: ["drag curl"])
-        service.recordSuccess(id: UUID(), exerciseName: "Leg Curl")
+        createExercise("Leg Curl", liftCount: 3, context: context)
+        let service = makeService(context: context)
+        await service.saveCorrections(heardNames: ["drag curl"], exerciseName: "Leg Curl")
 
-        service.removeCorrection(for: "Drag Curl")
+        service.removeCorrection(heardName: "DRAG CURL")
 
-        #expect(service.correctedExercise(for: ["drag curl"], context: context) == nil)
+        #expect(service.correctedExercise(for: ["drag curl"]) == nil)
+    }
+
+    @Test func namePayloadListsCorrectionsInAnyLanguage() async {
+        let context = createContext()
+        createExercise("レッグカール", liftCount: 3, context: context)
+        createExercise("Становая тяга", liftCount: 1, context: context)
+        let clock = Clock()
+        let service = makeService(context: context, clock: clock)
+        await service.saveCorrections(heardNames: ["レッグカーブ"], exerciseName: "レッグカール")
+        clock.now += Constants.shortGap
+        await service.saveCorrections(heardNames: ["становая тяжка"], exerciseName: "Становая тяга")
+
+        #expect(service.namePayload() == [
+            ["heard": "становая тяжка", "exercise": "Становая тяга"],
+            ["heard": "レッグカーブ", "exercise": "レッグカール"],
+        ])
+    }
+
+    @Test func deletingTheExerciseDeletesItsCorrections() async {
+        let context = createContext()
+        let legCurl = createExercise("Leg Curl", liftCount: 3, context: context)
+        let service = makeService(context: context)
+        await service.saveCorrections(heardNames: ["drag curl"], exerciseName: "Leg Curl")
+
+        context.performAndWait {
+            context.delete(legCurl)
+            try? context.save()
+        }
+
+        #expect(corrections(context).isEmpty)
+        #expect(service.namePayload().isEmpty)
     }
 }

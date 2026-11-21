@@ -380,6 +380,7 @@
 		071E588C2696AB8800542610 /* Overload 6.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 6.xcdatamodel"; sourceTree = "<group>"; };
 		0721F3172D24EE2500E4515B /* Overload 9.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 9.xcdatamodel"; sourceTree = "<group>"; };
 		139CF199DA8E00920ACDC272 /* Overload 10.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 10.xcdatamodel"; sourceTree = "<group>"; };
+		07C0FFEE000000000000B011 /* Overload 11.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 11.xcdatamodel"; sourceTree = "<group>"; };
 		0721F3182D24F56900E4515B /* ExerciseDataBackfiller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDataBackfiller.swift; sourceTree = "<group>"; };
 		0725E24E2F094F2B001DAA93 /* WorkoutTrendsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsService.swift; sourceTree = "<group>"; };
 		0725E24F2F094F2B001DAA93 /* WorkoutTrendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsView.swift; sourceTree = "<group>"; };
@@ -2306,6 +2307,7 @@
 		07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				07C0FFEE000000000000B011 /* Overload 11.xcdatamodel */,
 				139CF199DA8E00920ACDC272 /* Overload 10.xcdatamodel */,
 				0721F3172D24EE2500E4515B /* Overload 9.xcdatamodel */,
 				07D69DD82D22456E00AD86EB /* Overload 8.xcdatamodel */,
@@ -2317,7 +2319,7 @@
 				798BB51A2597E62100171407 /* Overload 4.xcdatamodel */,
 				07CD00AC251C5027002FF127 /* Overload.xcdatamodel */,
 			);
-			currentVersion = 139CF199DA8E00920ACDC272 /* Overload 10.xcdatamodel */;
+			currentVersion = 07C0FFEE000000000000B011 /* Overload 11.xcdatamodel */;
 			path = Overload.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;
