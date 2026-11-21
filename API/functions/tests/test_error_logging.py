@@ -27,16 +27,20 @@ from error_logging import ERROR_EVENT, REPORTED_ERROR_TYPE, log_exception
 def _capture(monkeypatch):
     """Record (severity, message, fields) for each entry written."""
     captured: list[tuple[str, str, dict]] = []
-    monkeypatch.setattr(
-        error_logging.logger,
-        "error",
-        lambda msg, **fields: captured.append(("ERROR", msg, fields)),
-    )
-    monkeypatch.setattr(
-        error_logging.logger,
-        "warn",
-        lambda msg, **fields: captured.append(("WARNING", msg, fields)),
-    )
+
+    class _Logger:
+        def error(self, msg, **fields):
+            captured.append(("ERROR", msg, fields))
+
+        def warn(self, msg, **fields):
+            captured.append(("WARNING", msg, fields))
+
+    # Replace the whole `logger`, never its methods. `error_logging.logger` is
+    # often a MagicMock shared with other test modules (whichever stubbed
+    # `firebase_functions` first), and since pytest 9 undoing a
+    # `monkeypatch.setattr` of an auto-created mock attribute deletes it, so
+    # every later `logger.error` / `logger.warn` raised AttributeError.
+    monkeypatch.setattr(error_logging, "logger", _Logger())
     return captured
 
 
