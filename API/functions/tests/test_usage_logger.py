@@ -100,9 +100,15 @@ def _capture_logs(monkeypatch):
     what the assertions below care about.
     """
     captured: list[dict] = []
-    monkeypatch.setattr(
-        usage_logger.logger, "info", lambda msg, **fields: captured.append(fields)
-    )
+
+    class _Logger:
+        def info(self, msg, **fields):
+            captured.append(fields)
+
+    # Replace the whole `logger`, never its `info`: see `_capture` in
+    # test_error_logging.py (pytest 9 deletes an auto-created mock attribute
+    # when undoing the patch).
+    monkeypatch.setattr(usage_logger, "logger", _Logger())
     return captured
 
 

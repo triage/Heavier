@@ -369,3 +369,39 @@ def test_unspoken_units_in_another_language_return_null():
     result = resolve("Kreuzheben, 3 Sätze von 5 bei 140")
 
     assert result["weightUnits"] is None, f"Expected weightUnits=None, got {result['weightUnits']!r}"
+
+
+# --- name_corrections: the user's learned Siri mishearings ---
+
+from name_corrections import NameCorrection  # noqa: E402
+
+
+@requires_api_key
+@pytest.mark.parametrize(
+    "query, heard, expected",
+    [
+        ("drag curls 3 sets of 10 at 40", "drag curl", "Leg Curl"),
+        ("Bein Bäuger, 3 Sätze von 10 bei 40", "Bein Bäuger", "Beinbeuger"),
+        ("pres de manca, 2 series de 8 a 100", "pres de manca", "Press de banca"),
+        ("レッグカーブ、2セット、10回、40キロ", "レッグカーブ", "レッグカール"),
+    ],
+)
+def test_name_correction_is_applied(query, heard, expected):
+    result = resolve_lift_params(
+        query=query,
+        recent_exercises=[],
+        name_corrections=[NameCorrection(heard=heard, exercise=expected)],
+    )
+    assert result.exercise is not None
+    assert result.exercise.casefold() in {expected.casefold(), heard.casefold()}, result.exercise
+
+
+@requires_api_key
+def test_name_correction_is_not_applied_to_a_different_exercise():
+    result = resolve_lift_params(
+        query="bicep curl 3 sets of 10 at 20",
+        recent_exercises=[],
+        name_corrections=[NameCorrection(heard="drag curl", exercise="Leg Curl")],
+    )
+    assert result.exercise is not None
+    assert "leg" not in result.exercise.casefold()
