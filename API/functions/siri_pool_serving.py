@@ -32,6 +32,15 @@ FUNCTION_NAME = "siri_pool_serving"
 POOL_FLAG = "siri_pool_use"
 # Source reported when a pooled pair resolved the name.
 POOLED_CORRECTION_SOURCE = "pooled_correction"
+# Request field listing heard names the user rejected. Apps that understand
+# pooled corrections always send it (empty when there are none); older apps
+# don't, and never get a `pooled_correction` they couldn't confirm or reject.
+SUPPRESSED_FIELD = "pooled_suppressed"
+
+
+def client_supports_pooled(data: Any) -> bool:
+    """Whether the request comes from an app that handles `pooled_correction`."""
+    return isinstance(data, dict) and isinstance(data.get(SUPPRESSED_FIELD), list)
 
 
 class Constants:

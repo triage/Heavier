@@ -224,13 +224,12 @@ from name_corrections import NameCorrection
 TIP = NameCorrection(heard="weighted tricep tip", exercise="Weighted Tricep Dip")
 
 
-def _pooled_req(corrections=None, suppressed=None):
+def _pooled_req(corrections=None, suppressed=()):
     req = _req("3 sets of 10 weighted tricep tip", ["Weighted Tricep Dip"])
     req.data["preferredLanguage"] = "en-US"
     if corrections is not None:
         req.data["name_corrections"] = corrections
-    if suppressed is not None:
-        req.data["pooled_suppressed"] = suppressed
+    req.data["pooled_suppressed"] = list(suppressed)
     return req
 
 
@@ -276,3 +275,23 @@ def test_lift_resolve_params_no_pooled_field_without_match(mock_pooled, mock_res
     mock_parse.return_value = LiftParams(exercise="calf raise", sets=3, reps=10)
     result = lift_resolve_params(_pooled_req())
     assert "pooledCorrection" not in result
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source", return_value=(None, "unresolved"))
+@patch.object(lrp_module, "pooled_match", return_value=TIP)
+def test_old_app_without_pooled_suppressed_gets_no_pooled_correction(mock_pooled, mock_resolve, mock_parse):
+    # Apps without pooled-correction support don't send `pooled_suppressed` at all.
+    mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
+    req = _req("3 sets of 10 weighted tricep tip", ["Weighted Tricep Dip"])
+    req.data["preferredLanguage"] = "en-US"
+    result = lift_resolve_params(req)
+    assert result["nameSource"] != "pooled_correction"
+    mock_pooled.assert_not_called()
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "pooled_match", return_value=TIP)
+def test_empty_pooled_suppressed_opts_in(mock_pooled, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
+    assert lift_resolve_params(_pooled_req(suppressed=[]))["nameSource"] == "pooled_correction"

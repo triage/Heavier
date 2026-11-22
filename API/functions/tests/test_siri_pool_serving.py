@@ -126,3 +126,10 @@ def test_trusted_pairs_failure_without_cache_is_empty():
             patch.object(serving, "log_exception") as log:
         assert serving.trusted_pairs("en", clock=lambda: 0.0) == []
     log.assert_called_once()
+
+
+def test_client_supports_pooled_only_with_list_field():
+    assert serving.client_supports_pooled({"pooled_suppressed": []})
+    assert not serving.client_supports_pooled({})
+    assert not serving.client_supports_pooled({"pooled_suppressed": "x"})
+    assert not serving.client_supports_pooled(None)

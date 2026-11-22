@@ -69,6 +69,7 @@ TIP = NameCorrection(heard="weighted tricep tip", exercise="Weighted Tricep Dip"
 def test_v2_reports_pooled_correction():
     req = _req("weighted tricep tip", recent=["Weighted Tricep Dip"])
     req.data["preferredLanguage"] = "en-GB"
+    req.data["pooled_suppressed"] = []
     with patch.object(v2, "pooled_match", return_value=TIP) as pooled, \
             patch.object(v2, "llm_resolve_exercise_name") as llm:
         result = v2.exercise_resolve_name_v2(req)
@@ -97,3 +98,14 @@ def test_v2_unchanged_without_language():
         result = v2.exercise_resolve_name_v2(req)
     assert result["source"] == "exact"
     assert "pooledCorrection" not in result
+
+
+def test_v2_old_app_without_pooled_suppressed_gets_no_pooled_correction():
+    req = _req("weighted tricep tip", recent=["Weighted Tricep Dip"])
+    req.data["preferredLanguage"] = "en-GB"
+    with patch.object(v2, "pooled_match", return_value=TIP) as pooled, \
+            patch.object(v2, "llm_resolve_exercise_name", return_value=None), \
+            patch.object(v2, "vocabulary_get_exercises", return_value=[]):
+        result = v2.exercise_resolve_name_v2(req)
+    assert result["source"] != "pooled_correction"
+    pooled.assert_not_called()

@@ -6,7 +6,7 @@ from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUN
 from lift_resolve_params_core import resolve_lift_params
 from name_corrections import correction_for, parse_name_corrections
 from siri_pool import language_key
-from siri_pool_serving import POOLED_CORRECTION_SOURCE, parse_suppressed, pooled_match
+from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client_supports_pooled, parse_suppressed, pooled_match
 
 # nameSource for a name taken from the user's learned Siri corrections. The
 # client treats it like an exact match: the user recorded that exercise after
@@ -33,7 +33,8 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     # Optional: the user's learned Siri mishearings, `[{heard, exercise}]`.
     name_corrections = parse_name_corrections(req.data.get("name_corrections"))
     # Optional: pooled heard names this user rejected before, and the app's language.
-    pooled_suppressed = parse_suppressed(req.data.get("pooled_suppressed"))
+    pooled_suppressed = parse_suppressed(req.data.get(SUPPRESSED_FIELD))
+    supports_pooled = client_supports_pooled(req.data)
     lang = language_key(req.data.get("preferredLanguage"))
 
     try:
@@ -60,7 +61,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
         recent_lower = {r.lower() for r in recent_exercises}
         corrected = correction_for(exercise_name, name_corrections)
         correction_targets = {c.exercise.casefold() for c in name_corrections}
-        if not corrected:
+        if not corrected and supports_pooled:
             pooled = pooled_match(
                 exercise_name,
                 lang=lang,

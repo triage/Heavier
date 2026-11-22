@@ -9,7 +9,7 @@ from usage_logger import track
 from utils import response_language_name
 from name_corrections import NameCorrection, correction_for, parse_name_corrections, prompt_section
 from siri_pool import language_key
-from siri_pool_serving import POOLED_CORRECTION_SOURCE, parse_suppressed, pooled_match
+from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client_supports_pooled, parse_suppressed, pooled_match
 
 FUNCTION_NAME = "exercise_resolve_name_v2"
 
@@ -86,8 +86,8 @@ def exercise_resolve_name_v2(req: https_fn.CallableRequest) -> dict:
         lang=language_key(preferred_language),
         recent_exercises=recent_exercises,
         personal=name_corrections,
-        suppressed=parse_suppressed(req.data.get("pooled_suppressed")),
-    )
+        suppressed=parse_suppressed(req.data.get(SUPPRESSED_FIELD)),
+    ) if client_supports_pooled(req.data) else None
     if pooled:
         return {
             "name": pooled.exercise,
