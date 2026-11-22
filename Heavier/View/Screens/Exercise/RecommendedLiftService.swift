@@ -54,7 +54,7 @@ public class RecommendedLiftService {
 
     /// Today's lifts as the `todayLifts` / `lifts` payload of `exercise_goal` and
     /// `lift_goal_progress`: oldest first, weights in display units.
-    static func todayLiftsPayload(_ lifts: [AnyLift], localizeWeight: (Float) -> Float = { Lift.localize(weight: $0) }) -> [[String: Any]] {
+    nonisolated static func todayLiftsPayload(_ lifts: [AnyLift], localizeWeight: (Float) -> Float = { Lift.localize(weight: $0) }) -> [[String: Any]] {
         lifts.map { lift in
             [
                 "weight": Double(localizeWeight(lift.weight)),
