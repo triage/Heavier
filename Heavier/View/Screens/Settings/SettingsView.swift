@@ -215,6 +215,18 @@ struct SettingsView<Manager: NotificationManaging>: View {
                     notificationSettingsContent
                 }
 
+                Section(
+                    header: Text("Siri", comment: "Settings - Siri Section"),
+                    footer: Text(
+                        "Shares misheard exercise names, without your identity, so Siri understands them for everyone.",
+                        comment: "Settings - Siri - Footer explaining what sharing does"
+                    )
+                ) {
+                    Toggle(isOn: $settings.contributeSiriCorrections) {
+                        Text("Help improve Siri recognition", comment: "Settings - Siri - Toggle to share misheard exercise names")
+                    }
+                }
+
                 Section(header: Text("Units", comment: "Settings - Units Section")) {
                     Picker(selection: $settings.units, label: Text("Weight Units", comment: "Weight Units")) {
                         ForEach(Settings.Units.allCases, id: \.self) { unit in

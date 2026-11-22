@@ -16,7 +16,11 @@ import Combine
         static let units = "units"
         static let goal = "goal"
         static let userNotes = "userNotes"
+        static let contributeSiriCorrections = "contributeSiriCorrections"
     }
+
+    /// Where every setting is stored. `.standard` in the app; a throwaway suite in tests.
+    @ObservationIgnored private let defaults: UserDefaults
     
     enum Units: Int, CustomStringConvertible, CaseIterable, Identifiable {
         case imperial
@@ -137,39 +141,50 @@ import Combine
 
     var units: Units = Units(measurementSystem: Locale.current.measurementSystem) {
         didSet {
-            UserDefaults.standard.set(units.rawValue as NSNumber, forKey: Settings.Keys.units)
+            defaults.set(units.rawValue as NSNumber, forKey: Settings.Keys.units)
         }
     }
 
     var goal: Goal = Goal.hypertrophy {
         didSet {
-            UserDefaults.standard.set(goal.rawValue as NSNumber, forKey: Settings.Keys.goal)
+            defaults.set(goal.rawValue as NSNumber, forKey: Settings.Keys.goal)
         }
     }
 
     var userNotes: String = "" {
         didSet {
-            UserDefaults.standard.set(userNotes, forKey: Settings.Keys.userNotes)
+            defaults.set(userNotes, forKey: Settings.Keys.userNotes)
         }
     }
 
-    init() {
-        if let number = UserDefaults.standard.object(forKey: Settings.Keys.units) as? NSNumber {
+    /// Whether the user opted in to sharing Siri mishearings (misheard name → exercise, no identity)
+    /// so Siri recognises them for everyone. Off until the user turns it on.
+    var contributeSiriCorrections: Bool = false {
+        didSet {
+            defaults.set(contributeSiriCorrections, forKey: Settings.Keys.contributeSiriCorrections)
+        }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let number = defaults.object(forKey: Settings.Keys.units) as? NSNumber {
             units = Units(rawValue: number.intValue)!
         } else {
             units = Units(measurementSystem: Locale.current.measurementSystem)
         }
 
-        if let number = UserDefaults.standard.object(forKey: Settings.Keys.goal) as? NSNumber {
+        if let number = defaults.object(forKey: Settings.Keys.goal) as? NSNumber {
             goal = Goal(rawValue: number.intValue)!
         } else {
             goal = .hypertrophy
         }
 
-        if let notes = UserDefaults.standard.string(forKey: Settings.Keys.userNotes) {
+        if let notes = defaults.string(forKey: Settings.Keys.userNotes) {
             userNotes = notes
         } else {
             userNotes = ""
         }
+
+        contributeSiriCorrections = defaults.bool(forKey: Settings.Keys.contributeSiriCorrections)
     }
 }
