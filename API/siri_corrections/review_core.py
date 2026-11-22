@@ -118,7 +118,9 @@ def build_batch(batch_date: date, config: Config, pairs: list[Pair], verdicts: d
         "batch": batch_date.isoformat(),
         "min_users": config.min_users,
         "model": config.model,
-        "considered": [p.pairId for p in pairs],
+        # Every pair shown, with its language so it can still be found (and
+        # rejected) after the reviewer deletes its `approve` entry.
+        "considered": [{"pairId": p.pairId, "lang": p.lang} for p in pairs],
         "approve": [_entry(p, verdicts[p.pairId]) for p in pairs if verdicts[p.pairId].keep],
         "dropped": [_entry(p, verdicts[p.pairId]) for p in pairs if not verdicts[p.pairId].keep],
     }

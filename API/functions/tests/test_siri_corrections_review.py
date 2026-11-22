@@ -78,7 +78,7 @@ def test_build_batch_shape():
     assert batch["batch"] == "2026-11-22"
     assert batch["min_users"] == 1
     assert batch["model"] == "claude-sonnet-5-5"
-    assert batch["considered"] == [P1.pairId, P2.pairId]
+    assert batch["considered"] == [{"pairId": P1.pairId, "lang": "en"}, {"pairId": P2.pairId, "lang": "de"}]
     assert [a["pairId"] for a in batch["approve"]] == [P1.pairId]
     assert [d["pairId"] for d in batch["dropped"]] == [P2.pairId]
     assert set(batch["approve"][0]) == {
