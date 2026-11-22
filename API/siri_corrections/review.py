@@ -14,11 +14,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from review_core import Config, Pair, Verdict, build_batch, load_config, merge_verdicts, pr_body, review_with_claude, select_pairs
+from review_core import Config, Pair, Verdict, batch_name, build_batch, load_config, merge_verdicts, pr_body, review_with_claude, select_pairs
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_CONFIG = HERE / "config.json"
@@ -58,7 +58,7 @@ def _vocabulary() -> list[str]:
 def run(
     *,
     db: Any,
-    today: date,
+    now: datetime,
     config: Config,
     out_dir: Path,
     body_path: Path,
@@ -67,14 +67,14 @@ def run(
     vocabulary_loader: Callable[[], list[str]] = _vocabulary,
     pairs_loader: Callable[[Any], list[Pair]] = load_pending_pairs,
 ) -> Path | None:
-    """Write today's batch and its PR text; return the batch path, or None if there's nothing to propose."""
+    """Write this run's batch and its PR text; return the batch path, or None if there's nothing to propose."""
     selected = select_pairs(pairs_loader(db), vocabulary_loader(), config)
     if not selected:
         print("No pending pairs to propose.")
         return None
 
     verdicts = merge_verdicts(selected, reviewer(selected, config.model))
-    batch = build_batch(today, config, selected, verdicts)
+    batch = build_batch(batch_name(now), config, selected, verdicts)
     batch_json = json.dumps(batch, ensure_ascii=False, indent=2) + "\n"
     body = pr_body(batch)
 
@@ -85,7 +85,9 @@ def run(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{batch['batch']}.json"
-    path.write_text(batch_json, encoding="utf-8")
+    # "x" mode: an approved batch already on main is the record of what was approved; never replace it.
+    with path.open("x", encoding="utf-8") as f:
+        f.write(batch_json)
     body_path.write_text(body, encoding="utf-8")
     print(f"Wrote {path} ({len(batch['approve'])} approve, {len(batch['dropped'])} dropped).")
     return path
@@ -104,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
 
     run(
         db=firestore_client(),
-        today=datetime.now(timezone.utc).date(),
+        now=datetime.now(timezone.utc),
         config=load_config(args.config),
         out_dir=args.out_dir,
         body_path=args.body_file,

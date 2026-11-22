@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import date, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -112,10 +112,19 @@ def _entry(p: Pair, verdict: Verdict) -> dict:
     }
 
 
-def build_batch(batch_date: date, config: Config, pairs: list[Pair], verdicts: dict[str, Verdict]) -> dict:
+def batch_name(now: datetime) -> str:
+    """`YYYY-MM-DD-HHMM` in UTC: names the batch file and its branch.
+
+    Down to the minute so a second run on the same day (e.g. while testing)
+    gets its own file and branch instead of colliding with the first.
+    """
+    return now.astimezone(timezone.utc).strftime("%Y-%m-%d-%H%M")
+
+
+def build_batch(name: str, config: Config, pairs: list[Pair], verdicts: dict[str, Verdict]) -> dict:
     """The batch file's content. `considered` is every pair the reviewer is shown."""
     return {
-        "batch": batch_date.isoformat(),
+        "batch": name,
         "min_users": config.min_users,
         "model": config.model,
         # Every pair shown, with its language so it can still be found (and

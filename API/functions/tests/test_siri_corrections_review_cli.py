@@ -9,14 +9,14 @@ import review
 from review_core import Config, Pair, Verdict
 from siri_pool import pair_id
 
-TODAY = date(2026, 11, 22)
+NOW = datetime(2026, 11, 22, 10, 0, 7, tzinfo=timezone.utc)
 CFG = Config(min_users=1, max_pairs_per_batch=50, model="claude-sonnet-5-5")
 P1 = Pair(pairId=pair_id("en", "weighted tricep tip", "Weighted Tricep Dip"), lang="en",
           heard="weighted tricep tip", exercise="Weighted Tricep Dip", users=1, confirmations=2,
           lastScore=0.9, firstSeen=datetime(2026, 11, 1, tzinfo=timezone.utc))
 
 
-def _run(tmp_path, *, pairs, dry_run=False, reviewer=None):
+def _run(tmp_path, *, pairs, dry_run=False, reviewer=None, now=NOW):
     calls = []
 
     def fake_reviewer(selected, model):
@@ -24,7 +24,7 @@ def _run(tmp_path, *, pairs, dry_run=False, reviewer=None):
         return [Verdict(pairId=p.pairId, keep=True, reason="sounds alike") for p in selected]
 
     path = review.run(
-        db=object(), today=TODAY, config=CFG, out_dir=tmp_path / "batches", body_path=tmp_path / "body.md",
+        db=object(), now=now, config=CFG, out_dir=tmp_path / "batches", body_path=tmp_path / "body.md",
         dry_run=dry_run, reviewer=reviewer or fake_reviewer,
         vocabulary_loader=lambda: ["Weighted Tricep Dip"], pairs_loader=lambda db: pairs,
     )
@@ -33,7 +33,7 @@ def _run(tmp_path, *, pairs, dry_run=False, reviewer=None):
 
 def test_run_writes_batch_named_by_date(tmp_path):
     path, calls = _run(tmp_path, pairs=[P1])
-    assert path == tmp_path / "batches" / "2026-11-22.json"
+    assert path == tmp_path / "batches" / "2026-11-22-1000.json"
     batch = json.loads(path.read_text(encoding="utf-8"))
     assert [a["heard"] for a in batch["approve"]] == ["weighted tricep tip"]
     assert "weighted tricep tip" in (tmp_path / "body.md").read_text(encoding="utf-8")
@@ -60,7 +60,7 @@ def test_dry_run_writes_nothing_and_prints(tmp_path, capsys):
     assert not (tmp_path / "batches").exists()
     assert not (tmp_path / "body.md").exists()
     out = capsys.readouterr().out
-    assert '"batch": "2026-11-22"' in out
+    assert '"batch": "2026-11-22-1000"' in out
     assert "### Approve" in out
 
 
@@ -98,3 +98,18 @@ def test_project_id_from_firebaserc(tmp_path, monkeypatch):
     assert firebase_setup.project_id(rc) == "proj-x"
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "proj-y")
     assert firebase_setup.project_id(rc) == "proj-y"
+
+
+def test_second_run_same_day_gets_its_own_batch(tmp_path):
+    first, _ = _run(tmp_path, pairs=[P1])
+    second, _ = _run(tmp_path, pairs=[P1], now=NOW.replace(hour=15, minute=30))
+    assert (first.name, second.name) == ("2026-11-22-1000.json", "2026-11-22-1530.json")
+    assert first.exists() and second.exists()
+
+
+def test_never_overwrites_an_existing_batch(tmp_path):
+    first, _ = _run(tmp_path, pairs=[P1])
+    before = first.read_text(encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        _run(tmp_path, pairs=[P1])
+    assert first.read_text(encoding="utf-8") == before

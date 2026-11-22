@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from review_core import Config, Pair, Verdict, build_batch, load_config, merge_verdicts, pr_body, select_pairs
+from review_core import Config, Pair, Verdict, batch_name, build_batch, load_config, merge_verdicts, pr_body, select_pairs
 from siri_pool import pair_id
 
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "siri_corrections" / "config.json"
@@ -70,12 +70,12 @@ def _batch():
         Verdict(pairId=P1.pairId, keep=True, reason="t/d confusion"),
         Verdict(pairId=P2.pairId, keep=False, reason="unsure"),
     ])
-    return build_batch(date(2026, 11, 22), CFG, [P1, P2], merged)
+    return build_batch("2026-11-22-1000", CFG, [P1, P2], merged)
 
 
 def test_build_batch_shape():
     batch = _batch()
-    assert batch["batch"] == "2026-11-22"
+    assert batch["batch"] == "2026-11-22-1000"
     assert batch["min_users"] == 1
     assert batch["model"] == "claude-sonnet-5-5"
     assert batch["considered"] == [{"pairId": P1.pairId, "lang": "en"}, {"pairId": P2.pairId, "lang": "de"}]
@@ -98,9 +98,13 @@ def test_pr_body_lists_pairs_and_instructions():
 def test_pr_body_escapes_table_breaking_names():
     p = pair("en", "curl | press", "Leg Curl")
     merged = merge_verdicts([p], [Verdict(pairId=p.pairId, keep=True, reason="a|b")])
-    body = pr_body(build_batch(date(2026, 11, 22), CFG, [p], merged))
+    body = pr_body(build_batch("2026-11-22-1000", CFG, [p], merged))
     assert "curl \\| press" in body
 
 
 def test_config_file_values():
     assert load_config(CONFIG_PATH) == Config(min_users=1, max_pairs_per_batch=50, model="claude-sonnet-5-5")
+
+
+def test_batch_name_is_utc_minute():
+    assert batch_name(datetime(2026, 11, 22, 10, 5, 59, tzinfo=timezone.utc)) == "2026-11-22-1005"
