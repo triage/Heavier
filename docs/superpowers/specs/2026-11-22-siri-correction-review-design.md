@@ -59,6 +59,7 @@ already near their memory limit (see `vocabulary.py`).
 - Single-user pairs are allowed. `min_users` is a setting, starting at **1**.
 - The review runs **daily** for now; cadence will be reduced later.
 - Approach **A**.
+- Delivered as two PRs: backend and iOS (see Delivery).
 
 ## Design
 
@@ -220,6 +221,20 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
 - Privacy policy needs a line about contributing Siri mishearings when the toggle is on. Must ship before the
   toggle is shown to anyone but the owner.
 
+## Delivery: two PRs
+
+Decided by the owner: exactly two pull requests, one per side.
+
+1. **Backend PR** — everything under `API/`, `.github/workflows/` and Firestore config: collection in
+   `exercise_name_correction_check`, Firestore rules and TTL, the review and apply scripts and workflows,
+   `API/siri_corrections/config.json`, serving in both resolvers behind `siri_pool_use`, and their tests.
+   Every new request field is optional, so the current app keeps working unchanged. Merge this first.
+2. **iOS PR** — the Settings toggle, sending `pool` and `preferredLanguage` on the check, anonymous sign-in
+   before the check, `pooled_correction` / `pooledCorrection` handling (save on confirm, suppress on reject),
+   string-catalog entries and Swift tests. Depends on the backend PR being deployed.
+
+Each PR goes on its own branch from `main`. This design doc goes in the backend PR.
+
 ## Testing
 
 - Unit: pairId/language normalization; collection transaction (distinct users, repeat confirmations, status
@@ -240,5 +255,3 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
   `API/functions` (import path or a copy of the one function).
 - The exact review prompt and model id (a current Sonnet-class model is the expectation).
 - Cron time of day.
-- Whether to split delivery into backend and iOS PRs (recommended: collection + review + apply first,
-  serving second, iOS alongside collection).
