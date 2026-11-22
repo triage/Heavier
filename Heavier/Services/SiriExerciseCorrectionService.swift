@@ -53,7 +53,25 @@ final class SiriExerciseCorrectionService {
         /// Most corrections sent with a Siri request (the server's limit too). The most
         /// recently learned are sent.
         static let maxCorrectionsSent = 50
+        /// UserDefaults key holding heard names whose pooled correction the user rejected.
+        static let pooledSuppressedKey = "SiriExerciseCorrection.pooledSuppressed"
     }
+
+    /// Most heard names kept as rejected pooled corrections, newest kept (the server's limit too).
+    static let maxSuppressedPooled = 50
+    /// Cloud `nameSource` / `source` when a correction other users taught (and the owner approved)
+    /// resolved the name.
+    static let pooledCorrectionSource = "pooled_correction"
+
+    /// A pooled correction as the cloud resolvers return it (`pooledCorrection`).
+    struct PooledCorrection: Codable, Equatable {
+        let heard: String
+        let exercise: String
+    }
+
+    /// The pooled correction applied on this run, if any, so a confirm can save it as the user's own
+    /// and a reject can stop it being offered again.
+    private(set) var appliedPooledCorrection: PooledCorrection?
 
     /// One Siri run that hasn't (yet) recorded a lift.
     struct Attempt: Codable, Equatable {
@@ -333,6 +351,34 @@ final class SiriExerciseCorrectionService {
 
     private static func liftCount(_ exercise: Exercise) -> Int {
         exercise.lifts?.count ?? 0
+    }
+
+    // MARK: - Pooled corrections
+
+    /// Remember the pooled correction a cloud response applied (ignored unless `source` says pooled).
+    func notePooled(source: String?, _ pooled: PooledCorrection?) {
+        guard source == Self.pooledCorrectionSource, let pooled else {
+            return
+        }
+        appliedPooledCorrection = pooled
+    }
+
+    /// Stop offering the pooled correction for `heardName` to this user.
+    func suppressPooled(heardName: String) {
+        let name = Self.clean(heardName)
+        guard !name.isEmpty else {
+            return
+        }
+        var names = suppressedPooledNames().filter { Self.key($0) != Self.key(name) }
+        names.append(name)
+        save(Array(names.suffix(Self.maxSuppressedPooled)), forKey: Constants.pooledSuppressedKey)
+    }
+
+    /// Heard names whose pooled correction this user rejected, oldest first. Sent with every
+    /// resolver request as `pooled_suppressed`, which also tells the server this app handles
+    /// pooled corrections.
+    func suppressedPooledNames() -> [String] {
+        load([String].self, forKey: Constants.pooledSuppressedKey) ?? []
     }
 
     func recentAttempts() -> [Attempt] {

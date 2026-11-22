@@ -85,7 +85,8 @@ struct ExerciseLookupIntent: AppIntent {
         let matched = await matchWithoutPrompting(
             name: name,
             context: context,
-            nameCorrections: corrections.namePayload()
+            nameCorrections: corrections.namePayload(),
+            pooledSuppressed: corrections.suppressedPooledNames()
         )
 
         // Siri often mis-hears an exercise as one the user never lifts. If the heard exercise
@@ -132,7 +133,8 @@ struct ExerciseLookupIntent: AppIntent {
     private func matchWithoutPrompting(
         name: String,
         context: NSManagedObjectContext,
-        nameCorrections: [[String: String]]
+        nameCorrections: [[String: String]],
+        pooledSuppressed: [String]
     ) async -> Exercise? {
         // Try exact match first
         if let exactMatch = try? Exercise.CoreData.findExactMatch(name: name, caseSensitive: false, context: context) {
@@ -153,6 +155,8 @@ struct ExerciseLookupIntent: AppIntent {
                 if !nameCorrections.isEmpty {
                     payload["name_corrections"] = nameCorrections
                 }
+                // Always sent: it also tells the server this app handles `pooled_correction`.
+                payload["pooled_suppressed"] = pooledSuppressed
                 let response = try await functions.httpsCallable("exercise_resolve_name_v2").call(payload)
                 if let data = response.data as? [String: Any],
                    let matched = data["matched"] as? Bool,

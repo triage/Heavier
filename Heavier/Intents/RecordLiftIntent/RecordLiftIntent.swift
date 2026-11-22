@@ -51,6 +51,8 @@ struct RecordLiftIntent: AppIntent {
         let inputUnclear: Bool?
         /// "lb" or "kg" when the user spoke a unit for the weight; nil otherwise
         let weightUnits: String?
+        /// The pooled correction that resolved `name`, when `nameSource` is "pooled_correction"
+        let pooledCorrection: SiriExerciseCorrectionService.PooledCorrection?
 
         /// The unit the user spoke the weight in, if they spoke one alongside a weight
         var spokenUnits: Settings.Units? {
@@ -100,15 +102,17 @@ struct RecordLiftIntent: AppIntent {
         Task { await corrections.sendPendingChecks() }
         // The user's learned mishearings, so the cloud parser can map them.
         let nameCorrections = corrections.namePayload()
+        // Pooled corrections this user rejected before, so the cloud doesn't offer them again.
+        let pooledSuppressed = corrections.suppressedPooledNames()
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
-            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections) {
+            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed) {
                 // If the voice input was too garbled to understand, re-prompt the user
                 if parsed.inputUnclear == true {
                     self.message = try await $message.requestValue(.init(stringLiteral: String(localized: "I didn't quite catch that. Could you try again?")))
                     // Re-parse with the new input
-                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections),
+                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed),
                        reparsed.inputUnclear != true {
                         self.reps = reparsed.reps
                         self.sets = reparsed.sets ?? 1
@@ -117,6 +121,7 @@ struct RecordLiftIntent: AppIntent {
                         resolvedAsBodyweight = reparsed.isBodyweight ?? false
                         nameOriginal = reparsed.name_original
                         nameSource = reparsed.nameSource
+                        corrections.notePooled(source: reparsed.nameSource, reparsed.pooledCorrection)
                         spokenUnits = reparsed.spokenUnits
                     }
                 } else {
@@ -127,6 +132,7 @@ struct RecordLiftIntent: AppIntent {
                     resolvedAsBodyweight = parsed.isBodyweight ?? false
                     nameOriginal = parsed.name_original
                     nameSource = parsed.nameSource
+                    corrections.notePooled(source: parsed.nameSource, parsed.pooledCorrection)
                     spokenUnits = parsed.spokenUnits
                 }
 
@@ -225,7 +231,10 @@ struct RecordLiftIntent: AppIntent {
         // If the user rejects a lift we had swapped in from a learned correction, stop
         // applying that correction so they can reach the exercise they actually said.
         let forgetAppliedCorrection = {
-            if let applied = corrections.appliedCorrection {
+            if let pooled = corrections.appliedPooledCorrection {
+                // Another user's correction this user doesn't want: never offer it to them again.
+                corrections.suppressPooled(heardName: pooled.heard)
+            } else if let applied = corrections.appliedCorrection {
                 corrections.removeCorrection(heardName: applied.heardName)
             } else if nameSource == RecordLiftIntent.userCorrectionSource, let nameOriginal {
                 // The cloud parser applied the correction.
@@ -245,6 +254,11 @@ struct RecordLiftIntent: AppIntent {
             forgetAppliedCorrection()
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": false, "name": exercise?.name ?? "", "reason": "Not confirm"])
             throw RecordLiftIntentError.willNotCreate
+        }
+        // A confirmed pooled correction becomes the user's own, so it keeps working for them
+        // even if the pooled pair is later withdrawn.
+        if let pooled = corrections.appliedPooledCorrection {
+            await corrections.saveCorrections(heardNames: [pooled.heard], exerciseName: pooled.exercise)
         }
 
         let storedWeight = recordedUnits.storedWeight(fromWeight: Float(weight))

@@ -305,4 +305,48 @@ struct SiriExerciseCorrectionServiceTests {
         let payload = SiriExerciseCorrectionService.checkPayload(sampleCheck, pool: false, preferredLanguage: "en")
         #expect(payload["pool"] as? Bool == false)
     }
+
+    // MARK: - Pooled corrections
+
+    @Test func suppressedPooledNamesPersistAndDedupe() {
+        let defaults = makeDefaults()
+        let service = makeService(context: createContext(), defaults: defaults)
+        service.suppressPooled(heardName: "Tricep Tip")
+        service.suppressPooled(heardName: "  tricep   tip ")
+        let reloaded = makeService(context: createContext(), defaults: defaults)
+        #expect(reloaded.suppressedPooledNames() == ["tricep tip"])
+    }
+
+    @Test func suppressedPooledNamesKeepNewestUpToCap() {
+        let service = makeService(context: createContext())
+        let cap = SiriExerciseCorrectionService.maxSuppressedPooled
+        for index in 0...cap {
+            service.suppressPooled(heardName: "heard \(index)")
+        }
+        let names = service.suppressedPooledNames()
+        #expect(names.count == cap)
+        #expect(!names.contains("heard 0"))
+        #expect(names.contains("heard \(cap)"))
+    }
+
+    @Test func notePooledRecordsOnlyPooledSource() {
+        let service = makeService(context: createContext())
+        let pooled = SiriExerciseCorrectionService.PooledCorrection(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip")
+        service.notePooled(source: "user_correction", pooled)
+        #expect(service.appliedPooledCorrection == nil)
+        service.notePooled(source: SiriExerciseCorrectionService.pooledCorrectionSource, pooled)
+        #expect(service.appliedPooledCorrection == pooled)
+    }
+
+    @Test func paramsResolvedDecodesPooledCorrection() throws {
+        let json = #"{"name":"Weighted Tricep Dip","nameSource":"pooled_correction","pooledCorrection":{"heard":"weighted tricep tip","exercise":"Weighted Tricep Dip"}}"#
+        let resolved = try JSONDecoder().decode(RecordLiftIntent.ParamsResolved.self, from: Data(json.utf8))
+        #expect(resolved.pooledCorrection == .init(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip"))
+    }
+
+    @Test func paramsResolvedWithoutPooledCorrectionStillDecodes() throws {
+        let json = #"{"name":"Bench Press","nameSource":"exact_recent"}"#
+        let resolved = try JSONDecoder().decode(RecordLiftIntent.ParamsResolved.self, from: Data(json.utf8))
+        #expect(resolved.pooledCorrection == nil)
+    }
 }
