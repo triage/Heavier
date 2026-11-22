@@ -280,4 +280,29 @@ struct SiriExerciseCorrectionServiceTests {
         #expect(corrections(context).isEmpty)
         #expect(service.namePayload().isEmpty)
     }
+
+    // MARK: - Pooling opt-in
+
+    private var sampleCheck: SiriExerciseCorrectionService.Check {
+        .init(
+            id: UUID(),
+            exerciseName: "Leg Curl",
+            attempts: [.init(heardName: "drag curl", liftCount: 0, secondsBefore: Constants.shortGap)],
+            date: Constants.start
+        )
+    }
+
+    @Test func checkPayloadIncludesPoolAndLanguage() {
+        let payload = SiriExerciseCorrectionService.checkPayload(sampleCheck, pool: true, preferredLanguage: "de-DE")
+        #expect(payload["pool"] as? Bool == true)
+        #expect(payload["preferredLanguage"] as? String == "de-DE")
+        #expect(payload["exercise_name"] as? String == "Leg Curl")
+        let attempts = payload["attempts"] as? [[String: Any]]
+        #expect(attempts?.first?["heard_name"] as? String == "drag curl")
+    }
+
+    @Test func checkPayloadPoolOff() {
+        let payload = SiriExerciseCorrectionService.checkPayload(sampleCheck, pool: false, preferredLanguage: "en")
+        #expect(payload["pool"] as? Bool == false)
+    }
 }

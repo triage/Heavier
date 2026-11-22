@@ -278,12 +278,12 @@ final class SiriExerciseCorrectionService {
 
     // MARK: - Cloud
 
-    /// Sends a check to the `exercise_name_correction_check` cloud function.
-    static let cloudChecker: Checker = { check in
-        guard let functions = await HeavierApp.functions else {
-            throw CheckError.unavailable
-        }
-        let payload: [String: Any] = [
+    /// The `exercise_name_correction_check` request for `check`.
+    ///
+    /// `pool` is the user's "Help improve Siri recognition" opt-in: when true, the server files the
+    /// pairs it judges mishearings, under `preferredLanguage`, for the daily review.
+    static func checkPayload(_ check: Check, pool: Bool, preferredLanguage: String) -> [String: Any] {
+        [
             "exercise_name": check.exerciseName,
             "attempts": check.attempts.map {
                 [
@@ -291,8 +291,24 @@ final class SiriExerciseCorrectionService {
                     "lift_count": $0.liftCount,
                     "seconds_before": $0.secondsBefore
                 ] as [String: Any]
-            }
+            },
+            "pool": pool,
+            "preferredLanguage": preferredLanguage
         ]
+    }
+
+    /// Sends a check to the `exercise_name_correction_check` cloud function.
+    static let cloudChecker: Checker = { check in
+        guard let functions = await HeavierApp.functions else {
+            throw CheckError.unavailable
+        }
+        // A fresh read: the toggle may have changed since this process loaded `Settings.shared`.
+        let pool = Settings().contributeSiriCorrections
+        if pool {
+            // Pairs are only recorded for a signed-in caller. If sign-in fails, the check still runs.
+            _ = try? await AnonymousAuth.uid()
+        }
+        let payload = checkPayload(check, pool: pool, preferredLanguage: Locale.preferredLanguages.first ?? "")
         let response = try await functions.httpsCallable("exercise_name_correction_check").call(payload)
         guard let dict = response.data as? [String: Any],
               let corrections = dict["corrections"] as? [[String: Any]] else {
