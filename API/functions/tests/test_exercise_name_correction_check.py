@@ -160,3 +160,15 @@ def test_claude_answer_of_wrong_length_learns_nothing():
         assert core._judge_with_claude(
             "Leg Curl", [Attempt(heard_name="a"), Attempt(heard_name="b")]
         ) == [False, False]
+
+
+def test_jev_score_reaches_judgement():
+    with _jev(return_value=_noul(YES)):
+        result = judge_attempts("Leg Curl", [Attempt(heard_name="drag curl")])
+    assert result[0].score == pytest.approx(YES)
+
+
+def test_ruled_out_attempt_has_no_score():
+    with _jev():
+        result = judge_attempts("Leg Curl", [Attempt(heard_name="Leg Press", lift_count=2)])
+    assert result[0].score is None

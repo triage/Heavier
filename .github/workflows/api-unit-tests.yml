@@ -7,10 +7,12 @@ on:
   push:
     paths:
       - 'API/functions/**'
+      - 'API/siri_corrections/**'
       - '.github/workflows/api-unit-tests.yml'
   pull_request:
     paths:
       - 'API/functions/**'
+      - 'API/siri_corrections/**'
       - '.github/workflows/api-unit-tests.yml'
 
 jobs:

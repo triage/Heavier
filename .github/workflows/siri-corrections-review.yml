@@ -1,0 +1,98 @@
+name: Siri corrections review
+
+# Once a day: export pending Siri mishearing pairs from Firestore, get one
+# Claude review of them, and open a PR with the batch file. Merging that PR is
+# the approval; siri-corrections-apply.yml then writes it to Firestore.
+# See docs/superpowers/specs/2026-11-22-siri-correction-review-design.md.
+#
+# Run by hand: Actions → "Siri corrections review" → Run workflow, or
+#   gh workflow run siri-corrections-review.yml [-f dry_run=true]
+# A dry run prints the batch in the log and opens nothing.
+
+on:
+  schedule:
+    # 10:00 UTC daily. Change this line to change the cadence.
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Print the batch instead of opening a PR'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: siri-corrections-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DRY_RUN: ${{ inputs.dry_run == true }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # One open batch at a time, so nothing is proposed twice. A dry run
+      # writes nothing, so it can run while a batch PR is open.
+      - name: Skip if a batch PR is already open
+        id: open
+        run: |
+          count=$(gh pr list --label siri-corrections --state open --json number -q length)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" != "0" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::notice::A siri-corrections PR is already open; merge or close it first."
+          fi
+
+      - name: Set up Python
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r API/functions/requirements.txt
+
+      - name: Authenticate to Google Cloud
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Review pending pairs
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          args="--body-file $RUNNER_TEMP/pr_body.md"
+          if [ "$DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
+          python API/siri_corrections/review.py $args
+
+      - name: Open the batch PR
+        if: steps.open.outputs.count == '0' && env.DRY_RUN != 'true'
+        run: |
+          batch=$(git status --porcelain --untracked-files=all -- API/siri_corrections/batches | awk '{print $2}')
+          if [ -z "$batch" ]; then
+            echo "No batch written; nothing to propose."
+            exit 0
+          fi
+          name=$(basename "$batch" .json)
+          branch="siri-corrections/$name"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "$batch"
+          git commit -m "Siri name corrections $name"
+          git push origin "$branch"
+          gh label create siri-corrections --color 5319e7 --description "Daily Siri name-correction batch" --force
+          gh pr create --base main --head "$branch" --label siri-corrections \
+            --title "Siri name corrections $name" --body-file "$RUNNER_TEMP/pr_body.md"

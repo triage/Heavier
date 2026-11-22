@@ -1,0 +1,92 @@
+name: Siri corrections apply
+
+# When a reviewed batch (API/siri_corrections/batches/*.json) lands on main,
+# write it to Firestore: `approve` → trusted, the rest of `considered` →
+# rejected. Blocked pairs are never changed. Safe to re-run.
+#
+# Re-apply by hand:
+#   gh workflow run siri-corrections-apply.yml -f batch=2026-11-22-1000
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'API/siri_corrections/batches/**'
+  workflow_dispatch:
+    inputs:
+      batch:
+        description: 'Batch name to apply, e.g. 2026-11-22-1000'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: siri-corrections-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Batch file names only ever reach the shell as data: checked against
+      # the batch-name pattern, written one per line to a file, and read back
+      # into an array. Nothing from an input or a file name is pasted into a
+      # `run:` line.
+      - name: Find batches to apply
+        id: batches
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BATCH_INPUT: ${{ inputs.batch }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          list="$RUNNER_TEMP/batches.txt"
+          pattern='^API/siri_corrections/batches/[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]{4})?\.json$'
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            printf '%s\n' "API/siri_corrections/batches/${BATCH_INPUT}.json" > "$list"
+          else
+            git diff --name-only --diff-filter=AM "$BEFORE" "$AFTER" -- 'API/siri_corrections/batches/*.json' > "$list"
+          fi
+          while IFS= read -r path; do
+            if ! printf '%s' "$path" | grep -Eq "$pattern"; then
+              echo "::error::Not a batch file name: $(printf '%q' "$path")"
+              exit 1
+            fi
+          done < "$list"
+          count=$(grep -c . "$list" || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          echo "Batches to apply: $count"
+          cat "$list"
+
+      - name: Set up Python
+        if: steps.batches.outputs.count != '0'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        if: steps.batches.outputs.count != '0'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r API/functions/requirements.txt
+
+      - name: Authenticate to Google Cloud
+        if: steps.batches.outputs.count != '0'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Apply
+        if: steps.batches.outputs.count != '0'
+        run: |
+          mapfile -t files < "$RUNNER_TEMP/batches.txt"
+          python API/siri_corrections/apply.py "${files[@]}"

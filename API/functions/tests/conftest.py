@@ -36,6 +36,13 @@ FUNCTIONS_DIR = Path(__file__).resolve().parent.parent
 if str(FUNCTIONS_DIR) not in sys.path:
     sys.path.insert(0, str(FUNCTIONS_DIR))
 
+# The Siri correction review/apply scripts live outside API/functions so that
+# merging a review batch never triggers a functions deploy; their tests run here.
+SIRI_CORRECTIONS_DIR = FUNCTIONS_DIR.parent / "siri_corrections"
+
+if str(SIRI_CORRECTIONS_DIR) not in sys.path:
+    sys.path.insert(0, str(SIRI_CORRECTIONS_DIR))
+
 
 _PARAMS_MODULE = "firebase_functions.params"
 

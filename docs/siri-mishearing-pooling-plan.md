@@ -1,5 +1,8 @@
 # Pooling Siri Mishearings Across Users — Plan
 
+> **Update (2026-11-22):** promotion is now by a human-reviewed pull request, not the automatic
+> thresholds under "Trust" below. See `docs/superpowers/specs/2026-11-22-siri-correction-review-design.md`.
+
 ## Context
 
 Each device now learns its own Siri mishearings: after a confirmed Siri recording,
