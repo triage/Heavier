@@ -5,6 +5,8 @@ from vocabulary import exercise_resolve_name_with_source
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from lift_resolve_params_core import resolve_lift_params
 from name_corrections import correction_for, parse_name_corrections
+from siri_pool import language_key
+from siri_pool_serving import POOLED_CORRECTION_SOURCE, parse_suppressed, pooled_match
 
 # nameSource for a name taken from the user's learned Siri corrections. The
 # client treats it like an exact match: the user recorded that exercise after
@@ -30,6 +32,9 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     recent_exercises = req.data.get("recent_exercises", [])
     # Optional: the user's learned Siri mishearings, `[{heard, exercise}]`.
     name_corrections = parse_name_corrections(req.data.get("name_corrections"))
+    # Optional: pooled heard names this user rejected before, and the app's language.
+    pooled_suppressed = parse_suppressed(req.data.get("pooled_suppressed"))
+    lang = language_key(req.data.get("preferredLanguage"))
 
     try:
         parsed = resolve_lift_params(
@@ -50,11 +55,24 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     # create a new exercise) instead of using a possibly-wrong vocab snap.
     exercise_name_original = exercise_name
     name_source: str | None = None
+    pooled = None
     if exercise_name:
         recent_lower = {r.lower() for r in recent_exercises}
         corrected = correction_for(exercise_name, name_corrections)
         correction_targets = {c.exercise.casefold() for c in name_corrections}
-        if corrected:
+        if not corrected:
+            pooled = pooled_match(
+                exercise_name,
+                lang=lang,
+                recent_exercises=recent_exercises,
+                personal=name_corrections,
+                suppressed=pooled_suppressed,
+            )
+        if pooled:
+            # Other users taught this mishearing and the owner approved it.
+            exercise_name = pooled.exercise
+            name_source = POOLED_CORRECTION_SOURCE
+        elif corrected:
             # The model kept the misheard name; apply the user's correction.
             exercise_name = corrected
             name_source = USER_CORRECTION_SOURCE
@@ -72,7 +90,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
             else:
                 name_source = "unresolved"
 
-    return {
+    response = {
         "name": exercise_name,
         "name_original": exercise_name_original,
         "nameSource": name_source,
@@ -85,3 +103,6 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
         "isBodyweight": parsed.isBodyweight,
         "inputUnclear": parsed.inputUnclear,
     }
+    if pooled:
+        response["pooledCorrection"] = {"heard": pooled.heard, "exercise": pooled.exercise}
+    return response

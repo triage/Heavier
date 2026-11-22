@@ -57,3 +57,43 @@ def test_llm_may_answer_with_a_correction_target():
     assert resolved == "Leg Curl"
     prompt = agent.run_sync.call_args.args[0]
     assert '"drag curl" → "Leg Curl"' in prompt
+
+
+# --- pooled corrections -------------------------------------------------------
+
+from name_corrections import NameCorrection
+
+TIP = NameCorrection(heard="weighted tricep tip", exercise="Weighted Tricep Dip")
+
+
+def test_v2_reports_pooled_correction():
+    req = _req("weighted tricep tip", recent=["Weighted Tricep Dip"])
+    req.data["preferredLanguage"] = "en-GB"
+    with patch.object(v2, "pooled_match", return_value=TIP) as pooled, \
+            patch.object(v2, "llm_resolve_exercise_name") as llm:
+        result = v2.exercise_resolve_name_v2(req)
+    assert result == {
+        "name": "Weighted Tricep Dip",
+        "name_original": "weighted tricep tip",
+        "matched": True,
+        "source": "pooled_correction",
+        "pooledCorrection": {"heard": "weighted tricep tip", "exercise": "Weighted Tricep Dip"},
+    }
+    assert pooled.call_args.kwargs["lang"] == "en"
+    llm.assert_not_called()
+
+
+def test_v2_personal_before_pooled():
+    req = _req("weighted tricep tip", recent=["Dips"], corrections=[{"heard": "weighted tricep tip", "exercise": "Dips"}])
+    with patch.object(v2, "pooled_match", return_value=TIP) as pooled:
+        result = v2.exercise_resolve_name_v2(req)
+    assert result["source"] == "user_correction"
+    pooled.assert_not_called()
+
+
+def test_v2_unchanged_without_language():
+    req = _req("bench press")
+    with patch.object(v2, "vocabulary_get_exercises", return_value=["Bench Press"]):
+        result = v2.exercise_resolve_name_v2(req)
+    assert result["source"] == "exact"
+    assert "pooledCorrection" not in result

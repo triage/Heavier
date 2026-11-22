@@ -215,3 +215,64 @@ def test_malformed_corrections_are_ignored(mock_resolve, mock_parse):
 
     assert result["name"] == "squat"
     assert mock_parse.call_args.kwargs["name_corrections"] == []
+
+
+# --- pooled corrections -------------------------------------------------------
+
+from name_corrections import NameCorrection
+
+TIP = NameCorrection(heard="weighted tricep tip", exercise="Weighted Tricep Dip")
+
+
+def _pooled_req(corrections=None, suppressed=None):
+    req = _req("3 sets of 10 weighted tricep tip", ["Weighted Tricep Dip"])
+    req.data["preferredLanguage"] = "en-US"
+    if corrections is not None:
+        req.data["name_corrections"] = corrections
+    if suppressed is not None:
+        req.data["pooled_suppressed"] = suppressed
+    return req
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "pooled_match", return_value=TIP)
+def test_lift_resolve_params_reports_pooled_correction(mock_pooled, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
+    result = lift_resolve_params(_pooled_req(suppressed=["bench pres"]))
+    assert result["name"] == "Weighted Tricep Dip"
+    assert result["name_original"] == "weighted tricep tip"
+    assert result["nameSource"] == "pooled_correction"
+    assert result["pooledCorrection"] == {"heard": "weighted tricep tip", "exercise": "Weighted Tricep Dip"}
+    args, kwargs = mock_pooled.call_args
+    assert args == ("weighted tricep tip",)
+    assert kwargs["lang"] == "en"
+    assert kwargs["recent_exercises"] == ["Weighted Tricep Dip"]
+    assert kwargs["suppressed"] == ["bench pres"]
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "pooled_match", return_value=TIP)
+def test_lift_resolve_params_personal_before_pooled(mock_pooled, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
+    result = lift_resolve_params(_pooled_req(corrections=[{"heard": "weighted tricep tip", "exercise": "Dips"}]))
+    assert result["nameSource"] == "user_correction"
+    assert result["name"] == "Dips"
+    assert "pooledCorrection" not in result
+    mock_pooled.assert_not_called()
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "pooled_match", return_value=TIP)
+def test_pooled_pairs_not_in_prompt(mock_pooled, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
+    lift_resolve_params(_pooled_req())
+    assert mock_parse.call_args.kwargs["name_corrections"] == []
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source", return_value=(None, "unresolved"))
+@patch.object(lrp_module, "pooled_match", return_value=None)
+def test_lift_resolve_params_no_pooled_field_without_match(mock_pooled, mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="calf raise", sets=3, reps=10)
+    result = lift_resolve_params(_pooled_req())
+    assert "pooledCorrection" not in result
