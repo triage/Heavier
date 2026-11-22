@@ -94,17 +94,21 @@ struct RecordLiftIntent: AppIntent {
         var spokenUnits: Settings.Units? = nil
         // Learns from mis-heard exercise names: this run is recorded as an attempt, and
         // only becomes "successful" once a lift is saved below.
-        let corrections = SiriExerciseCorrectionService()
+        let corrections = SiriExerciseCorrectionService(context: context)
         let attemptID = UUID()
+        // Send any mishearing checks an earlier run queued but couldn't finish.
+        Task { await corrections.sendPendingChecks() }
+        // The user's learned mishearings, so the cloud parser can map them.
+        let nameCorrections = corrections.namePayload()
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
-            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context) {
+            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections) {
                 // If the voice input was too garbled to understand, re-prompt the user
                 if parsed.inputUnclear == true {
                     self.message = try await $message.requestValue(.init(stringLiteral: String(localized: "I didn't quite catch that. Could you try again?")))
                     // Re-parse with the new input
-                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context),
+                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections),
                        reparsed.inputUnclear != true {
                         self.reps = reparsed.reps
                         self.sets = reparsed.sets ?? 1
@@ -130,7 +134,7 @@ struct RecordLiftIntent: AppIntent {
 
                 // Record what was heard before any prompt, so a declined or abandoned run
                 // still counts as an unsuccessful attempt.
-                corrections.recordAttempt(id: attemptID, names: [nameOriginal, self.name])
+                corrections.recordAttempt(id: attemptID, heardName: nameOriginal ?? self.name)
 
                 if let name = self.name {
                     exercise = try await RecordLiftIntent.resolveExercise(
@@ -198,11 +202,9 @@ struct RecordLiftIntent: AppIntent {
             }
         }
         
-        // A substituted correction isn't something the user said, so it isn't part of
-        // this attempt; the exercise matched from what they said is.
-        if corrections.appliedCorrection == nil {
-            corrections.recordAttempt(id: attemptID, names: [exercise?.name])
-        }
+        // The lift count of what this attempt matched tells the mishearing check whether
+        // Siri heard an exercise the user really does.
+        corrections.recordMatch(id: attemptID, exercise: exercise)
 
         let recordedUnits = spokenUnits ?? Settings().units
 
@@ -224,7 +226,10 @@ struct RecordLiftIntent: AppIntent {
         // applying that correction so they can reach the exercise they actually said.
         let forgetAppliedCorrection = {
             if let applied = corrections.appliedCorrection {
-                corrections.removeCorrection(for: applied.misheardName)
+                corrections.removeCorrection(heardName: applied.heardName)
+            } else if nameSource == RecordLiftIntent.userCorrectionSource, let nameOriginal {
+                // The cloud parser applied the correction.
+                corrections.removeCorrection(heardName: nameOriginal)
             }
         }
         let confirm: Bool
@@ -266,9 +271,12 @@ struct RecordLiftIntent: AppIntent {
         lift.exercise = exercise
         try context.save() // Save changes on the background context
 
-        // Earlier attempts in this retry streak were mis-hearings of this exercise.
-        if let exerciseName = exercise.name {
-            corrections.recordSuccess(id: attemptID, exerciseName: exerciseName)
+        // Ask whether this run's earlier, failed attempts were Siri mishearing this
+        // exercise. Queued first, so a check cut short by Siri suspending the process is
+        // retried on the next run.
+        if let exerciseName = exercise.name,
+           corrections.recordSuccess(id: attemptID, exerciseName: exerciseName) != nil {
+            Task { await corrections.sendPendingChecks() }
         }
 
         // Schedule workout summary notification for 1 hour from now
