@@ -1,6 +1,6 @@
 # Siri Name Corrections: Daily Review PR — Design
 
-Status: draft for approval · 2026-11-22
+Status: approved · 2026-11-22
 
 ## Why
 
@@ -60,6 +60,7 @@ already near their memory limit (see `vocabulary.py`).
 - The review runs **daily** for now; cadence will be reduced later.
 - Approach **A**.
 - Delivered as two PRs: backend and iOS (see Delivery).
+- Runs daily at 10:00 UTC, with manual runs and a dry-run mode for testing.
 
 ## Design
 
@@ -122,7 +123,13 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
 
 ### 2. Daily review (`siri-corrections-review.yml` + `review.py`)
 
-- Triggers: `schedule` (daily cron) and `workflow_dispatch` (for testing). Changing cadence = editing the cron.
+- Triggers: `schedule` daily at **10:00 UTC** (`0 10 * * *`), and `workflow_dispatch` for manual runs
+  (Actions tab → Run workflow, or `gh workflow run siri-corrections-review.yml`). Changing cadence = editing
+  the cron line.
+- **Dry run:** `review.py --dry-run` does everything except open a PR: it prints the batch JSON and the PR body
+  to stdout. The workflow's `workflow_dispatch` has a `dry_run` boolean input that passes it through, and the
+  script runs locally with Application Default Credentials (`gcloud auth application-default login`) and
+  `ANTHROPIC_API_KEY` in the environment. A dry run ignores the open-PR check, so it can be run any time.
 - Config in `API/siri_corrections/config.json`:
   - `min_users` (start 1)
   - `max_pairs_per_batch` (start 50) — keeps the PR readable and the Claude call bounded
@@ -247,11 +254,11 @@ Each PR goes on its own branch from `main`. This design doc goes in the backend 
 - Manual: there is only one Firebase project (`heavier-9266d`), so the end-to-end test runs in production.
   It's safe because only the owner has `pool` on and serving stays off (`siri_pool_use`) until the owner flips
   it. Steps: record a few mishearings, `workflow_dispatch` the review, merge, confirm the apply, turn on serving,
-  check Siri resolves the heard name.
+  check Siri resolves the heard name. Use `--dry-run` (locally or via the workflow input) to tune the prompt and
+  `config.json` without opening PRs.
 
 ## Left to the builder
 
 - File and module names beyond those given; how the review script shares `vocabulary.py` without living in
   `API/functions` (import path or a copy of the one function).
 - The exact review prompt and model id (a current Sonnet-class model is the expectation).
-- Cron time of day.
