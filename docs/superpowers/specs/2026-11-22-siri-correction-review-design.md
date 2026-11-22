@@ -157,7 +157,7 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
   "batch": "2026-11-22",
   "min_users": 1,
   "model": "<model id>",
-  "considered": ["<pairId>", "..."],
+  "considered": [{"pairId": "<pairId>", "lang": "en"}, "..."],
   "approve": [
     {"pairId": "…", "lang": "en", "heard": "weighted tricep tip", "exercise": "Weighted Tricep Dip",
      "users": 1, "confirmations": 3, "lastScore": 0.91, "reason": "t/d confusion, same exercise otherwise"}
@@ -168,8 +168,9 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
 }
 ```
 
-- `considered` = every pair in `approve` plus every pair in `dropped` (the LLM's drops). Code-filtered pairs
-  are never in a batch.
+- `considered` = every pair in `approve` plus every pair in `dropped` (the LLM's drops), each with its
+  language, so a pair whose `approve` entry the reviewer deleted can still be found and rejected.
+  Code-filtered pairs are never in a batch.
 - PR: branch `siri-corrections/YYYY-MM-DD`, label `siri-corrections`, body = a table of `approve` and a table of
   `dropped`, plus instructions: delete `approve` entries you disagree with; move a `dropped` entry into `approve`
   to overrule the model; on merge, everything left in `dropped` is rejected.
