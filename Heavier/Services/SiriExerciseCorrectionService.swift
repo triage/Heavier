@@ -363,6 +363,19 @@ final class SiriExerciseCorrectionService {
         appliedPooledCorrection = pooled
     }
 
+    /// The noted pooled correction, but only if it is what produced `exerciseName`, the exercise the
+    /// user is being asked to confirm. Nil when a personal correction swapped in an exercise or the
+    /// user ended up with a different one, so confirm and reject never act on a pair they weren't offered.
+    func pooledCorrection(confirming exerciseName: String?) -> PooledCorrection? {
+        guard appliedCorrection == nil,
+              let pooled = appliedPooledCorrection,
+              let exerciseName,
+              Self.key(exerciseName) == Self.key(pooled.exercise) else {
+            return nil
+        }
+        return pooled
+    }
+
     /// Stop offering the pooled correction for `heardName` to this user.
     func suppressPooled(heardName: String) {
         let name = Self.clean(heardName)

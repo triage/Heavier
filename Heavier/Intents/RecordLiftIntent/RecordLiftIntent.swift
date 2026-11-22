@@ -231,7 +231,7 @@ struct RecordLiftIntent: AppIntent {
         // If the user rejects a lift we had swapped in from a learned correction, stop
         // applying that correction so they can reach the exercise they actually said.
         let forgetAppliedCorrection = {
-            if let pooled = corrections.appliedPooledCorrection {
+            if let pooled = corrections.pooledCorrection(confirming: exercise?.name) {
                 // Another user's correction this user doesn't want: never offer it to them again.
                 corrections.suppressPooled(heardName: pooled.heard)
             } else if let applied = corrections.appliedCorrection {
@@ -257,7 +257,7 @@ struct RecordLiftIntent: AppIntent {
         }
         // A confirmed pooled correction becomes the user's own, so it keeps working for them
         // even if the pooled pair is later withdrawn.
-        if let pooled = corrections.appliedPooledCorrection {
+        if let pooled = corrections.pooledCorrection(confirming: exercise?.name) {
             await corrections.saveCorrections(heardNames: [pooled.heard], exerciseName: pooled.exercise)
         }
 

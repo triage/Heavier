@@ -349,4 +349,36 @@ struct SiriExerciseCorrectionServiceTests {
         let resolved = try JSONDecoder().decode(RecordLiftIntent.ParamsResolved.self, from: Data(json.utf8))
         #expect(resolved.pooledCorrection == nil)
     }
+
+    @Test func pooledCorrectionOnlyWhenItProducedTheConfirmedExercise() {
+        let service = makeService(context: createContext())
+        let pooled = SiriExerciseCorrectionService.PooledCorrection(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip")
+        service.notePooled(source: SiriExerciseCorrectionService.pooledCorrectionSource, pooled)
+        #expect(service.pooledCorrection(confirming: "weighted  tricep DIP") == pooled)
+        // The user ended up with a different exercise (picked at disambiguation, say).
+        #expect(service.pooledCorrection(confirming: "Bench Press") == nil)
+        #expect(service.pooledCorrection(confirming: nil) == nil)
+    }
+
+    @Test func personalCorrectionWinsOverNotedPooledCorrection() {
+        // The pooled exercise has no lifts, so a personal correction swapped in another exercise.
+        let context = createContext()
+        let service = makeService(context: context)
+        createExercise("Weighted Tricep Dip", liftCount: 0, context: context)
+        createExercise("Tricep Pushdown", liftCount: 4, context: context)
+        let pooled = SiriExerciseCorrectionService.PooledCorrection(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip")
+        service.notePooled(source: SiriExerciseCorrectionService.pooledCorrectionSource, pooled)
+        context.performAndWait {
+            let correction = ExerciseNameCorrection(context: context)
+            correction.id = UUID()
+            correction.heardName = "Weighted Tricep Dip"
+            correction.exercise = try? Exercise.CoreData.findExactMatch(name: "Tricep Pushdown", caseSensitive: false, context: context)
+            correction.createdAt = Constants.start
+            try? context.save()
+        }
+        let swapped = service.correctedExercise(for: ["Weighted Tricep Dip"])
+        #expect(swapped?.name == "Tricep Pushdown")
+        #expect(service.pooledCorrection(confirming: "Weighted Tricep Dip") == nil)
+        #expect(service.pooledCorrection(confirming: "Tricep Pushdown") == nil)
+    }
 }
