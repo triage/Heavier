@@ -161,3 +161,57 @@ def test_non_code_weight_units_become_none():
 def test_weight_units_is_optional():
     assert LiftParams(weight=20).weightUnits is None
     assert "weightUnits" not in (LiftParams.model_json_schema().get("required") or [])
+
+
+# --- name_corrections ---
+
+
+def _req_with_corrections(query: str, corrections, recent: list[str] | None = None) -> MagicMock:
+    req = _req(query, recent)
+    req.data["name_corrections"] = corrections
+    return req
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_correction_applies_when_model_keeps_misheard_name(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="drag curl", weight=40, sets=3, reps=10)
+
+    result = lift_resolve_params(_req_with_corrections(
+        "drag curl 3 sets of 10 at 40",
+        [{"heard": "Drag Curl", "exercise": "Leg Curl"}],
+    ))
+
+    assert result["name"] == "Leg Curl"
+    assert result["name_original"] == "drag curl"
+    assert result["nameSource"] == "user_correction"
+    mock_resolve.assert_not_called()
+    corrections = mock_parse.call_args.kwargs["name_corrections"]
+    assert [(c.heard, c.exercise) for c in corrections] == [("Drag Curl", "Leg Curl")]
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_correction_target_from_model_is_not_snapped_by_vocabulary(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="Beinbeuger", weight=40, sets=3, reps=10)
+
+    result = lift_resolve_params(_req_with_corrections(
+        "Bein Bäuger 3 Sätze 10 bei 40",
+        [{"heard": "Bein Bäuger", "exercise": "Beinbeuger"}],
+    ))
+
+    assert result["name"] == "Beinbeuger"
+    assert result["nameSource"] == "user_correction"
+    mock_resolve.assert_not_called()
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_malformed_corrections_are_ignored(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=100, sets=1, reps=5)
+    mock_resolve.return_value = ("squat", "vocab_exact")
+
+    result = lift_resolve_params(_req_with_corrections("squat 5 at 100", "not a list"))
+
+    assert result["name"] == "squat"
+    assert mock_parse.call_args.kwargs["name_corrections"] == []

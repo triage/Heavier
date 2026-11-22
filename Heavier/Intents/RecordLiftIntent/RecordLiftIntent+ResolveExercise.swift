@@ -28,6 +28,8 @@ extension RecordLiftIntent {
     ///   4. Second cloud round-trip: send a token-filtered local shortlist to
     ///      `exercise_resolve_name_v2` so the LLM can map e.g. "bench press" to
     ///      the user's existing "Barbell Bench Press".
+    ///   - If steps 1–4 found nothing, or found an exercise with no lifts, a correction
+    ///     learned from earlier mis-heard Siri attempts (`corrections`) replaces it.
     ///   5. Disambiguation against `searchFetchRequest` results.
     ///   6. Create-new prompt using `name_original` (NOT the possibly-wrong cloud remap).
     ///
@@ -40,42 +42,40 @@ extension RecordLiftIntent {
         nameSource: String? = nil,
         fuzzyMatchName: Bool,
         context: NSManagedObjectContext,
-        resolve: IntentParameter<AttributedString>
+        resolve: IntentParameter<AttributedString>,
+        corrections: SiriExerciseCorrectionService? = nil
     ) async throws -> Exercise? {
         let cloudName = _name
         let originalName = nameOriginal ?? _name
 
-        // 1. Exact match on cloud-resolved name when we trust the source.
-        if let source = nameSource, Constants.highConfidenceSources.contains(source) {
-            if let found = try? Exercise.CoreData.findExactMatch(name: cloudName, caseSensitive: false, context: context) {
-                return found
-            }
+        let matched = await matchWithoutPrompting(
+            cloudName: cloudName,
+            originalName: originalName,
+            nameSource: nameSource,
+            fuzzyMatchName: fuzzyMatchName,
+            context: context
+        )
+
+        // Siri often mis-hears an exercise as one the user never lifts. If the heard exercise
+        // has no lifts (or doesn't exist) and the user corrected this exact mis-hearing before,
+        // use the exercise they ended up recording instead.
+        if (matched?.lifts?.count ?? 0) == 0,
+           let corrections,
+           let corrected = corrections.correctedExercise(
+            for: [cloudName, originalName, matched?.name],
+            context: context
+           ),
+           corrected != matched {
+            HeavierAnalytics.sendEvent("Siri", properties: [
+                "action": "apply name correction",
+                "heard": corrections.appliedCorrection?.misheardName ?? originalName,
+                "name": corrected.name ?? ""
+            ])
+            return corrected
         }
 
-        // 2. Exact match on the raw voice extraction.
-        if let found = try? Exercise.CoreData.findExactMatch(name: originalName, caseSensitive: false, context: context) {
-            return found
-        }
-        // Also try the cloud name as an exact match — handles legacy callers
-        // that don't pass nameOriginal/nameSource.
-        if originalName != cloudName,
-           let found = try? Exercise.CoreData.findExactMatch(name: cloudName, caseSensitive: false, context: context) {
-            return found
-        }
-
-        // 3. Token-aware local fuzzy match on the raw voice extraction.
-        if let found = try? Exercise.CoreData.fuzzyMatch(name: originalName, context: context) {
-            return found
-        }
-
-        // 4. Second round-trip with a token-filtered local shortlist.
-        if fuzzyMatchName {
-            if let llmMatch = await secondRoundTripMatch(
-                query: originalName,
-                context: context
-            ) {
-                return llmMatch
-            }
+        if let matched {
+            return matched
         }
 
         // 5. Disambiguate among partial matches.
@@ -118,6 +118,44 @@ extension RecordLiftIntent {
         } else {
             throw RecordLiftIntentError.willNotCreate
         }
+    }
+
+    /// Steps 1–4 of `resolveExercise`: every match that doesn't prompt the user.
+    private static func matchWithoutPrompting(
+        cloudName: String,
+        originalName: String,
+        nameSource: String?,
+        fuzzyMatchName: Bool,
+        context: NSManagedObjectContext
+    ) async -> Exercise? {
+        // 1. Exact match on cloud-resolved name when we trust the source.
+        if let source = nameSource, Constants.highConfidenceSources.contains(source) {
+            if let found = try? Exercise.CoreData.findExactMatch(name: cloudName, caseSensitive: false, context: context) {
+                return found
+            }
+        }
+
+        // 2. Exact match on the raw voice extraction.
+        if let found = try? Exercise.CoreData.findExactMatch(name: originalName, caseSensitive: false, context: context) {
+            return found
+        }
+        // Also try the cloud name as an exact match — handles legacy callers
+        // that don't pass nameOriginal/nameSource.
+        if originalName != cloudName,
+           let found = try? Exercise.CoreData.findExactMatch(name: cloudName, caseSensitive: false, context: context) {
+            return found
+        }
+
+        // 3. Token-aware local fuzzy match on the raw voice extraction.
+        if let found = try? Exercise.CoreData.fuzzyMatch(name: originalName, context: context) {
+            return found
+        }
+
+        // 4. Second round-trip with a token-filtered local shortlist.
+        if fuzzyMatchName {
+            return await secondRoundTripMatch(query: originalName, context: context)
+        }
+        return nil
     }
 
     /// Token-filter the full local Exercise list, send up to `candidateShortlistLimit`

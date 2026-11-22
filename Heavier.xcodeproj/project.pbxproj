@@ -88,6 +88,8 @@
 		0784FF622F2C5CA10037EECF /* NotificationPermissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */; };
 		0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
 		07A11500000000000000BB05 /* PushTokenService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000BB04 /* PushTokenService.swift */; };
+		07C0FFEE000000000000A002 /* SiriExerciseCorrectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C0FFEE000000000000A001 /* SiriExerciseCorrectionService.swift */; };
+		07C0FFEE000000000000A004 /* SiriExerciseCorrectionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C0FFEE000000000000A003 /* SiriExerciseCorrectionServiceTests.swift */; };
 		07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A11500000000000000BB06 /* PushTokenServiceTests.swift */; };
 		0784FF652F2C5CC80037EECF /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0784FF632F2C5CC80037EECF /* NotificationManager.swift */; };
 		0784FF662F2C5DBF0037EECF /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0753DCB22D1F4DF900507CDC /* AppDelegate.swift */; };
@@ -420,6 +422,8 @@
 		0784FF5F2F2C5CA10037EECF /* NotificationPermissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationPermissionView.swift; sourceTree = "<group>"; };
 		0784FF632F2C5CC80037EECF /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		07A11500000000000000BB04 /* PushTokenService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushTokenService.swift; sourceTree = "<group>"; };
+		07C0FFEE000000000000A001 /* SiriExerciseCorrectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriExerciseCorrectionService.swift; sourceTree = "<group>"; };
+		07C0FFEE000000000000A003 /* SiriExerciseCorrectionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriExerciseCorrectionServiceTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000BB06 /* PushTokenServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushTokenServiceTests.swift; sourceTree = "<group>"; };
 		0784FF682F2E6E800037EECF /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = Base; path = "Base.lproj/exercises-default.json"; sourceTree = "<group>"; };
 		0784FF6C2F2E6E850037EECF /* en */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = en; path = "en.lproj/exercises-default.json"; sourceTree = "<group>"; };
@@ -701,6 +705,7 @@
 				07A11500000000000000AA26 /* HistoryAnalysisServiceTests.swift */,
 				07A11500000000000000AB14 /* MockAnalysisBackendTests.swift */,
 				07A11500000000000000BB06 /* PushTokenServiceTests.swift */,
+				07C0FFEE000000000000A003 /* SiriExerciseCorrectionServiceTests.swift */,
 				07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */,
 				9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */,
 				4D1A7C0E2B9F41A08C3D0021 /* LiftGroupingTests.swift */,
@@ -1048,6 +1053,7 @@
 			children = (
 				0784FF632F2C5CC80037EECF /* NotificationManager.swift */,
 				07A11500000000000000BB04 /* PushTokenService.swift */,
+				07C0FFEE000000000000A001 /* SiriExerciseCorrectionService.swift */,
 				07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */,
 				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
 			);
@@ -1558,6 +1564,7 @@
 				07834FE12F37967D0060FF31 /* ExerciseLookupSiriTip.swift in Sources */,
 				0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */,
 				07A11500000000000000BB05 /* PushTokenService.swift in Sources */,
+				07C0FFEE000000000000A002 /* SiriExerciseCorrectionService.swift in Sources */,
 				0705CFB425373AAA00756220 /* Exercise+FetchRequest.swift in Sources */,
 				3A217D2428B1590400E4EA29 /* Binding+MapToBool.swift in Sources */,
 				079E746F256A0A8A00D87F98 /* NavigationLazyView.swift in Sources */,
@@ -1622,6 +1629,7 @@
 				07A11500000000000000AA27 /* HistoryAnalysisServiceTests.swift in Sources */,
 				07A11500000000000000AB15 /* MockAnalysisBackendTests.swift in Sources */,
 				07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */,
+				07C0FFEE000000000000A004 /* SiriExerciseCorrectionServiceTests.swift in Sources */,
 				07A11500000000000000AA21 /* AnalysisStatsServiceTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
 				4D1A7C0E2B9F41A08C3D0022 /* LiftGroupingTests.swift in Sources */,

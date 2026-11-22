@@ -4,6 +4,12 @@ from vocabulary import exercise_resolve_name_with_source
 
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from lift_resolve_params_core import resolve_lift_params
+from name_corrections import correction_for, parse_name_corrections
+
+# nameSource for a name taken from the user's learned Siri corrections. The
+# client treats it like an exact match: the user recorded that exercise after
+# this exact mishearing before.
+USER_CORRECTION_SOURCE = "user_correction"
 
 
 @https_fn.on_call(
@@ -22,9 +28,15 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
         )
 
     recent_exercises = req.data.get("recent_exercises", [])
+    # Optional: the user's learned Siri mishearings, `[{heard, exercise}]`.
+    name_corrections = parse_name_corrections(req.data.get("name_corrections"))
 
     try:
-        parsed = resolve_lift_params(query=query, recent_exercises=recent_exercises)
+        parsed = resolve_lift_params(
+            query=query,
+            recent_exercises=recent_exercises,
+            name_corrections=name_corrections,
+        )
     except Exception as e:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,
@@ -40,7 +52,17 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     name_source: str | None = None
     if exercise_name:
         recent_lower = {r.lower() for r in recent_exercises}
-        if exercise_name.lower() in recent_lower:
+        corrected = correction_for(exercise_name, name_corrections)
+        correction_targets = {c.exercise.casefold() for c in name_corrections}
+        if corrected:
+            # The model kept the misheard name; apply the user's correction.
+            exercise_name = corrected
+            name_source = USER_CORRECTION_SOURCE
+        elif exercise_name.casefold() in correction_targets:
+            # The model already applied a correction. The target is one of the
+            # user's own exercises, so don't let the vocabulary snap it away.
+            name_source = USER_CORRECTION_SOURCE
+        elif exercise_name.lower() in recent_lower:
             name_source = "exact_recent"
         else:
             resolved, source = exercise_resolve_name_with_source(exercise_name)
