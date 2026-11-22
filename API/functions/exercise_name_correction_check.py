@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timezone
 from typing import Any
 
@@ -21,6 +23,20 @@ from shared_params import (
 )
 from siri_pool import contributor_key, language_key
 from siri_pool_store import record_judged_pairs
+
+
+class Constants:
+    # Longest the response waits for pooled pairs to be recorded. Recording is
+    # a side job: a slow or hung Firestore must never cost the user their own
+    # corrections. Two seconds covers a healthy write of five pairs.
+    RECORD_TIMEOUT_SECONDS = 2.0
+    # Recording threads per instance. One request records at a time per
+    # thread; FUNCTION_CONCURRENCY (10) requests share these, and a backlog
+    # only delays recording, never the response.
+    RECORD_WORKERS = 4
+
+
+_recorder = ThreadPoolExecutor(max_workers=Constants.RECORD_WORKERS, thread_name_prefix="siri-pool-record")
 
 # Fields the response carries per attempt. A judgement also holds Jev's score,
 # which is only for the pooled-mishearing review.
@@ -77,14 +93,20 @@ def _record_if_pooling(req: Any, exercise_name: str, judgements: list[AttemptJud
     if not uid or not lang:
         return
     try:
-        record_judged_pairs(
-            _firestore_client(),
-            lang=lang,
-            contributor=contributor_key(uid, SIRI_POOL_HMAC_KEY.value),
-            exercise=exercise_name,
-            judgements=judgements,
-            now=datetime.now(timezone.utc),
+        future = _recorder.submit(
+            lambda: record_judged_pairs(
+                _firestore_client(),
+                lang=lang,
+                contributor=contributor_key(uid, SIRI_POOL_HMAC_KEY.value),
+                exercise=exercise_name,
+                judgements=judgements,
+                now=datetime.now(timezone.utc),
+            )
         )
+        future.result(timeout=Constants.RECORD_TIMEOUT_SECONDS)
+    except FutureTimeout as e:
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: recording pooled pairs timed out",
+                      severity="WARNING")
     except Exception as e:  # noqa: BLE001 — the user's own corrections must still come back
         log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: recording pooled pairs failed")
 

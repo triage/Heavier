@@ -110,3 +110,20 @@ def test_recording_failure_does_not_fail_check(record):
 def test_response_has_no_score_field(record):
     response = ncc.exercise_name_correction_check(_req())
     assert all(set(c) == {"heard_name", "is_mishearing"} for c in response["corrections"])
+
+
+def test_hung_firestore_does_not_hold_the_response(record):
+    # A Firestore that hangs (not raises) must not keep the user's judgements from coming back.
+    import threading
+    import time
+
+    release = threading.Event()
+    record.side_effect = lambda **kwargs: release.wait(5)
+    with patch.object(ncc.Constants, "RECORD_TIMEOUT_SECONDS", 0.2), patch.object(ncc, "log_exception") as log:
+        started = time.monotonic()
+        response = ncc.exercise_name_correction_check(_req())
+        elapsed = time.monotonic() - started
+    release.set()
+    assert elapsed < 2
+    assert [c["is_mishearing"] for c in response["corrections"]] == [True, False]
+    log.assert_called_once()
