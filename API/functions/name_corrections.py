@@ -34,7 +34,8 @@ class NameCorrection(BaseModel):
     exercise: str
 
 
-def _clean_name(value: Any) -> str | None:
+def clean_name(value: Any) -> str | None:
+    """Whitespace-collapsed name, or None when it is not a usable name."""
     if not isinstance(value, str):
         return None
     name = " ".join(value.split())
@@ -57,8 +58,8 @@ def parse_name_corrections(raw: Any) -> list[NameCorrection]:
     for item in raw:
         if not isinstance(item, dict):
             continue
-        heard = _clean_name(item.get("heard"))
-        exercise = _clean_name(item.get("exercise"))
+        heard = clean_name(item.get("heard"))
+        exercise = clean_name(item.get("exercise"))
         if heard is None or exercise is None:
             continue
         key = heard.casefold()
