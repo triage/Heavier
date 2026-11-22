@@ -67,6 +67,10 @@ class Attempt(BaseModel):
 class AttemptJudgement(BaseModel):
     heard_name: str
     is_mishearing: bool
+    # Jev's probability that this was a mishearing. None when the Claude
+    # fallback judged it (it answers yes/no only) or when it was ruled out in
+    # code. Kept for the pooled-mishearing review; not part of the response.
+    score: float | None = None
 
 
 class RequestError(ValueError):
@@ -121,10 +125,12 @@ def judge_attempts(exercise_name: str, attempts: list[Attempt]) -> list[AttemptJ
     """One judgement per attempt, in the order given."""
     candidates = [a for a in attempts if not _ruled_out_in_code(exercise_name, a)]
     verdicts: dict[int, bool] = {}
+    scores: dict[int, float] = {}
     if candidates:
         try:
             for attempt in candidates:
-                verdicts[id(attempt)] = _judge_with_jev(exercise_name, attempt)
+                scores[id(attempt)] = jev_mishearing_probability(exercise_name, attempt)
+            verdicts = {key: score >= Constants.MISHEARING_THRESHOLD for key, score in scores.items()}
         except Exception as e:  # noqa: BLE001 — any Jev failure falls back to Claude
             log_exception(
                 FUNCTION_NAME,
@@ -134,9 +140,14 @@ def judge_attempts(exercise_name: str, attempts: list[Attempt]) -> list[AttemptJ
             )
             claude = _judge_with_claude(exercise_name, candidates)
             verdicts = {id(a): v for a, v in zip(candidates, claude)}
+            scores = {}
 
     return [
-        AttemptJudgement(heard_name=a.heard_name, is_mishearing=verdicts.get(id(a), False))
+        AttemptJudgement(
+            heard_name=a.heard_name,
+            is_mishearing=verdicts.get(id(a), False),
+            score=scores.get(id(a)),
+        )
         for a in attempts
     ]
 
@@ -182,10 +193,6 @@ _JEV_AGENT = jev_client.lazy_jev_agent(
     output_type=JevMishearing,
     instructions=_JEV_INSTRUCTIONS,
 )
-
-
-def _judge_with_jev(exercise_name: str, attempt: Attempt) -> bool:
-    return jev_mishearing_probability(exercise_name, attempt) >= Constants.MISHEARING_THRESHOLD
 
 
 def jev_mishearing_probability(exercise_name: str, attempt: Attempt) -> float:

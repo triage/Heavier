@@ -39,7 +39,7 @@ def backend(request):
     else:
         if not ANTHROPIC_API_KEY:
             pytest.skip("ANTHROPIC_API_KEY environment variable not set")
-        with patch.object(core, "_judge_with_jev", side_effect=RuntimeError("jev off")), \
+        with patch.object(core, "jev_mishearing_probability", side_effect=RuntimeError("jev off")), \
                 patch.object(core, "log_exception"):
             yield request.param
 
