@@ -1,0 +1,5 @@
+{
+  "min_users": 1,
+  "max_pairs_per_batch": 50,
+  "model": "claude-sonnet-5-5"
+}
