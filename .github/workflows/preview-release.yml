@@ -2,9 +2,18 @@ name: Preview Release
 
 # Creates a GitHub pre-release tagged `preview-*` from a working branch.
 #
-# Run it from the Actions tab: "Preview Release" → "Run workflow", then pick the
-# branch under "Use workflow from". The release is built from the newest commit
-# on that branch.
+# Two ways to run it:
+#
+# 1. From the Actions tab: "Preview Release" → "Run workflow", then pick the
+#    branch under "Use workflow from". The release is built from the newest
+#    commit on that branch.
+#
+# 2. By commenting `/preview` on a pull request (optionally followed by notes,
+#    e.g. `/preview Try the new Siri flow`). The release is built from the PR's
+#    head commit. Only the repository owner, members and collaborators can
+#    trigger it, and only for PRs whose branch lives in this repository (not
+#    forks). GitHub runs comment-triggered workflows from the default branch's
+#    copy of this file, so changes to this trigger only take effect once merged.
 #
 # The tag is `preview-<marketing version>-<branch>-<short sha>`, e.g.
 # `preview-1.12.0-claude-peaceful-rubin-a4nmfp-3388a9b`. It never matches the
@@ -17,34 +26,92 @@ on:
         description: 'Optional notes to put at the top of the release'
         required: false
         default: ''
+  issue_comment:
+    types: [created]
 
 permissions:
   contents: write
+  issues: write
+  pull-requests: write
 
 concurrency:
-  group: preview-release-${{ github.ref }}
+  group: preview-release-${{ github.event.issue.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   preview-release:
+    # For comments: only `/preview` on a PR, from someone with write-level standing.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.pull_request &&
+       (github.event.comment.body == '/preview' ||
+        startsWith(github.event.comment.body, '/preview ') ||
+        startsWith(github.event.comment.body, format('/preview{0}', fromJSON('"\n"')))) &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
 
     steps:
-      - name: Refuse to run on main
-        if: github.ref_name == github.event.repository.default_branch
+      - name: Acknowledge comment
+        if: github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMENT_ID: ${{ github.event.comment.id }}
         run: |
-          echo "::error::Preview releases are for working branches. Pick a branch other than ${{ github.ref_name }} under 'Use workflow from'."
-          exit 1
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}/reactions" \
+            -f content=eyes > /dev/null || true
+
+      - name: Resolve branch and commit
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          DISPATCH_NOTES: ${{ inputs.notes }}
+          DISPATCH_BRANCH: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ "$EVENT_NAME" = "issue_comment" ]; then
+            PR_JSON=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}")
+            HEAD_REPO=$(echo "$PR_JSON" | jq -r '.head.repo.full_name')
+            if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+              echo "::error::PR #${PR_NUMBER} comes from ${HEAD_REPO}. Preview releases are only built from branches in ${GITHUB_REPOSITORY}."
+              exit 1
+            fi
+            BRANCH=$(echo "$PR_JSON" | jq -r '.head.ref')
+            SHA=$(echo "$PR_JSON" | jq -r '.head.sha')
+            # Everything after `/preview` becomes the release notes.
+            NOTES=$(printf '%s' "$COMMENT_BODY" | sed '1s/^\/preview[[:space:]]*//')
+          else
+            BRANCH="$DISPATCH_BRANCH"
+            SHA="$GITHUB_SHA"
+            NOTES="$DISPATCH_NOTES"
+          fi
+
+          if [ "$BRANCH" = "$DEFAULT_BRANCH" ]; then
+            echo "::error::Preview releases are for working branches, not ${DEFAULT_BRANCH}."
+            exit 1
+          fi
+
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<PREVIEW_NOTES_EOF"
+            printf '%s\n' "$NOTES"
+            echo "PREVIEW_NOTES_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
+          ref: ${{ steps.source.outputs.sha }}
           fetch-depth: 0
 
       - name: Compute tag
         id: tag
         env:
-          BRANCH: ${{ github.ref_name }}
+          BRANCH: ${{ steps.source.outputs.branch }}
+          SHA: ${{ steps.source.outputs.sha }}
         run: |
           VERSION=$(grep -m 1 'MARKETING_VERSION = ' Heavier.xcodeproj/project.pbxproj | sed 's/.*MARKETING_VERSION = \([0-9.]*\);/\1/')
           if [ -z "$VERSION" ]; then
@@ -54,7 +121,7 @@ jobs:
 
           # Branch names can contain '/', which is awkward in tags: slugify it.
           BRANCH_SLUG=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9.]/-/g; s/--*/-/g; s/^-//; s/-$//')
-          SHORT_SHA=$(git rev-parse --short=7 "$GITHUB_SHA")
+          SHORT_SHA=$(git rev-parse --short=7 "$SHA")
           TAG="preview-${VERSION}-${BRANCH_SLUG}-${SHORT_SHA}"
 
           if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" > /dev/null; then
@@ -68,13 +135,15 @@ jobs:
           echo "Tag: $TAG"
 
       - name: Create tag and pre-release
+        id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.tag.outputs.tag }}
           VERSION: ${{ steps.tag.outputs.version }}
           SHORT_SHA: ${{ steps.tag.outputs.short_sha }}
-          BRANCH: ${{ github.ref_name }}
-          EXTRA_NOTES: ${{ inputs.notes }}
+          SHA: ${{ steps.source.outputs.sha }}
+          BRANCH: ${{ steps.source.outputs.branch }}
+          EXTRA_NOTES: ${{ steps.source.outputs.notes }}
         run: |
           NOTES_FILE=$(mktemp)
           {
@@ -87,11 +156,29 @@ jobs:
           } > "$NOTES_FILE"
 
           # `gh release create` creates the tag on the target commit.
-          gh release create "$TAG" \
-            --target "$GITHUB_SHA" \
+          URL=$(gh release create "$TAG" \
+            --target "$SHA" \
             --title "Preview ${VERSION} (${BRANCH} @ ${SHORT_SHA})" \
             --prerelease \
             --notes-file "$NOTES_FILE" \
-            --generate-notes
+            --generate-notes)
 
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "### Created preview release \`${TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Reply on the pull request
+        if: always() && github.event_name == 'issue_comment'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -n "$RELEASE_URL" ]; then
+            BODY="Created preview release [\`${TAG}\`](${RELEASE_URL})."
+          else
+            BODY="Preview release failed. See the [workflow run](${RUN_URL})."
+          fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$BODY" > /dev/null
