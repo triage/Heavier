@@ -75,7 +75,7 @@ GitHub Actions, daily (siri-corrections-review.yml)
   1. skip if a PR labelled `siri-corrections` is open
   2. export pending pairs (read-only), filter by min_users + vocabulary
   3. one Claude call: keep / drop + reason per pair
-  4. write API/siri_corrections/batches/YYYY-MM-DD.json, open PR
+  4. write API/siri_corrections/batches/YYYY-MM-DD-HHMM.json, open PR
 
 owner: reads PR, deletes any `approve` entries they disagree with, merges
 
@@ -150,11 +150,12 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
   mishear `exercise`, and would mapping it risk hijacking a different real exercise? Pair text is passed as
   data (JSON), not instructions. Any `pairId` missing from the answer counts as dropped.
 - If nothing survives the filters, no batch and no PR.
-- Batch file `API/siri_corrections/batches/YYYY-MM-DD.json`:
+- Batch file `API/siri_corrections/batches/YYYY-MM-DD-HHMM.json` (UTC, so a second run the same day gets its own
+  file and branch; an existing batch file is never overwritten):
 
 ```json
 {
-  "batch": "2026-11-22",
+  "batch": "2026-11-22-1000",
   "min_users": 1,
   "model": "<model id>",
   "considered": [{"pairId": "<pairId>", "lang": "en"}, "..."],
@@ -171,7 +172,7 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
 - `considered` = every pair in `approve` plus every pair in `dropped` (the LLM's drops), each with its
   language, so a pair whose `approve` entry the reviewer deleted can still be found and rejected.
   Code-filtered pairs are never in a batch.
-- PR: branch `siri-corrections/YYYY-MM-DD`, label `siri-corrections`, body = a table of `approve` and a table of
+- PR: branch `siri-corrections/YYYY-MM-DD-HHMM`, label `siri-corrections`, body = a table of `approve` and a table of
   `dropped`, plus instructions: delete `approve` entries you disagree with; move a `dropped` entry into `approve`
   to overrule the model; on merge, everything left in `dropped` is rejected.
   Opened with `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`; the repo setting allowing Actions to
@@ -205,6 +206,8 @@ later Siri request: lift_resolve_params / exercise_resolve_name_v2
   model applied it or the user simply said their exercise correctly. Today's code labels any output equal to a
   correction target as `user_correction`, which for pooled pairs would mislabel plain requests for the user's
   common exercises.)*
+- Pooled pairs are only served to apps that send `pooled_suppressed` (an empty list counts). Apps already
+  installed don't send it and can't confirm or reject a pooled match, so they never get one.
 - A pooled match reports source `pooled_correction` and adds `pooledCorrection: {"heard", "exercise"}` to the
   response, so the app knows which pair to save or suppress.
 - Gated by a server Remote Config flag (`siri_pool_use`, default off) so serving can be turned off without a

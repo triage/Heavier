@@ -24,7 +24,7 @@
 - Contributor key = HMAC-SHA256(secret `SIRI_POOL_HMAC_KEY`, uid), hex. Contributor docs carry `expiresAt` = now + 180 days.
 - Review config `API/siri_corrections/config.json`: `{"min_users": 1, "max_pairs_per_batch": 50, "model": "claude-sonnet-5-5"}`.
 - Review workflow cron `0 10 * * *` (10:00 UTC) plus `workflow_dispatch` with boolean input `dry_run`. One open PR labelled `siri-corrections` at a time (dry runs ignore this).
-- Batches live in `API/siri_corrections/batches/YYYY-MM-DD.json` — outside `API/functions`, so merging never triggers a functions deploy.
+- Batches live in `API/siri_corrections/batches/YYYY-MM-DD-HHMM.json` — outside `API/functions`, so merging never triggers a functions deploy.
 - Serving flag: Remote Config server parameter `siri_pool_use`, default off. Trusted-pair cache TTL 10 minutes.
 - Response source string for pooled matches: `pooled_correction`; response field `pooledCorrection: {"heard", "exercise"}`. Request field for per-user suppression: `pooled_suppressed: [heard, ...]`.
 
@@ -487,7 +487,7 @@ Branch: `claude/siri-pool-ios` from `main`.
   - `RecordLiftIntent.pooledCorrectionSource = "pooled_correction"`, added to `Constants.highConfidenceSources` and to the token-gate bypass (`isCorrection`).
   - `ParamsResolved.pooledCorrection: PooledCorrection?` where `struct PooledCorrection: Decodable, Equatable { let heard: String; let exercise: String }`.
   - `SiriExerciseCorrectionService.suppressPooled(heardName: String)`, `suppressedPooledNames() -> [String]` (UserDefaults key `SiriExerciseCorrection.pooledSuppressed`, capped by a `Constants.maxSuppressedPooled = 50`, newest kept).
-  - Both resolver calls send `pooled_suppressed: suppressedPooledNames()` when non-empty.
+  - Both resolver calls **always** send `pooled_suppressed: suppressedPooledNames()`, even when empty: the server serves pooled pairs only to apps that send the field.
   - On confirm with a pooled match: `saveCorrections(heardNames: [pooled.heard], exerciseName: pooled.exercise)`. On reject (or cancel): `suppressPooled(heardName: pooled.heard)`.
 
 - [ ] **Step 1: Failing tests**
