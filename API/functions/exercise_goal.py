@@ -10,6 +10,7 @@ from llm_agents import lazy_agent, sonnet_model_settings
 from usage_logger import track
 from utils import unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
+from lift_goal_progress_core import evaluate_goal_progress_payload
 
 FUNCTION_NAME = "exercise_goal"
 CACHE_TTL = "5m"
@@ -225,4 +226,27 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
             message=str(e)
         )
 
-    return result.output.model_dump()
+    response = result.output.model_dump()
+
+    # Optional `todayLifts` (newer apps, after recording a lift): today's lifts
+    # for this exercise, oldest first, including the one being recorded. When
+    # sent, judge them against the new goal here so the app doesn't need a
+    # second round trip to `lift_goal_progress`. Older apps don't send it and
+    # get the response unchanged.
+    progress = _today_progress(result.output, req.data.get("todayLifts"))
+    if progress is not None:
+        response["progress"] = progress
+    return response
+
+
+def _today_progress(output: ExerciseGoalOutput, today_lifts: object) -> dict | None:
+    """Progress of `today_lifts` toward the recommended goal, or None when there
+    are no lifts or no complete goal. Never fails the goal request."""
+    if today_lifts is None or output.weight is None or output.reps is None or output.sets is None:
+        return None
+    try:
+        goal = {"weight": output.weight, "reps": output.reps, "sets": output.sets}
+        return evaluate_goal_progress_payload(goal, today_lifts).model_dump()
+    except Exception as e:
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: todayLifts progress failed")
+        return None

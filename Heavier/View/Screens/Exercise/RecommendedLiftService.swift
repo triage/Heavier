@@ -11,7 +11,7 @@ import CoreData
 import FirebaseFunctions
 #endif
 
-public struct RecommendedLiftResponse: Codable, Sendable {
+public struct RecommendedLiftResponse: Codable, Sendable, Equatable {
     let weight: Double
     let reps: Int
     let sets: Int
@@ -46,6 +46,23 @@ public class RecommendedLiftService {
     var weight: Double?
     var change: String?
     var reason: String?
+    /// The raw `progress` object `exercise_goal` returns when `fetchRecommendation(todayLifts:)`
+    /// sent today's lifts and the goal was fetched from the network (not the daily cache).
+    /// Decode it with `GoalProgressService.progress(fromResponseData:recommendedGoal:)`.
+    /// Not cached: it describes today's lifts at the moment of the request.
+    var progressData: Any?
+
+    /// Today's lifts as the `todayLifts` / `lifts` payload of `exercise_goal` and
+    /// `lift_goal_progress`: oldest first, weights in display units.
+    static func todayLiftsPayload(_ lifts: [AnyLift], localizeWeight: (Float) -> Float = { Lift.localize(weight: $0) }) -> [[String: Any]] {
+        lifts.map { lift in
+            [
+                "weight": Double(localizeWeight(lift.weight)),
+                "reps": Int(lift.reps),
+                "sets": Int(lift.sets),
+            ]
+        }
+    }
     
     func groupLiftsByDateCombinedByWeightAndReps(lifts: [AnyLift]) -> [[String: Any]] {
         let dateFormatter = DateFormatter()
@@ -161,8 +178,12 @@ public class RecommendedLiftService {
         self.reason = response.reason
     }
     
+    /// - Parameter todayLifts: Today's lifts for the exercise, oldest first, including one
+    ///   being recorded. When given and the goal isn't cached, `exercise_goal` also judges
+    ///   them against the new goal (see `progressData`), saving a second round trip.
     @discardableResult
-    func fetchRecommendation() async throws -> RecommendedLiftResponse? {
+    func fetchRecommendation(todayLifts: [AnyLift]? = nil) async throws -> RecommendedLiftResponse? {
+        progressData = nil
         // Check cache first (one response per exercise per day)
         if let cached = loadCachedResponse() {
             applyResponse(cached)
@@ -203,15 +224,21 @@ public class RecommendedLiftService {
         do {
             let goal = Settings.shared.goal.jsonDescription
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
-            let response = try await Functions.functions().httpsCallable("exercise_goal").call([
+            var payload: [String: Any] = [
                 "lifts": groupedAndSorted,
                 "goal": goal,
                 "preferredLanguage": preferredLanguage
-            ])
-            guard let dict = response.data as? [String: Any] else {
+            ]
+            if let todayLifts {
+                payload["todayLifts"] = Self.todayLiftsPayload(todayLifts)
+            }
+            let response = try await Functions.functions().httpsCallable("exercise_goal").call(payload)
+            guard var dict = response.data as? [String: Any] else {
                 state = .error
                 return nil
             }
+            // Kept out of the decoded (and cached) goal
+            progressData = dict.removeValue(forKey: "progress")
             let jsonData = try JSONSerialization.data(withJSONObject: dict, options: [])
             let decoded = try JSONDecoder().decode(RecommendedLiftResponse.self, from: jsonData)
 
