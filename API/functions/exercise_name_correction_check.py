@@ -3,7 +3,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 from datetime import datetime, timezone
 from typing import Any
 
-from firebase_functions import https_fn
+from firebase_functions import https_fn, logger
 
 from error_logging import log_exception
 from exercise_name_correction_check_core import (
@@ -86,11 +86,27 @@ def exercise_name_correction_check(req: https_fn.CallableRequest) -> dict:
 def _record_if_pooling(req: Any, exercise_name: str, judgements: list[AttemptJudgement]) -> None:
     """Record the pairs for review when the user opted in. Never fails the request."""
     data = req.data if isinstance(req.data, dict) else {}
-    if data.get("pool") is not True:
-        return
     uid = getattr(req.auth, "uid", None) if req.auth is not None else None
     lang = language_key(data.get("preferredLanguage"))
-    if not uid or not lang:
+    mishearings = sum(1 for j in judgements if j.is_mishearing)
+    if data.get("pool") is not True:
+        skipped = "pool not requested"
+    elif not uid:
+        skipped = "no signed-in user"
+    elif not lang:
+        skipped = "no preferredLanguage"
+    else:
+        skipped = None
+    # One line per check, so a missing pool entry can be explained from the logs.
+    logger.info(
+        f"{FUNCTION_NAME}: {mishearings} of {len(judgements)} judged mishearings; "
+        + (f"not pooled ({skipped})" if skipped else f"pooling under '{lang}'"),
+        mishearings=mishearings,
+        attempts=len(judgements),
+        jev_scored=any(j.score is not None for j in judgements),
+        pool_skipped=skipped,
+    )
+    if skipped:
         return
     try:
         future = _recorder.submit(

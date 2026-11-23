@@ -20,7 +20,7 @@ Callers are expected to fall back to their Claude path on any exception from
 """
 from __future__ import annotations
 
-from functools import lru_cache
+import asyncio
 from typing import Any, Callable
 
 from pydantic_ai import Agent
@@ -49,23 +49,26 @@ def _api_key() -> str:
     return shared_params.TYPESAFE_API_KEY.value
 
 
-@lru_cache(maxsize=None)
-def _model_for_key(api_key: str) -> TypeSafeModel:
-    client = AsyncTypeSafeClient(
-        api_key=api_key,
+def _client() -> AsyncTypeSafeClient:
+    """A new TypeSafe client, for one call only.
+
+    Never cache it: its connection pool is bound to the event loop that first
+    used it, and every `run` runs on a loop of its own, so a shared client
+    fails every call after the first with "bound to a different event loop".
+    """
+    return AsyncTypeSafeClient(
+        api_key=_api_key(),
         timeout=Constants.TIMEOUT_SECONDS,
         retry=RetryPolicy(max_retries=Constants.MAX_RETRIES),
     )
+
+
+def _model(client: AsyncTypeSafeClient) -> TypeSafeModel:
     return TypeSafeModel(
         JEV_MODEL,
         provider=TypeSafeProvider(typesafe_client=client),
         settings=TypeSafeModelSettings(timeout=Constants.TIMEOUT_SECONDS),
     )
-
-
-def _model() -> TypeSafeModel:
-    """The cached Jev model, keyed on the API key so a rotated secret gets a fresh one."""
-    return _model_for_key(_api_key())
 
 
 def lazy_jev_agent(
@@ -81,16 +84,24 @@ def lazy_jev_agent(
     def _get() -> Agent:
         nonlocal cached
         if cached is None:
-            cached = Agent(_model(), name=name, output_type=output_type, instructions=instructions)
+            cached = Agent(None, name=name, output_type=output_type, instructions=instructions)
         return cached
 
     return _get
 
 
 def run(function_name: str, agent: Agent, prompt: str) -> AgentRunResult:
-    """Run a Jev `agent` on `prompt` (the text being judged), logging usage."""
+    """Run a Jev `agent` on `prompt` (the text being judged), logging usage.
+
+    Each call gets its own client, opened and closed on this call's event loop
+    (see `_client`).
+    """
+    async def _run() -> AgentRunResult:
+        async with _client() as client:
+            return await agent.run(prompt, model=_model(client))
+
     with track(function_name, JEV_MODEL) as t:
-        result = agent.run_sync(prompt)
+        result = asyncio.run(_run())
         t.record(result.usage)
     return result
 
