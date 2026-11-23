@@ -127,6 +127,7 @@ struct ExerciseOnDate: View {
             }.onDelete(perform: delete)
         }
         .navigationTitle(title)
+        .tracksExerciseView(exercise)
         .listStyle(PlainListStyle())
         .sheet(isPresented: $presented, content: {
             LiftView(exercise: exercise, lift: sheetManager.lift, presented: $presented, mode: .editing)

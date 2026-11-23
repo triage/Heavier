@@ -298,6 +298,11 @@
 		07A11500000000000000AA31 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA30 /* FirebaseAuth */; };
 		07A11500000000000000AA33 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA32 /* FirebaseFirestore */; };
 		07A11500000000000000BB03 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000BB02 /* FirebaseMessaging */; };
+		07E5E1F0000000000000A002 /* ExerciseViewTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E5E1F0000000000000A001 /* ExerciseViewTracker.swift */; };
+		07E5E1F0000000000000A003 /* ExerciseViewTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E5E1F0000000000000A001 /* ExerciseViewTracker.swift */; };
+		07E5E1F0000000000000A005 /* TracksExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E5E1F0000000000000A004 /* TracksExerciseView.swift */; };
+		07E5E1F0000000000000A006 /* TracksExerciseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E5E1F0000000000000A004 /* TracksExerciseView.swift */; };
+		07E5E1F0000000000000A008 /* ExerciseViewTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E5E1F0000000000000A007 /* ExerciseViewTrackerTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -542,6 +547,9 @@
 		07A11500000000000000AA24 /* DataGzipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataGzipTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000AA26 /* HistoryAnalysisServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAnalysisServiceTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000AB14 /* MockAnalysisBackendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAnalysisBackendTests.swift; sourceTree = "<group>"; };
+		07E5E1F0000000000000A001 /* ExerciseViewTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseViewTracker.swift; sourceTree = "<group>"; };
+		07E5E1F0000000000000A004 /* TracksExerciseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TracksExerciseView.swift; sourceTree = "<group>"; };
+		07E5E1F0000000000000A007 /* ExerciseViewTrackerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseViewTrackerTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -697,6 +705,7 @@
 				07A11500000000000000AB14 /* MockAnalysisBackendTests.swift */,
 				07A11500000000000000BB06 /* PushTokenServiceTests.swift */,
 				07C0FFEE000000000000A003 /* SiriExerciseCorrectionServiceTests.swift */,
+				07E5E1F0000000000000A007 /* ExerciseViewTrackerTests.swift */,
 				07A11500000000000000AA20 /* AnalysisStatsServiceTests.swift */,
 				9C18F43DACF372A17EDF2861 /* ChartTimeRangeTests.swift */,
 				4D1A7C0E2B9F41A08C3D0021 /* LiftGroupingTests.swift */,
@@ -1045,6 +1054,7 @@
 				07A11500000000000000BB04 /* PushTokenService.swift */,
 				07C0FFEE000000000000A001 /* SiriExerciseCorrectionService.swift */,
 				07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */,
+				07E5E1F0000000000000A001 /* ExerciseViewTracker.swift */,
 				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
 			);
 			path = Services;
@@ -1194,6 +1204,7 @@
 				79F72E6425AB5AD800C38F2E /* ExerciseCalendar.swift */,
 				79F72E5C25AB5A9700C38F2E /* OlderLifts.swift */,
 				07B937AE2691FC51007CE93C /* ExerciseOnDate.swift */,
+				07E5E1F0000000000000A004 /* TracksExerciseView.swift */,
 				79F72E4D25AA5BC000C38F2E /* RecentLift.swift */,
 				078B4C732EEE055D004B48DA /* RecommendedLift.swift */,
 				078B4C762EEE3D40004B48DA /* RecommendedLiftService.swift */,
@@ -1495,6 +1506,8 @@
 				070221892571D2DF00456C4C /* Lift+Range.swift in Sources */,
 				07E822C62D01FAC5001E6953 /* Date+MonthDayRepresentation.swift in Sources */,
 				07CACCA92F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */,
+				07E5E1F0000000000000A002 /* ExerciseViewTracker.swift in Sources */,
+				07E5E1F0000000000000A005 /* TracksExerciseView.swift in Sources */,
 				073662762D0FB787006FF9A7 /* Analytics.swift in Sources */,
 				07F4828B26923FD500BEECAD /* Lift+Identifiable.swift in Sources */,
 				0753DCAF2D17BCA800507CDC /* UserDefaults+Heavier.swift in Sources */,
@@ -1603,6 +1616,7 @@
 				07A11500000000000000AB15 /* MockAnalysisBackendTests.swift in Sources */,
 				07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */,
 				07C0FFEE000000000000A004 /* SiriExerciseCorrectionServiceTests.swift in Sources */,
+				07E5E1F0000000000000A008 /* ExerciseViewTrackerTests.swift in Sources */,
 				07A11500000000000000AA21 /* AnalysisStatsServiceTests.swift in Sources */,
 				010AEE35FCCD42FCF93070CB /* ChartTimeRangeTests.swift in Sources */,
 				4D1A7C0E2B9F41A08C3D0022 /* LiftGroupingTests.swift in Sources */,
@@ -1634,6 +1648,8 @@
 				078B4C782EEE3D40004B48DA /* RecommendedLiftService.swift in Sources */,
 				074C529C2CFF41A90078D4FE /* DateFormatter+Heavier.swift in Sources */,
 				07CACCAA2F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */,
+				07E5E1F0000000000000A003 /* ExerciseViewTracker.swift in Sources */,
+				07E5E1F0000000000000A006 /* TracksExerciseView.swift in Sources */,
 				79B688B7259A89FA00845127 /* DifferenceView.swift in Sources */,
 				79B688B8259A89FA00845127 /* LiftPicker.swift in Sources */,
 				79B688B9259A89FB00845127 /* LiftView.swift in Sources */,

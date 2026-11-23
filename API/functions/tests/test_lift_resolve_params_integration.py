@@ -405,3 +405,53 @@ def test_name_correction_is_not_applied_to_a_different_exercise():
     )
     assert result.exercise is not None
     assert "leg" not in result.exercise.casefold()
+
+
+# --- exercise_view (the exercise the user has open in the app) ---
+
+
+def resolve_viewing(query: str, exercise_view: str) -> dict:
+    return resolve_lift_params(query=query, exercise_view=exercise_view).model_dump()
+
+
+@requires_api_key
+@pytest.mark.parametrize("query, exercise_view", [
+    ("3 sets of 10 at 100", "Incline Dumbbell Press"),
+    ("3 series de 10 a 100", "Press de banca"),
+    ("3 Sätze à 10 mit 100", "Bankdrücken"),
+    ("100キロで10回3セット", "ベンチプレス"),
+])
+def test_input_without_exercise_uses_exercise_view(query, exercise_view):
+    result = resolve_viewing(query, exercise_view)
+
+    assert result["exercise"] == exercise_view, \
+        f"Expected the exercise on screen {exercise_view!r}, got {result['exercise']!r}"
+    assert result["reps"] == 10
+    assert result["sets"] == 3
+    assert result["weight"] == 100
+
+
+@requires_api_key
+@pytest.mark.parametrize("query, exercise_view", [
+    ("Rear delt flies 3 sets of 12 at 15", "Reverse Pec Deck"),
+    ("Sentadilla 3 series de 5 a 100 kilos", "Press de banca"),
+    ("Kreuzheben 3 Sätze von 5 bei 150 Kilo", "Bankdrücken"),
+])
+def test_named_different_exercise_is_not_forced_onto_exercise_view(query, exercise_view):
+    result = resolve_viewing(query, exercise_view)
+
+    assert result["exercise"] is not None
+    assert result["exercise"].casefold() != exercise_view.casefold(), \
+        f"{query!r} names another exercise but was mapped to {exercise_view!r}"
+
+
+@requires_api_key
+@pytest.mark.parametrize("query, exercise_view", [
+    ("We are delt fly 3 sets of 12 at 15", "Rear Delt Fly"),
+    ("Press de vanca 3 series de 8 a 60", "Press de banca"),
+])
+def test_mishearing_of_exercise_view_maps_to_it(query, exercise_view):
+    result = resolve_viewing(query, exercise_view)
+
+    assert result["exercise"] == exercise_view, \
+        f"Expected {exercise_view!r}, got {result['exercise']!r}"

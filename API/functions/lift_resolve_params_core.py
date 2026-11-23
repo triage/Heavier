@@ -62,19 +62,40 @@ def resolve_lift_params(
     query: str,
     recent_exercises: list[str] | None = None,
     name_corrections: list[NameCorrection] | None = None,
+    exercise_view: str | None = None,
 ) -> LiftParams:
-    """Parse a voice input string into structured lift parameters."""
-    prompt = _build_prompt(query, recent_exercises or [], name_corrections or [])
+    """Parse a voice input string into structured lift parameters.
+
+    `exercise_view` is the exercise the user has open in the app, if any: a
+    hint for mis-heard names and for input that names no exercise.
+    """
+    prompt = _build_prompt(query, recent_exercises or [], name_corrections or [], exercise_view)
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
         t.record(result.usage)
     return result.output
 
 
+def _exercise_view_section(exercise_view: str | None) -> str:
+    """Prompt text about the exercise the user has open in the app ("" if none)."""
+    if not exercise_view:
+        return ""
+    return f"""
+        IMPORTANT - Exercise on screen:
+        The user is looking at this exercise in the app right now: "{exercise_view}"
+        The name can be in any language or script; compare it as written and do not translate it.
+        - If the input names no exercise (e.g. "3 sets of 10 at 100", "3 series de 10 a 100", "3 Sätze à 10 mit 100", "100キロで10回3セット"), return "{exercise_view}" as the exercise, spelled exactly as shown.
+        - If the exercise in the input is plausibly a Siri mishearing of "{exercise_view}" (allowing for plurals, word order, or transcription errors), return "{exercise_view}", spelled exactly as shown.
+        - If the input clearly names a different exercise, return that exercise instead. The user can record any exercise from any screen; never force the input onto the one on screen.
+        ---
+        """
+
+
 def _build_prompt(
     query: str,
     recent_exercises: list[str],
     name_corrections: list[NameCorrection] | None = None,
+    exercise_view: str | None = None,
 ) -> str:
     """Build the complete prompt for lift parameter extraction."""
     recent_context = ""
@@ -123,6 +144,7 @@ def _build_prompt(
         weightUnits must be exactly "lb", "kg", or null.
         {recent_context}
         {prompt_section(name_corrections or [])}
+        {_exercise_view_section(exercise_view)}
 
         IMPORTANT - Multilingual Input:
         The input can be in ANY language (English, Spanish, German, Japanese, etc.).

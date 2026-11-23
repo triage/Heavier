@@ -100,15 +100,17 @@ struct RecordLiftIntent: AppIntent {
         Task { await corrections.sendPendingChecks() }
         // The user's learned mishearings, so the cloud parser can map them.
         let nameCorrections = corrections.namePayload()
+        // The exercise on screen, if any, so the cloud parser can favor it.
+        let exerciseView = ExerciseViewTracker().currentExerciseName
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
-            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections) {
+            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, exerciseView: exerciseView) {
                 // If the voice input was too garbled to understand, re-prompt the user
                 if parsed.inputUnclear == true {
                     self.message = try await $message.requestValue(.init(stringLiteral: String(localized: "I didn't quite catch that. Could you try again?")))
                     // Re-parse with the new input
-                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections),
+                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, exerciseView: exerciseView),
                        reparsed.inputUnclear != true {
                         self.reps = reparsed.reps
                         self.sets = reparsed.sets ?? 1

@@ -15,10 +15,13 @@ extension RecordLiftIntent {
 
     /// - Parameter nameCorrections: The user's learned Siri mishearings
     ///   (`SiriExerciseCorrectionService.namePayload()`), so the parser can map them.
+    /// - Parameter exerciseView: Name of the exercise the user has open in the app
+    ///   (`ExerciseViewTracker`), a hint for mis-heard names and input that names no exercise.
     static func resolveParamsFromInput(
         _ message: String,
         context: NSManagedObjectContext? = nil,
-        nameCorrections: [[String: String]] = []
+        nameCorrections: [[String: String]] = [],
+        exerciseView: String? = nil
     ) async -> ParamsResolved? {
         do {
             guard let functions = await HeavierApp.functions else {
@@ -35,11 +38,12 @@ extension RecordLiftIntent {
                     payload["recent_exercises"] = recentExercises
                 }
             }
-            
-            
-            
             if !nameCorrections.isEmpty {
                 payload["name_corrections"] = nameCorrections
+            }
+
+            if let exerciseView {
+                payload["exerciseView"] = exerciseView
             }
 
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"

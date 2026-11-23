@@ -4,7 +4,7 @@ from vocabulary import exercise_resolve_name_with_source
 
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from lift_resolve_params_core import resolve_lift_params
-from name_corrections import correction_for, parse_name_corrections
+from name_corrections import clean_name, correction_for, parse_name_corrections
 from siri_pool import language_key
 from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client_supports_pooled, parse_suppressed, pooled_match
 
@@ -12,6 +12,13 @@ from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client
 # client treats it like an exact match: the user recorded that exercise after
 # this exact mishearing before.
 USER_CORRECTION_SOURCE = "user_correction"
+# nameSource for a name that is the exercise the user had open in the app.
+# The client treats it like an exact match: it is one of the user's own
+# exercises, so it must not be snapped to a vocabulary name.
+EXERCISE_VIEW_SOURCE = "exercise_view"
+# Optional request field: the name of the exercise the user is viewing in the
+# app. Old clients don't send it, and nothing changes for them.
+EXERCISE_VIEW_FIELD = "exerciseView"
 
 
 @https_fn.on_call(
@@ -36,12 +43,15 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     pooled_suppressed = parse_suppressed(req.data.get(SUPPRESSED_FIELD))
     supports_pooled = client_supports_pooled(req.data)
     lang = language_key(req.data.get("preferredLanguage"))
+    # Optional: the exercise on screen. A malformed value is dropped, not an error.
+    exercise_view = clean_name(req.data.get(EXERCISE_VIEW_FIELD))
 
     try:
         parsed = resolve_lift_params(
             query=query,
             recent_exercises=recent_exercises,
             name_corrections=name_corrections,
+            exercise_view=exercise_view,
         )
     except Exception as e:
         raise https_fn.HttpsError(
@@ -81,6 +91,11 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
             # The model already applied a correction. The target is one of the
             # user's own exercises, so don't let the vocabulary snap it away.
             name_source = USER_CORRECTION_SOURCE
+        elif exercise_view and exercise_name.casefold() == exercise_view.casefold():
+            # The model matched (or filled in) the exercise on screen, which is
+            # one of the user's own exercises.
+            exercise_name = exercise_view
+            name_source = EXERCISE_VIEW_SOURCE
         elif exercise_name.lower() in recent_lower:
             name_source = "exact_recent"
         else:

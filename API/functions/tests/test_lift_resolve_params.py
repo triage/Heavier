@@ -7,6 +7,8 @@ import os
 import sys
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from conftest import stub_firebase_params
@@ -295,3 +297,84 @@ def test_old_app_without_pooled_suppressed_gets_no_pooled_correction(mock_pooled
 def test_empty_pooled_suppressed_opts_in(mock_pooled, mock_parse):
     mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
     assert lift_resolve_params(_pooled_req(suppressed=[]))["nameSource"] == "pooled_correction"
+
+
+# --- exerciseView (the exercise on screen) ---
+
+
+def _req_viewing(query: str, exercise_view, recent: list[str] | None = None) -> MagicMock:
+    req = _req(query, recent)
+    req.data["exerciseView"] = exercise_view
+    return req
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_exercise_view_is_passed_to_the_parser(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="Press de banca", weight=100, sets=3, reps=10)
+
+    lift_resolve_params(_req_viewing("3 series de 10 a 100", "  Press   de banca "))
+
+    assert mock_parse.call_args.kwargs["exercise_view"] == "Press de banca"
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_exercise_view_match_skips_vocabulary_snap(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="press de banca", weight=100, sets=3, reps=10)
+
+    result = lift_resolve_params(_req_viewing("3 series de 10 a 100", "Press de Banca"))
+
+    # Spelled as the user's own exercise, not the model's casing.
+    assert result["name"] == "Press de Banca"
+    assert result["name_original"] == "press de banca"
+    assert result["nameSource"] == "exercise_view"
+    mock_resolve.assert_not_called()
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_different_exercise_than_view_resolves_normally(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="kreuzheben", weight=150, sets=3, reps=5)
+    mock_resolve.return_value = ("Kreuzheben", "exact_vocab")
+
+    result = lift_resolve_params(_req_viewing("Kreuzheben 3 Sätze von 5 bei 150", "Bankdrücken"))
+
+    assert result["name"] == "Kreuzheben"
+    assert result["nameSource"] == "exact_vocab"
+
+
+@pytest.mark.parametrize("exercise_view", [None, "", "   ", 42, ["squat"], {"name": "squat"}, "x" * 101])
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_missing_or_malformed_exercise_view_is_ignored(mock_resolve, mock_parse, exercise_view):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=100, sets=3, reps=5)
+    mock_resolve.return_value = ("squat", "exact_vocab")
+
+    result = lift_resolve_params(_req_viewing("squat 3 sets of 5 at 100", exercise_view))
+
+    assert mock_parse.call_args.kwargs["exercise_view"] is None
+    assert result["nameSource"] == "exact_vocab"
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_old_client_without_exercise_view_is_unchanged(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="squat", weight=100, sets=3, reps=5)
+    mock_resolve.return_value = ("squat", "exact_vocab")
+
+    result = lift_resolve_params(_req("squat 3 sets of 5 at 100"))
+
+    assert mock_parse.call_args.kwargs["exercise_view"] is None
+    assert result["nameSource"] == "exact_vocab"
+
+
+def test_prompt_mentions_exercise_view_only_when_given():
+    from lift_resolve_params_core import _build_prompt
+
+    with_view = _build_prompt("3 Sätze à 10 mit 100", [], [], "Bankdrücken")
+    without_view = _build_prompt("3 Sätze à 10 mit 100", [], [], None)
+
+    assert '"Bankdrücken"' in with_view
+    assert "Exercise on screen" in with_view
+    assert "Exercise on screen" not in without_view

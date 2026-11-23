@@ -205,6 +205,7 @@ struct ExerciseView: View {
             }
         }
         .analyticsScreen(name: "Exercise")
+        .tracksExerciseView(exercise)
         .navigationDestination(item: $dateSelected) { date in
             ExerciseOnDate(exercise: exercise, date: date, context: context)
         }
