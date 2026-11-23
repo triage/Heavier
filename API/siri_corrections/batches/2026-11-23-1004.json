@@ -1,0 +1,52 @@
+{
+  "batch": "2026-11-23-1004",
+  "min_users": 1,
+  "model": "claude-sonnet-5-5",
+  "considered": [
+    {
+      "pairId": "3c565a9b8e487d66fed51ee27a5693eac038e677d59ab8d7b588e5d52e609946",
+      "lang": "en"
+    },
+    {
+      "pairId": "eedb08a0d750eaf427b034f5945af8e872f161e73ecf83eb84bf90b7c5d1fb9c",
+      "lang": "en"
+    },
+    {
+      "pairId": "014d3b47e9c8fd31c7f28f5bb1cf636120f6c9f643e693317f3c4354c0d40542",
+      "lang": "en"
+    }
+  ],
+  "approve": [],
+  "dropped": [
+    {
+      "pairId": "3c565a9b8e487d66fed51ee27a5693eac038e677d59ab8d7b588e5d52e609946",
+      "lang": "en",
+      "heard": "deadlift",
+      "exercise": "B-stance deadlift",
+      "users": 1,
+      "confirmations": 1,
+      "lastScore": 0.75,
+      "reason": "Plain deadlift is a different exercise; B-stance is a variant."
+    },
+    {
+      "pairId": "eedb08a0d750eaf427b034f5945af8e872f161e73ecf83eb84bf90b7c5d1fb9c",
+      "lang": "en",
+      "heard": "half squat good morning",
+      "exercise": "Hack squat good morning",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.64,
+      "reason": "Half squat is a different movement from hack squat; not a mishearing."
+    },
+    {
+      "pairId": "014d3b47e9c8fd31c7f28f5bb1cf636120f6c9f643e693317f3c4354c0d40542",
+      "lang": "en",
+      "heard": "drag curl",
+      "exercise": "Seated Leg Curl",
+      "users": 1,
+      "confirmations": 5,
+      "lastScore": 0.66,
+      "reason": "Drag curl is a different exercise; not a plausible mishearing of seated leg curl."
+    }
+  ]
+}
