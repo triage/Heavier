@@ -42,9 +42,9 @@ struct TextView: UIViewRepresentable {
     func makeUIView(context: Context) -> UIViewType {
         let textView = UITextView(frame: .zero)
         textView.delegate = context.coordinator
-        textView.font = UIFont(
-            name: Theme.Font.SFCompactDisplay.Variation.medium.rawValue,
-            size: Theme.Font.Size.large
+        textView.font = .systemFont(
+            ofSize: Theme.Font.Size.large,
+            weight: Theme.Font.SFCompactDisplay.Variation.medium.uiFontWeight
         )
         textView.backgroundColor = backgroundColor
         Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { (_) in

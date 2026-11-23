@@ -19,13 +19,10 @@ extension View {
 }
 
 extension UIFont {
+    /// The system font at the given weight, scaled for the user's Dynamic Type setting.
     static func sfDisplay(variation: Theme.Font.SFCompactDisplay.Variation, size: CGFloat) -> UIFont {
-        if let font = UIFont(name: variation.rawValue, size: UIFontMetrics.default.scaledValue(for: size)) {
-            return font
-        }
-        return UIFont.preferredFont(forTextStyle: variation.textStyle)
+        .systemFont(ofSize: UIFontMetrics.default.scaledValue(for: size), weight: variation.uiFontWeight)
     }
-    
 }
 
 class Theme {
@@ -49,12 +46,33 @@ class Theme {
             static let giga: CGFloat = 54.0
         }
 
+        /// Display text in the system font at the given weight.
         struct SFDisplay: ViewModifier {
-            enum Variation: String {
-                case regular = "SF Display Regular"
-                case medium = "SF Display Medium"
-                case bold = "SF Display Bold"
-                case black = "SF Display Black"
+            enum Variation {
+                case regular
+                case medium
+                case bold
+                case black
+
+                /// SwiftUI weight for this variation.
+                var weight: SwiftUI.Font.Weight {
+                    switch self {
+                    case .regular: return .regular
+                    case .medium: return .medium
+                    case .bold: return .bold
+                    case .black: return .black
+                    }
+                }
+
+                /// UIKit weight for this variation.
+                var uiFontWeight: UIFont.Weight {
+                    switch self {
+                    case .regular: return .regular
+                    case .medium: return .medium
+                    case .bold: return .bold
+                    case .black: return .black
+                    }
+                }
                 
                 var textStyle: UIFont.TextStyle {
                     #if APPCLIP
@@ -85,16 +103,41 @@ class Theme {
             
             func body(content: Content) -> some View {
                 content
-                    .font(.custom(variation.rawValue, size: size))
+                    .font(.system(size: size, weight: variation.weight))
             }
         }
         
+        /// Display text in the system font.
+        ///
+        /// The app used to bundle SF Compact Display, but Apple no longer allows
+        /// apps to embed Apple-provided fonts (ITMS-91182, TN3214), so this now
+        /// renders with the system font at the matching weight.
         struct SFCompactDisplay: ViewModifier {
-            enum Variation: String {
-                case regular = "SF Compact Display Regular"
-                case medium = "SF Compact Display Medium"
-                case bold = "SF Compact Display Bold"
-                case black = "SF Compact Display Black"
+            enum Variation {
+                case regular
+                case medium
+                case bold
+                case black
+
+                /// SwiftUI weight for this variation.
+                var weight: SwiftUI.Font.Weight {
+                    switch self {
+                    case .regular: return .regular
+                    case .medium: return .medium
+                    case .bold: return .bold
+                    case .black: return .black
+                    }
+                }
+
+                /// UIKit weight for this variation.
+                var uiFontWeight: UIFont.Weight {
+                    switch self {
+                    case .regular: return .regular
+                    case .medium: return .medium
+                    case .bold: return .bold
+                    case .black: return .black
+                    }
+                }
                 
                 var textStyle: UIFont.TextStyle {
                     #if APPCLIP
@@ -125,7 +168,7 @@ class Theme {
             
             func body(content: Content) -> some View {
                 content
-                    .font(.custom(variation.rawValue, size: size))
+                    .font(.system(size: size, weight: variation.weight))
             }            
         }
     }
