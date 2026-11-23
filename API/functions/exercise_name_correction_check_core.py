@@ -33,6 +33,7 @@ from error_logging import log_exception
 from llm_agents import lazy_agent
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
+from utils import unwrap_protobuf_wrappers
 
 FUNCTION_NAME = "exercise_name_correction_check"
 
@@ -86,6 +87,19 @@ def _clean_name(value: Any, field: str) -> str:
     return name
 
 
+def _unwrap_number(value: Any) -> Any:
+    """The number inside a protobuf wrapper, else `value` unchanged.
+
+    The iOS Firebase SDK sends a Swift `Int` as
+    `{"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": "3"}`,
+    and the Python SDK passes that through as-is. Only the numeric fields are
+    unwrapped: names stay strings even when they look like numbers.
+    """
+    if isinstance(value, dict) and "@type" in value and "value" in value:
+        return unwrap_protobuf_wrappers(value)
+    return value
+
+
 def parse_request(data: Any) -> tuple[str, list[Attempt]]:
     """Validate the callable's payload into the recorded name and its attempts."""
     if not isinstance(data, dict):
@@ -100,10 +114,10 @@ def parse_request(data: Any) -> tuple[str, list[Attempt]]:
     for raw in raw_attempts[: Constants.MAX_ATTEMPTS]:
         if not isinstance(raw, dict):
             raise RequestError("each attempt must be an object")
-        lift_count = raw.get("lift_count", 0)
+        lift_count = _unwrap_number(raw.get("lift_count", 0))
         if isinstance(lift_count, bool) or not isinstance(lift_count, int) or lift_count < 0:
             raise RequestError("lift_count must be a non-negative integer")
-        seconds_before = raw.get("seconds_before")
+        seconds_before = _unwrap_number(raw.get("seconds_before"))
         if seconds_before is not None and (
             isinstance(seconds_before, bool) or not isinstance(seconds_before, (int, float))
         ):
