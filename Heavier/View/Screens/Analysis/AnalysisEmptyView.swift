@@ -116,9 +116,8 @@ struct AnalysisEmptyView: View {
 
     /// Maps markdown `**bold**` onto the app's own bold face.
     ///
-    /// Applying `.font(.custom(...))` to the whole `Text` would leave SwiftUI to
-    /// synthesize a bold for a font that ships a real one. Styling run by run
-    /// keeps the numerals in SF Compact Display Bold, and keeps each stat a
+    /// Applying one font to the whole `Text` would override the markdown bold.
+    /// Styling run by run keeps the numerals in the bold system weight, and keeps each stat a
     /// single translatable sentence rather than concatenated fragments.
     private func styled(_ markdown: AttributedString, size: CGFloat) -> AttributedString {
         var styled = markdown
@@ -127,9 +126,9 @@ struct AnalysisEmptyView: View {
         }
         for (range, isBold) in runs {
             let variation: Theme.Font.SFCompactDisplay.Variation = isBold ? .bold : .regular
-            styled[range].font = .custom(
-                variation.rawValue,
-                size: UIFontMetrics.default.scaledValue(for: size)
+            styled[range].font = .system(
+                size: UIFontMetrics.default.scaledValue(for: size),
+                weight: variation.weight
             )
         }
         return styled

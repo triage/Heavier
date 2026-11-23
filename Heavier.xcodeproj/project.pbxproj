@@ -264,12 +264,6 @@
 		79F72E6525AB5AD800C38F2E /* ExerciseCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F72E6425AB5AD800C38F2E /* ExerciseCalendar.swift */; };
 		79F72E7925AB5CA600C38F2E /* OlderLifts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F72E5C25AB5A9700C38F2E /* OlderLifts.swift */; };
 		79F72E8025AB5CAA00C38F2E /* ExerciseCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79F72E6425AB5AD800C38F2E /* ExerciseCalendar.swift */; };
-		936722C3269D180A00C940C9 /* SF-Compact-Display-Black.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C0269D180A00C940C9 /* SF-Compact-Display-Black.otf */; };
-		936722C5269D180A00C940C9 /* SF-Compact-Display-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C1269D180A00C940C9 /* SF-Compact-Display-Regular.otf */; };
-		936722C6269D180A00C940C9 /* SF-Compact-Display-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C1269D180A00C940C9 /* SF-Compact-Display-Regular.otf */; };
-		936722C7269D180A00C940C9 /* SF-Compact-Display-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C2269D180A00C940C9 /* SF-Compact-Display-Medium.otf */; };
-		936722CA269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */; };
-		936722CB269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = 936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */; };
 		AA84FF012F2000000037EEC1 /* SpeechTranscriptionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */; };
 		AA84FF022F2000000037EEC2 /* SpeechTranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */; };
 		AA84FF0A2F2100000037EECA /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = AA84FF092F2100000037EEC9 /* Lottie */; };
@@ -523,10 +517,6 @@
 		79F72E4D25AA5BC000C38F2E /* RecentLift.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentLift.swift; sourceTree = "<group>"; };
 		79F72E5C25AB5A9700C38F2E /* OlderLifts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OlderLifts.swift; sourceTree = "<group>"; };
 		79F72E6425AB5AD800C38F2E /* ExerciseCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseCalendar.swift; sourceTree = "<group>"; };
-		936722C0269D180A00C940C9 /* SF-Compact-Display-Black.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Black.otf"; sourceTree = "<group>"; };
-		936722C1269D180A00C940C9 /* SF-Compact-Display-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Regular.otf"; sourceTree = "<group>"; };
-		936722C2269D180A00C940C9 /* SF-Compact-Display-Medium.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Medium.otf"; sourceTree = "<group>"; };
-		936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SF-Compact-Display-Bold.otf"; sourceTree = "<group>"; };
 		AA84FF032F2000000037EEC3 /* SpeechTranscriptionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionService.swift; sourceTree = "<group>"; };
 		AA84FF042F2000000037EEC4 /* SpeechTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTranscriptionView.swift; sourceTree = "<group>"; };
 		AA84FF0C2F2100000037EECC /* circle_dark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = circle_dark.json; sourceTree = "<group>"; };
@@ -948,7 +938,6 @@
 				071E3906251AF3F900A35799 /* Assets.xcassets */,
 				79B6BA3125ADECEC008EC2DC /* GoogleService-Info.plist */,
 				0784FF692F2E6E800037EECF /* exercises-default.json */,
-				936722BF269D180A00C940C9 /* Fonts */,
 				07834FE32F37D5710060FF31 /* InfoPlist.xcstrings */,
 			);
 			path = Resources;
@@ -1231,17 +1220,6 @@
 			path = List;
 			sourceTree = "<group>";
 		};
-		936722BF269D180A00C940C9 /* Fonts */ = {
-			isa = PBXGroup;
-			children = (
-				936722C0269D180A00C940C9 /* SF-Compact-Display-Black.otf */,
-				936722C1269D180A00C940C9 /* SF-Compact-Display-Regular.otf */,
-				936722C9269D1BD100C940C9 /* SF-Compact-Display-Bold.otf */,
-				936722C2269D180A00C940C9 /* SF-Compact-Display-Medium.otf */,
-			);
-			path = Fonts;
-			sourceTree = "<group>";
-		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -1403,15 +1381,11 @@
 			files = (
 				0784FF6E2F2E726A0037EECF /* Exercises.xcstrings in Resources */,
 				07834FE42F37D5710060FF31 /* InfoPlist.xcstrings in Resources */,
-				936722CA269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */,
 				79B6BA3225ADECEC008EC2DC /* GoogleService-Info.plist in Resources */,
 				071E390A251AF3F900A35799 /* Preview Assets.xcassets in Resources */,
-				936722C7269D180A00C940C9 /* SF-Compact-Display-Medium.otf in Resources */,
-				936722C5269D180A00C940C9 /* SF-Compact-Display-Regular.otf in Resources */,
 				071E3907251AF3F900A35799 /* Assets.xcassets in Resources */,
 				07CE55082FC6729D003F065F /* Voice.json in Resources */,
 				AA84FF0D2F2100000037EECD /* Voice_dark.json in Resources */,
-				936722C3269D180A00C940C9 /* SF-Compact-Display-Black.otf in Resources */,
 				07CE55052FC5212D003F065F /* circle.json in Resources */,
 				AA84FF0B2F2100000037EECB /* circle_dark.json in Resources */,
 				0784FF6A2F2E6E800037EECF /* exercises-default.json in Resources */,
@@ -1431,14 +1405,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				0784FF6F2F2E726A0037EECF /* Exercises.xcstrings in Resources */,
-				936722C6269D180A00C940C9 /* SF-Compact-Display-Regular.otf in Resources */,
 				79B68803259A87B700845127 /* Preview Assets.xcassets in Resources */,
 				07D89DF82CEF7C3800334701 /* Localizable.xcstrings in Resources */,
 				07CE55072FC6729D003F065F /* Voice.json in Resources */,
 				AA84FF0E2F2100000037EECE /* Voice_dark.json in Resources */,
 				0784FF6B2F2E6E800037EECF /* exercises-default.json in Resources */,
 				79791D77259A9D9C005AAE8C /* Assets.xcassets in Resources */,
-				936722CB269D1BD100C940C9 /* SF-Compact-Display-Bold.otf in Resources */,
 				07834FE52F37D5710060FF31 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
