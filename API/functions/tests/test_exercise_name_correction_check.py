@@ -50,6 +50,27 @@ def test_parse_request_reads_attempts():
     assert attempts == [Attempt(heard_name="drag curl", lift_count=0, seconds_before=40)]
 
 
+def test_parse_request_unwraps_ios_int64_wrappers():
+    # The iOS Firebase SDK sends a Swift Int as an Int64Value wrapper.
+    def wrapped(n):
+        return {"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": str(n)}
+
+    _, attempts = parse_request({
+        "exercise_name": "Seated Leg Curl",
+        "attempts": [{"heard_name": "drag curl", "lift_count": wrapped(0), "seconds_before": 40.5}],
+    })
+    assert attempts == [Attempt(heard_name="drag curl", lift_count=0, seconds_before=40.5)]
+
+
+def test_parse_request_keeps_numeric_looking_names_as_strings():
+    exercise_name, attempts = parse_request({
+        "exercise_name": "21s",
+        "attempts": [{"heard_name": "21", "lift_count": 0}],
+    })
+    assert exercise_name == "21s"
+    assert attempts[0].heard_name == "21"
+
+
 def test_parse_request_caps_attempts():
     raw = [{"heard_name": f"attempt {i}"} for i in range(core.Constants.MAX_ATTEMPTS + 3)]
     _, attempts = parse_request({"exercise_name": "Leg Curl", "attempts": raw})
