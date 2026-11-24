@@ -280,4 +280,105 @@ struct SiriExerciseCorrectionServiceTests {
         #expect(corrections(context).isEmpty)
         #expect(service.namePayload().isEmpty)
     }
+
+    // MARK: - Pooling opt-in
+
+    private var sampleCheck: SiriExerciseCorrectionService.Check {
+        .init(
+            id: UUID(),
+            exerciseName: "Leg Curl",
+            attempts: [.init(heardName: "drag curl", liftCount: 0, secondsBefore: Constants.shortGap)],
+            date: Constants.start
+        )
+    }
+
+    @Test func checkPayloadIncludesPoolAndLanguage() {
+        let payload = SiriExerciseCorrectionService.checkPayload(sampleCheck, pool: true, preferredLanguage: "de-DE")
+        #expect(payload["pool"] as? Bool == true)
+        #expect(payload["preferredLanguage"] as? String == "de-DE")
+        #expect(payload["exercise_name"] as? String == "Leg Curl")
+        let attempts = payload["attempts"] as? [[String: Any]]
+        #expect(attempts?.first?["heard_name"] as? String == "drag curl")
+    }
+
+    @Test func checkPayloadPoolOff() {
+        let payload = SiriExerciseCorrectionService.checkPayload(sampleCheck, pool: false, preferredLanguage: "en")
+        #expect(payload["pool"] as? Bool == false)
+    }
+
+    // MARK: - Pooled corrections
+
+    @Test func suppressedPooledNamesPersistAndDedupe() {
+        let defaults = makeDefaults()
+        let service = makeService(context: createContext(), defaults: defaults)
+        service.suppressPooled(heardName: "Tricep Tip")
+        service.suppressPooled(heardName: "  tricep   tip ")
+        let reloaded = makeService(context: createContext(), defaults: defaults)
+        #expect(reloaded.suppressedPooledNames() == ["tricep tip"])
+    }
+
+    @Test func suppressedPooledNamesKeepNewestUpToCap() {
+        let service = makeService(context: createContext())
+        let cap = SiriExerciseCorrectionService.maxSuppressedPooled
+        for index in 0...cap {
+            service.suppressPooled(heardName: "heard \(index)")
+        }
+        let names = service.suppressedPooledNames()
+        #expect(names.count == cap)
+        #expect(!names.contains("heard 0"))
+        #expect(names.contains("heard \(cap)"))
+    }
+
+    @Test func notePooledRecordsOnlyPooledSource() {
+        let service = makeService(context: createContext())
+        let pooled = SiriExerciseCorrectionService.PooledCorrection(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip")
+        service.notePooled(source: "user_correction", pooled)
+        #expect(service.appliedPooledCorrection == nil)
+        service.notePooled(source: SiriExerciseCorrectionService.pooledCorrectionSource, pooled)
+        #expect(service.appliedPooledCorrection == pooled)
+    }
+
+    @Test func paramsResolvedDecodesPooledCorrection() throws {
+        let json = #"{"name":"Weighted Tricep Dip","nameSource":"pooled_correction","pooledCorrection":{"heard":"weighted tricep tip","exercise":"Weighted Tricep Dip"}}"#
+        let resolved = try JSONDecoder().decode(RecordLiftIntent.ParamsResolved.self, from: Data(json.utf8))
+        #expect(resolved.pooledCorrection == .init(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip"))
+    }
+
+    @Test func paramsResolvedWithoutPooledCorrectionStillDecodes() throws {
+        let json = #"{"name":"Bench Press","nameSource":"exact_recent"}"#
+        let resolved = try JSONDecoder().decode(RecordLiftIntent.ParamsResolved.self, from: Data(json.utf8))
+        #expect(resolved.pooledCorrection == nil)
+    }
+
+    @Test func pooledCorrectionOnlyWhenItProducedTheConfirmedExercise() {
+        let service = makeService(context: createContext())
+        let pooled = SiriExerciseCorrectionService.PooledCorrection(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip")
+        service.notePooled(source: SiriExerciseCorrectionService.pooledCorrectionSource, pooled)
+        #expect(service.pooledCorrection(confirming: "weighted  tricep DIP") == pooled)
+        // The user ended up with a different exercise (picked at disambiguation, say).
+        #expect(service.pooledCorrection(confirming: "Bench Press") == nil)
+        #expect(service.pooledCorrection(confirming: nil) == nil)
+    }
+
+    @Test func personalCorrectionWinsOverNotedPooledCorrection() {
+        // The pooled exercise has no lifts, so a personal correction swapped in another exercise.
+        let context = createContext()
+        let service = makeService(context: context)
+        createExercise("Weighted Tricep Dip", liftCount: 0, context: context)
+        createExercise("Tricep Pushdown", liftCount: 4, context: context)
+        let pooled = SiriExerciseCorrectionService.PooledCorrection(heard: "weighted tricep tip", exercise: "Weighted Tricep Dip")
+        service.notePooled(source: SiriExerciseCorrectionService.pooledCorrectionSource, pooled)
+        context.performAndWait {
+            let correction = ExerciseNameCorrection(context: context)
+            correction.id = UUID()
+            correction.heardName = "Weighted Tricep Dip"
+            correction.exercise = try? Exercise.CoreData.findExactMatch(name: "Tricep Pushdown", caseSensitive: false, context: context)
+            correction.createdAt = Constants.start
+            try? context.save()
+        }
+        let swapped = service.correctedExercise(for: ["Weighted Tricep Dip"])
+        #expect(swapped?.name == "Tricep Pushdown")
+        #expect(service.pooledCorrection(confirming: "Weighted Tricep Dip") == nil)
+        #expect(service.pooledCorrection(confirming: "Tricep Pushdown") == nil)
+    }
 }

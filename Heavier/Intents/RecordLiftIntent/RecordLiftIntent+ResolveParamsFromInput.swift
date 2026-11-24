@@ -15,10 +15,14 @@ extension RecordLiftIntent {
 
     /// - Parameter nameCorrections: The user's learned Siri mishearings
     ///   (`SiriExerciseCorrectionService.namePayload()`), so the parser can map them.
+    /// - Parameter pooledSuppressed: Heard names whose pooled correction the user rejected
+    ///   (`SiriExerciseCorrectionService.suppressedPooledNames()`). Always sent, even empty: it also
+    ///   tells the server this app handles `pooled_correction`.
     static func resolveParamsFromInput(
         _ message: String,
         context: NSManagedObjectContext? = nil,
-        nameCorrections: [[String: String]] = []
+        nameCorrections: [[String: String]] = [],
+        pooledSuppressed: [String] = []
     ) async -> ParamsResolved? {
         do {
             guard let functions = await HeavierApp.functions else {
@@ -41,6 +45,7 @@ extension RecordLiftIntent {
             if !nameCorrections.isEmpty {
                 payload["name_corrections"] = nameCorrections
             }
+            payload["pooled_suppressed"] = pooledSuppressed
 
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             payload["preferredLanguage"] = preferredLanguage

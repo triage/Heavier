@@ -19,7 +19,8 @@ extension RecordLiftIntent {
     private enum Constants {
         /// Cloud sources we trust without re-checking against `name_original`.
         static let highConfidenceSources: Set<String> = [
-            "exact_recent", "exact_vocab", "llm_recent", RecordLiftIntent.userCorrectionSource
+            "exact_recent", "exact_vocab", "llm_recent", RecordLiftIntent.userCorrectionSource,
+            SiriExerciseCorrectionService.pooledCorrectionSource
         ]
         /// Max local candidates sent to the cloud on the second round-trip.
         static let candidateShortlistLimit = 20
@@ -60,7 +61,8 @@ extension RecordLiftIntent {
             nameSource: nameSource,
             fuzzyMatchName: fuzzyMatchName,
             context: context,
-            nameCorrections: corrections?.namePayload() ?? []
+            nameCorrections: corrections?.namePayload() ?? [],
+            corrections: corrections
         )
 
         // Siri often mis-hears an exercise as one the user never lifts. If the heard exercise
@@ -133,7 +135,8 @@ extension RecordLiftIntent {
         nameSource: String?,
         fuzzyMatchName: Bool,
         context: NSManagedObjectContext,
-        nameCorrections: [[String: String]]
+        nameCorrections: [[String: String]],
+        corrections: SiriExerciseCorrectionService?
     ) async -> Exercise? {
         // 1. Exact match on cloud-resolved name when we trust the source.
         if let source = nameSource, Constants.highConfidenceSources.contains(source) {
@@ -160,7 +163,12 @@ extension RecordLiftIntent {
 
         // 4. Second round-trip with a token-filtered local shortlist.
         if fuzzyMatchName {
-            return await secondRoundTripMatch(query: originalName, context: context, nameCorrections: nameCorrections)
+            return await secondRoundTripMatch(
+                query: originalName,
+                context: context,
+                nameCorrections: nameCorrections,
+                corrections: corrections
+            )
         }
         return nil
     }
@@ -171,7 +179,8 @@ extension RecordLiftIntent {
     private static func secondRoundTripMatch(
         query: String,
         context: NSManagedObjectContext,
-        nameCorrections: [[String: String]]
+        nameCorrections: [[String: String]],
+        corrections: SiriExerciseCorrectionService?
     ) async -> Exercise? {
         let candidates = Exercise.CoreData.tokenFilteredCandidateNames(
             query: query,
@@ -191,6 +200,8 @@ extension RecordLiftIntent {
             if !nameCorrections.isEmpty {
                 payload["name_corrections"] = nameCorrections
             }
+            // Always sent: it also tells the server this app handles `pooled_correction`.
+            payload["pooled_suppressed"] = corrections?.suppressedPooledNames() ?? []
             let response = try await functions.httpsCallable("exercise_resolve_name_v2").call(payload)
             guard let dict = response.data as? [String: Any],
                   (dict["matched"] as? Bool) == true,
@@ -200,12 +211,21 @@ extension RecordLiftIntent {
             // A mishearing shares few words with the exercise it meant ("drag curl" for
             // "Leg Curl"), so a learned correction's exercise skips the token gate.
             let correctionTargets = Set(nameCorrections.compactMap { $0["exercise"]?.lowercased() })
-            let isCorrection = (dict["source"] as? String) == RecordLiftIntent.userCorrectionSource
+            let source = dict["source"] as? String
+            let isCorrection = source == RecordLiftIntent.userCorrectionSource
+                || source == SiriExerciseCorrectionService.pooledCorrectionSource
                 || correctionTargets.contains(resolvedName.lowercased())
             guard isCorrection || ExerciseNameTokens.hasTokenCoverage(query: query, candidate: resolvedName) else {
                 return nil
             }
-            return try? Exercise.CoreData.findExactMatch(name: resolvedName, caseSensitive: false, context: context)
+            let found = try? Exercise.CoreData.findExactMatch(name: resolvedName, caseSensitive: false, context: context)
+            if found != nil, source == SiriExerciseCorrectionService.pooledCorrectionSource,
+               let pooled = dict["pooledCorrection"] as? [String: Any],
+               let heard = pooled["heard"] as? String,
+               let exercise = pooled["exercise"] as? String {
+                corrections?.notePooled(source: source, .init(heard: heard, exercise: exercise))
+            }
+            return found
         } catch {
             return nil
         }

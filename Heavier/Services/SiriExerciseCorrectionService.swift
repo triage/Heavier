@@ -53,7 +53,25 @@ final class SiriExerciseCorrectionService {
         /// Most corrections sent with a Siri request (the server's limit too). The most
         /// recently learned are sent.
         static let maxCorrectionsSent = 50
+        /// UserDefaults key holding heard names whose pooled correction the user rejected.
+        static let pooledSuppressedKey = "SiriExerciseCorrection.pooledSuppressed"
     }
+
+    /// Most heard names kept as rejected pooled corrections, newest kept (the server's limit too).
+    static let maxSuppressedPooled = 50
+    /// Cloud `nameSource` / `source` when a correction other users taught (and the owner approved)
+    /// resolved the name.
+    static let pooledCorrectionSource = "pooled_correction"
+
+    /// A pooled correction as the cloud resolvers return it (`pooledCorrection`).
+    struct PooledCorrection: Codable, Equatable {
+        let heard: String
+        let exercise: String
+    }
+
+    /// The pooled correction applied on this run, if any, so a confirm can save it as the user's own
+    /// and a reject can stop it being offered again.
+    private(set) var appliedPooledCorrection: PooledCorrection?
 
     /// One Siri run that hasn't (yet) recorded a lift.
     struct Attempt: Codable, Equatable {
@@ -278,12 +296,12 @@ final class SiriExerciseCorrectionService {
 
     // MARK: - Cloud
 
-    /// Sends a check to the `exercise_name_correction_check` cloud function.
-    static let cloudChecker: Checker = { check in
-        guard let functions = await HeavierApp.functions else {
-            throw CheckError.unavailable
-        }
-        let payload: [String: Any] = [
+    /// The `exercise_name_correction_check` request for `check`.
+    ///
+    /// `pool` is the user's "Help improve Siri recognition" opt-in: when true, the server files the
+    /// pairs it judges mishearings, under `preferredLanguage`, for the daily review.
+    static func checkPayload(_ check: Check, pool: Bool, preferredLanguage: String) -> [String: Any] {
+        [
             "exercise_name": check.exerciseName,
             "attempts": check.attempts.map {
                 [
@@ -291,8 +309,24 @@ final class SiriExerciseCorrectionService {
                     "lift_count": $0.liftCount,
                     "seconds_before": $0.secondsBefore
                 ] as [String: Any]
-            }
+            },
+            "pool": pool,
+            "preferredLanguage": preferredLanguage
         ]
+    }
+
+    /// Sends a check to the `exercise_name_correction_check` cloud function.
+    static let cloudChecker: Checker = { check in
+        guard let functions = await HeavierApp.functions else {
+            throw CheckError.unavailable
+        }
+        // A fresh read: the toggle may have changed since this process loaded `Settings.shared`.
+        let pool = Settings().contributeSiriCorrections
+        if pool {
+            // Pairs are only recorded for a signed-in caller. If sign-in fails, the check still runs.
+            _ = try? await AnonymousAuth.uid()
+        }
+        let payload = checkPayload(check, pool: pool, preferredLanguage: Locale.preferredLanguages.first ?? "")
         let response = try await functions.httpsCallable("exercise_name_correction_check").call(payload)
         guard let dict = response.data as? [String: Any],
               let corrections = dict["corrections"] as? [[String: Any]] else {
@@ -317,6 +351,47 @@ final class SiriExerciseCorrectionService {
 
     private static func liftCount(_ exercise: Exercise) -> Int {
         exercise.lifts?.count ?? 0
+    }
+
+    // MARK: - Pooled corrections
+
+    /// Remember the pooled correction a cloud response applied (ignored unless `source` says pooled).
+    func notePooled(source: String?, _ pooled: PooledCorrection?) {
+        guard source == Self.pooledCorrectionSource, let pooled else {
+            return
+        }
+        appliedPooledCorrection = pooled
+    }
+
+    /// The noted pooled correction, but only if it is what produced `exerciseName`, the exercise the
+    /// user is being asked to confirm. Nil when a personal correction swapped in an exercise or the
+    /// user ended up with a different one, so confirm and reject never act on a pair they weren't offered.
+    func pooledCorrection(confirming exerciseName: String?) -> PooledCorrection? {
+        guard appliedCorrection == nil,
+              let pooled = appliedPooledCorrection,
+              let exerciseName,
+              Self.key(exerciseName) == Self.key(pooled.exercise) else {
+            return nil
+        }
+        return pooled
+    }
+
+    /// Stop offering the pooled correction for `heardName` to this user.
+    func suppressPooled(heardName: String) {
+        let name = Self.clean(heardName)
+        guard !name.isEmpty else {
+            return
+        }
+        var names = suppressedPooledNames().filter { Self.key($0) != Self.key(name) }
+        names.append(name)
+        save(Array(names.suffix(Self.maxSuppressedPooled)), forKey: Constants.pooledSuppressedKey)
+    }
+
+    /// Heard names whose pooled correction this user rejected, oldest first. Sent with every
+    /// resolver request as `pooled_suppressed`, which also tells the server this app handles
+    /// pooled corrections.
+    func suppressedPooledNames() -> [String] {
+        load([String].self, forKey: Constants.pooledSuppressedKey) ?? []
     }
 
     func recentAttempts() -> [Attempt] {

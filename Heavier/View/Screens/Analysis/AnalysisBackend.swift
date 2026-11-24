@@ -202,13 +202,8 @@ final class FirebaseAnalysisBackend: AnalysisBackend {
     /// and is per-install: reinstalling loses previous reports, which is the
     /// accepted trade for not asking a lifter to make an account.
     private func authenticatedUid() async throws -> String {
-        if let uid = Auth.auth().currentUser?.uid, !uid.isEmpty {
-            Self.logger.info("authenticatedUid(): reusing existing session \(uid, privacy: .public)")
-            return uid
-        }
-        Self.logger.info("authenticatedUid(): no cached user, calling signInAnonymously()")
-        let uid = try await Auth.auth().signInAnonymously().user.uid
-        Self.logger.info("authenticatedUid(): signInAnonymously() returned \(uid, privacy: .public)")
+        let uid = try await AnonymousAuth.uid()
+        Self.logger.info("authenticatedUid(): \(uid, privacy: .public)")
         return uid
     }
 
