@@ -15,11 +15,15 @@ extension RecordLiftIntent {
     /// `nameSource` the cloud reports when it applied one of the user's learned Siri
     /// corrections (`SiriExerciseCorrectionService`).
     static let userCorrectionSource = "user_correction"
+    /// `nameSource` the cloud reports when the name is the exercise the user just had open
+    /// in the app (`RecentlyViewedExerciseService`).
+    static let recentlyViewedSource = "recently_viewed"
 
     private enum Constants {
         /// Cloud sources we trust without re-checking against `name_original`.
         static let highConfidenceSources: Set<String> = [
             "exact_recent", "exact_vocab", "llm_recent", RecordLiftIntent.userCorrectionSource,
+            RecordLiftIntent.recentlyViewedSource,
             SiriExerciseCorrectionService.pooledCorrectionSource
         ]
         /// Max local candidates sent to the cloud on the second round-trip.

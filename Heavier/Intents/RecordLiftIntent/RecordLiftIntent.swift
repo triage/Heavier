@@ -104,15 +104,19 @@ struct RecordLiftIntent: AppIntent {
         let nameCorrections = corrections.namePayload()
         // Pooled corrections this user rejected before, so the cloud doesn't offer them again.
         let pooledSuppressed = corrections.suppressedPooledNames()
+        // The exercise the user just had open in the app. They often check it there after
+        // Siri misheard them, so it's the likeliest exercise for a garbled or missing name.
+        let recentlyViewed = RecentlyViewedExerciseService()
+        let recentlyViewedName = recentlyViewed.recentExerciseName()
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
-            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed) {
+            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed, recentlyViewedExercise: recentlyViewedName) {
                 // If the voice input was too garbled to understand, re-prompt the user
                 if parsed.inputUnclear == true {
                     self.message = try await $message.requestValue(.init(stringLiteral: String(localized: "I didn't quite catch that. Could you try again?")))
                     // Re-parse with the new input
-                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed),
+                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed, recentlyViewedExercise: recentlyViewedName),
                        reparsed.inputUnclear != true {
                         self.reps = reparsed.reps
                         self.sets = reparsed.sets ?? 1
@@ -137,6 +141,8 @@ struct RecordLiftIntent: AppIntent {
                 }
 
                 let mostRecentLift = Lift.CoreData.mostRecent(context: context)
+                // The lift whose weight fills in a weight the user didn't say
+                var weightSourceLift = mostRecentLift
 
                 // Record what was heard before any prompt, so a declined or abandoned run
                 // still counts as an unsuccessful attempt.
@@ -152,17 +158,26 @@ struct RecordLiftIntent: AppIntent {
                         resolve: $message,
                         corrections: corrections
                     )
-                } else if let mostRecentExercise = mostRecentLift?.exercise {
+                } else if let unnamedExercise = recentlyViewed.exerciseWhenUnnamed(lastLift: mostRecentLift, context: context) {
                     /*
                      chatgpt couldn't find an exercise (or the user didn't specify one,
-                     ie: "5 reps at 500 pounds" ... but there was a lift with an exercise
-                     super recently (5 minutes). xise, and fill it in for the users
+                     ie: "5 reps at 500 pounds") ... but the user either just looked at an
+                     exercise in the app or lifted one super recently (5 minutes). Use
+                     whichever happened last.
                      */
-                    exercise = mostRecentExercise
+                    exercise = unnamedExercise
+                    if unnamedExercise != mostRecentLift?.exercise {
+                        // Another exercise's weight would be a wrong guess; ask instead.
+                        weightSourceLift = nil
+                    }
+                    HeavierAnalytics.sendEvent("Siri", properties: [
+                        "action": "unnamed exercise",
+                        "source": weightSourceLift == nil ? "recently viewed" : "recent lift"
+                    ])
                 }
 
                 // they can forget their weight, too
-                if weight == nil, !resolvedAsBodyweight, let lastWeight = mostRecentLift?.weight {
+                if weight == nil, !resolvedAsBodyweight, let lastWeight = weightSourceLift?.weight {
                     // Stored weights are kilograms; confirm in the unit setting
                     self.weight = Double(Lift.localize(weight: lastWeight))
                 }

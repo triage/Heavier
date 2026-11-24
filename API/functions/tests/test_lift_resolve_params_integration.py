@@ -405,3 +405,49 @@ def test_name_correction_is_not_applied_to_a_different_exercise():
     )
     assert result.exercise is not None
     assert "leg" not in result.exercise.casefold()
+
+
+# --- Recently viewed exercise (opened in the app just before asking Siri) ---
+
+
+@requires_api_key
+@pytest.mark.parametrize(
+    "query, viewed",
+    [
+        ("that pull down 3 sets of 10 at 60", "Lat Pulldown"),
+        ("we dealt flies 3 sets of 12 at 15", "Rear Delt Fly"),
+        ("prensa de banca inclina, 3 series de 8 a 40", "Press de banca inclinado"),
+        ("Bein Bäuger, 3 Sätze von 10 bei 40", "Beinbeuger"),
+        ("レッグカーブ、2セット、10回、40キロ", "レッグカール"),
+    ],
+)
+def test_misheard_recently_viewed_exercise_is_matched(query, viewed):
+    result = resolve_lift_params(query=query, recently_viewed_exercise=viewed)
+    assert result.exercise is not None
+    assert result.exercise.casefold() == viewed.casefold(), result.exercise
+
+
+@requires_api_key
+@pytest.mark.parametrize(
+    "query",
+    ["3 sets of 10 at 60", "3 Sätze von 10 bei 60", "3 series de 10 a 60"],
+)
+def test_recently_viewed_is_not_filled_in_without_an_exercise(query):
+    result = resolve_lift_params(query=query, recently_viewed_exercise="Lat Pulldown")
+    assert result.exercise is None, result.exercise
+    assert result.reps == 10
+
+
+@requires_api_key
+@pytest.mark.parametrize(
+    "query, viewed, forbidden",
+    [
+        ("leg press 3 sets of 10 at 100", "Lat Pulldown", "lat"),
+        ("calf extensions 3 sets of 10 at 40", "Leg Extension", "leg"),
+        ("Kniebeuge, 3 Sätze von 5 bei 100", "Bankdrücken", "bank"),
+    ],
+)
+def test_recently_viewed_is_not_applied_to_a_different_exercise(query, viewed, forbidden):
+    result = resolve_lift_params(query=query, recently_viewed_exercise=viewed)
+    assert result.exercise is not None
+    assert forbidden not in result.exercise.casefold(), result.exercise

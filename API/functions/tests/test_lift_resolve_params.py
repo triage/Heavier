@@ -7,6 +7,8 @@ import os
 import sys
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from conftest import stub_firebase_params
@@ -295,3 +297,78 @@ def test_old_app_without_pooled_suppressed_gets_no_pooled_correction(mock_pooled
 def test_empty_pooled_suppressed_opts_in(mock_pooled, mock_parse):
     mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
     assert lift_resolve_params(_pooled_req(suppressed=[]))["nameSource"] == "pooled_correction"
+
+
+# --- recently_viewed_exercise ---
+
+
+def _req_viewed(query: str, viewed, recent: list[str] | None = None) -> MagicMock:
+    req = _req(query, recent)
+    req.data["recently_viewed_exercise"] = viewed
+    return req
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_recently_viewed_exercise_is_passed_to_the_model(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise=None, weight=60, sets=3, reps=10)
+
+    lift_resolve_params(_req_viewed("3 sets of 10 at 60", "  Lat   Pulldown "))
+
+    assert mock_parse.call_args.kwargs["recently_viewed_exercise"] == "Lat Pulldown"
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_recently_viewed_match_reports_its_source_with_the_viewed_spelling(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="press de banca inclinado", weight=40, sets=3, reps=8)
+
+    result = lift_resolve_params(
+        _req_viewed("prensa de banca inclina 3 series de 8 a 40", "Press de banca inclinado")
+    )
+
+    assert result["name"] == "Press de banca inclinado"
+    assert result["name_original"] == "press de banca inclinado"
+    assert result["nameSource"] == "recently_viewed"
+    mock_resolve.assert_not_called()
+
+
+@patch.object(lrp_module, "pooled_match")
+@patch.object(lrp_module, "resolve_lift_params")
+def test_recently_viewed_beats_personal_and_pooled_corrections(mock_parse, mock_pooled):
+    mock_parse.return_value = LiftParams(exercise="leg curl", weight=40, sets=3, reps=10)
+    req = _req_viewed("leg curl 3 sets of 10 at 40", "Leg Curl")
+    req.data["name_corrections"] = [{"heard": "Leg Curl", "exercise": "Drag Curl"}]
+    req.data["pooled_suppressed"] = []
+
+    result = lift_resolve_params(req)
+
+    assert result["name"] == "Leg Curl"
+    assert result["nameSource"] == "recently_viewed"
+    assert "pooledCorrection" not in result
+    mock_pooled.assert_not_called()
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source")
+def test_a_different_exercise_ignores_the_recently_viewed_one(mock_resolve, mock_parse):
+    mock_parse.return_value = LiftParams(exercise="leg press", weight=60, sets=3, reps=10)
+    mock_resolve.return_value = ("Leg Press", "exact_vocab")
+
+    result = lift_resolve_params(_req_viewed("leg press 3 sets of 10 at 60", "Lat Pulldown"))
+
+    assert result["name"] == "Leg Press"
+    assert result["nameSource"] == "exact_vocab"
+
+
+@pytest.mark.parametrize("value", [None, "", "   ", 42, ["Lat Pulldown"], "x" * 101])
+def test_malformed_recently_viewed_is_ignored(value):
+    from lift_resolve_params_core import parse_recently_viewed
+    assert parse_recently_viewed(value) is None
+
+
+def test_prompt_mentions_recently_viewed_only_when_given():
+    from lift_resolve_params_core import _build_prompt
+    assert "just looking at" not in _build_prompt("3 sets of 10", [])
+    prompt = _build_prompt("3 sets of 10", [], recently_viewed_exercise="ベンチプレス")
+    assert '"ベンチプレス"' in prompt

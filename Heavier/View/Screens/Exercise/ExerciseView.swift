@@ -81,6 +81,12 @@ struct ExerciseView: View {
     @State private var recommendedLiftService: RecommendedLiftService
 
     @Environment(\.managedObjectContext) var context
+    @Environment(\.scenePhase) private var scenePhase
+    /// Whether this screen is on screen, so a scene change only refreshes the
+    /// recently viewed exercise for the exercise actually being looked at.
+    @State private var isVisible = false
+    /// Tells Siri which exercise the user was just looking at (see `RecordLiftIntent`).
+    private let recentlyViewed = RecentlyViewedExerciseService()
 
     init?(
         exercise: Exercise?,
@@ -205,6 +211,22 @@ struct ExerciseView: View {
             }
         }
         .analyticsScreen(name: "Exercise")
+        // Users often check an exercise here after Siri misheard it, then ask Siri again.
+        // Record it when it appears and when it's left, and when the app goes inactive
+        // while it's on screen (Siri opening over it), so the hint is fresh.
+        .onAppear {
+            isVisible = true
+            recentlyViewed.recordView(of: exercise)
+        }
+        .onDisappear {
+            isVisible = false
+            recentlyViewed.recordView(of: exercise)
+        }
+        .onChange(of: scenePhase) { _, _ in
+            if isVisible {
+                recentlyViewed.recordView(of: exercise)
+            }
+        }
         .navigationDestination(item: $dateSelected) { date in
             ExerciseOnDate(exercise: exercise, date: date, context: context)
         }

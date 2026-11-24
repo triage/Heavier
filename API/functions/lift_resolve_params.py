@@ -3,7 +3,7 @@ from firebase_functions import https_fn
 from vocabulary import exercise_resolve_name_with_source
 
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
-from lift_resolve_params_core import resolve_lift_params
+from lift_resolve_params_core import parse_recently_viewed, resolve_lift_params
 from name_corrections import correction_for, parse_name_corrections
 from siri_pool import language_key
 from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client_supports_pooled, parse_suppressed, pooled_match
@@ -12,6 +12,11 @@ from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client
 # client treats it like an exact match: the user recorded that exercise after
 # this exact mishearing before.
 USER_CORRECTION_SOURCE = "user_correction"
+
+# nameSource for a name that is the exercise the user had open in the app just
+# before asking Siri. It's one of the user's own exercises, so the client treats
+# it like an exact match and the vocabulary never snaps it to another name.
+RECENTLY_VIEWED_SOURCE = "recently_viewed"
 
 
 @https_fn.on_call(
@@ -36,12 +41,15 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     pooled_suppressed = parse_suppressed(req.data.get(SUPPRESSED_FIELD))
     supports_pooled = client_supports_pooled(req.data)
     lang = language_key(req.data.get("preferredLanguage"))
+    # Optional: the exercise the user opened in the app moments before asking.
+    recently_viewed = parse_recently_viewed(req.data.get("recently_viewed_exercise"))
 
     try:
         parsed = resolve_lift_params(
             query=query,
             recent_exercises=recent_exercises,
             name_corrections=name_corrections,
+            recently_viewed_exercise=recently_viewed,
         )
     except Exception as e:
         raise https_fn.HttpsError(
@@ -61,7 +69,11 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
         recent_lower = {r.lower() for r in recent_exercises}
         corrected = correction_for(exercise_name, name_corrections)
         correction_targets = {c.exercise.casefold() for c in name_corrections}
-        if not corrected and supports_pooled:
+        is_recently_viewed = (
+            recently_viewed is not None
+            and exercise_name.casefold() == recently_viewed.casefold()
+        )
+        if not corrected and not is_recently_viewed and supports_pooled:
             pooled = pooled_match(
                 exercise_name,
                 lang=lang,
@@ -69,7 +81,12 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
                 personal=name_corrections,
                 suppressed=pooled_suppressed,
             )
-        if pooled:
+        if is_recently_viewed:
+            # The user was just looking at this exact exercise, a fresher signal
+            # than any learned mishearing of the same words.
+            exercise_name = recently_viewed
+            name_source = RECENTLY_VIEWED_SOURCE
+        elif pooled:
             # Other users taught this mishearing and the owner approved it.
             exercise_name = pooled.exercise
             name_source = POOLED_CORRECTION_SOURCE

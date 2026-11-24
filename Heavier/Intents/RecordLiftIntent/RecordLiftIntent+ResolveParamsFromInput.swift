@@ -18,11 +18,14 @@ extension RecordLiftIntent {
     /// - Parameter pooledSuppressed: Heard names whose pooled correction the user rejected
     ///   (`SiriExerciseCorrectionService.suppressedPooledNames()`). Always sent, even empty: it also
     ///   tells the server this app handles `pooled_correction`.
+    /// - Parameter recentlyViewedExercise: The exercise the user just had open in the app
+    ///   (`RecentlyViewedExerciseService`), a hint for a misheard exercise name.
     static func resolveParamsFromInput(
         _ message: String,
         context: NSManagedObjectContext? = nil,
         nameCorrections: [[String: String]] = [],
-        pooledSuppressed: [String] = []
+        pooledSuppressed: [String] = [],
+        recentlyViewedExercise: String? = nil
     ) async -> ParamsResolved? {
         do {
             guard let functions = await HeavierApp.functions else {
@@ -39,13 +42,13 @@ extension RecordLiftIntent {
                     payload["recent_exercises"] = recentExercises
                 }
             }
-            
-            
-            
             if !nameCorrections.isEmpty {
                 payload["name_corrections"] = nameCorrections
             }
             payload["pooled_suppressed"] = pooledSuppressed
+            if let recentlyViewedExercise {
+                payload["recently_viewed_exercise"] = recentlyViewedExercise
+            }
 
             let preferredLanguage = Locale.preferredLanguages.first ?? "en"
             payload["preferredLanguage"] = preferredLanguage
