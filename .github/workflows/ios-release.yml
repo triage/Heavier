@@ -1,26 +1,43 @@
 name: iOS Release
 
-# Cuts an iOS release from main, the git part of the /ios-release Claude skill:
+# Does what the /ios-release Claude skill does, in GitHub Actions:
 #   1. Reads MARKETING_VERSION from main: the version being released.
-#   2. Pushes branch `release-<version>` and tag `release-<version>` on its
-#      commit. Xcode Cloud builds from there.
-#   3. Bumps the minor version on main (bump-ios-version.yml).
+#   2. Has Claude translate the English release notes into every App Store
+#      locale (steps 3-4 of .claude/skills/ios-release/SKILL.md).
+#   3. Pushes branch `release-<version>` with the notes, and tag `release-<version>`.
+#   4. Bumps the minor version on main (bump-ios-version.yml).
+#   5. Uploads the notes to App Store Connect, creating the version there.
 #
 # Three ways to run it:
 #
-# 1. Actions tab: "iOS Release" → "Run workflow" (from main).
+# 1. Actions tab: "iOS Release" → "Run workflow" (from main), paste the notes.
 # 2. gh CLI:
-#      gh workflow run ios-release.yml --ref main
+#      gh workflow run ios-release.yml --ref main -f release_notes="$(cat notes.txt)"
 # 3. repository_dispatch, which a Claude session can send with `gh api` even
 #    where the Actions API is not reachable:
-#      gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=ios-release
+#      gh api -X POST repos/{owner}/{repo}/dispatches \
+#        -f event_type=ios-release \
+#        -f 'client_payload[release_notes]=Bug fixes and improvements.'
 #    Only people with write access to the repository can send it.
 #
-# Tags pushed with GITHUB_TOKEN don't trigger other workflows, so the version
-# bump is called directly here rather than through the tag push.
+# Secrets used:
+#   ANTHROPIC_API_KEY   translation (already used by siri-corrections-review.yml)
+#   ASC_KEY_ID          App Store Connect API key id
+#   ASC_ISSUER_ID       App Store Connect API issuer id
+#   ASC_KEY_P8          contents of the AuthKey_<id>.p8 file
+#
+# Tags and branches pushed with GITHUB_TOKEN don't trigger other workflows, so
+# the version bump is called directly here rather than through the tag push.
+# If the App Store Connect upload fails, fix the cause and use "Re-run failed
+# jobs": the branch, tag and bump are not repeated.
 
 on:
   workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Release notes in English (translated automatically)'
+        required: true
+        type: string
   repository_dispatch:
     types: [ios-release]
 
@@ -32,9 +49,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Push release branch and tag
+  prepare:
+    name: Translate notes, push branch and tag
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout main
@@ -42,6 +61,18 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      - name: Read release notes input
+        env:
+          DISPATCH_NOTES: ${{ inputs.release_notes }}
+          REPO_DISPATCH_NOTES: ${{ github.event.client_payload.release_notes }}
+        run: |
+          NOTES="${DISPATCH_NOTES:-$REPO_DISPATCH_NOTES}"
+          if [ -z "$(printf '%s' "$NOTES" | tr -d '[:space:]')" ]; then
+            echo "::error::No release notes given (workflow_dispatch input release_notes or client_payload.release_notes)."
+            exit 1
+          fi
+          printf '%s\n' "$NOTES" > fastlane/metadata/en-US/release_notes.txt
 
       - name: Read version
         id: version
@@ -59,19 +90,114 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Releasing $VERSION"
 
+      - name: Translate release notes with Claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: --allowedTools Read,Write,Edit
+          prompt: |
+            The English App Store release notes for this version are in
+            fastlane/metadata/en-US/release_notes.txt. Do not change that file.
+
+            Follow steps 3 and 4 of .claude/skills/ios-release/SKILL.md: translate
+            the notes into every language in its table and write each translation
+            to fastlane/metadata/{locale}/release_notes.txt, replacing what is there.
+            Keep the tone, line breaks and list formatting of the English original:
+            concise, user-facing App Store copy. Write only the translated text in
+            each file, with nothing before or after it.
+
+            Do not run git or any other command, and do not edit any other file.
+
+      - name: Check translations
+        run: |
+          LOCALES="en-US de-DE es-ES fr-FR it ja ko pt-PT ro sv"
+          FAILED=0
+          for locale in $LOCALES; do
+            FILE="fastlane/metadata/${locale}/release_notes.txt"
+            if [ ! -s "$FILE" ]; then
+              echo "::error::${FILE} is missing or empty"
+              FAILED=1
+            elif [ "$locale" != "en-US" ] && git diff --quiet -- "$FILE"; then
+              echo "::error::${FILE} was not updated"
+              FAILED=1
+            fi
+          done
+          OTHER=$(git status --porcelain | grep -v ' fastlane/metadata/[^/]*/release_notes.txt$' || true)
+          if [ -n "$OTHER" ]; then
+            echo "::error::Unexpected changes outside the release notes:"
+            echo "$OTHER"
+            FAILED=1
+          fi
+          [ "$FAILED" = 0 ] || exit 1
+
+          {
+            echo "### Release notes"
+            for locale in $LOCALES; do
+              echo "**${locale}**"
+              echo '```'
+              cat "fastlane/metadata/${locale}/release_notes.txt"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Push release branch and tag
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           NAME="release-${VERSION}"
-          SHA=$(git rev-parse HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$NAME"
+          git add fastlane/metadata/*/release_notes.txt
+          git commit -m "Add release notes for ${VERSION}"
+          git tag "$NAME"
           # The branch and tag share a name, so push each by its full ref.
-          git push origin "${SHA}:refs/heads/${NAME}" "${SHA}:refs/tags/${NAME}"
-          echo "Pushed branch and tag \`${NAME}\` at ${SHA}." >> "$GITHUB_STEP_SUMMARY"
+          git push origin "refs/heads/${NAME}:refs/heads/${NAME}" "refs/tags/${NAME}:refs/tags/${NAME}"
+          echo "Pushed branch and tag \`${NAME}\`." >> "$GITHUB_STEP_SUMMARY"
 
   bump-version:
     name: Bump version on main
-    needs: release
+    needs: prepare
     uses: ./.github/workflows/bump-ios-version.yml
     permissions:
       contents: write
+
+  upload-release-notes:
+    name: Upload release notes to App Store Connect
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/release-${{ needs.prepare.outputs.version }}
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Upload with fastlane
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::Set the ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 repository secrets."
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          bundle exec fastlane upload_release_notes \
+            version:"$VERSION" \
+            asc_key_id:"$ASC_KEY_ID" \
+            asc_issuer_id:"$ASC_ISSUER_ID" \
+            asc_key_filepath:"$KEY_FILE"
+          rm -f "$KEY_FILE"
+          echo "Uploaded release notes for ${VERSION} to App Store Connect." >> "$GITHUB_STEP_SUMMARY"
