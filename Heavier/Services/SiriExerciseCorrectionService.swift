@@ -11,9 +11,9 @@ import CoreData
 /// Siri regularly transcribes an exercise wrong ("leg curl" heard as "drag curl"), and the
 /// user retries until it comes out right. This service:
 ///
-/// 1. Records each `RecordLiftIntent` run as an *attempt*: the name Siri heard and the lift
-///    count of the exercise it matched. A run that never records a lift stays an unsuccessful
-///    attempt.
+/// 1. Records each `RecordLiftIntent` and `ExerciseLookupIntent` run as an *attempt*: the name
+///    Siri heard and the lift count of the exercise it matched. A record run that never records
+///    a lift, or a lookup that finds no lifts to report, stays an unsuccessful attempt.
 /// 2. When a run records a lift, queues a *check*: the recorded exercise plus up to
 ///    `Constants.maxAttemptsPerCheck` unsuccessful attempts from the previous
 ///    `Constants.attemptWindow`. The check is sent to the `exercise_name_correction_check`
@@ -149,6 +149,14 @@ final class SiriExerciseCorrectionService {
         guard let index = attempts.firstIndex(where: { $0.id == attemptID }) else { return }
         attempts[index].liftCount = exercise.map(Self.liftCount) ?? 0
         save(attempts, forKey: Constants.attemptsKey)
+    }
+
+    /// Forget the attempt identified by `attemptID`, e.g. a lookup that found what the user
+    /// asked for, so it isn't sent as an unsuccessful attempt.
+    func discardAttempt(id attemptID: UUID) {
+        let attempts = recentAttempts()
+        guard attempts.contains(where: { $0.id == attemptID }) else { return }
+        save(attempts.filter { $0.id != attemptID }, forKey: Constants.attemptsKey)
     }
 
     /// The run identified by `attemptID` recorded a lift for `exerciseName`. Queues a check of

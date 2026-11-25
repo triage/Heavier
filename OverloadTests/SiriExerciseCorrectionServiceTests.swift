@@ -123,6 +123,46 @@ struct SiriExerciseCorrectionServiceTests {
         #expect(service.recentAttempts().isEmpty)
     }
 
+    /// A failed lookup followed by a recording is checked like an unsuccessful record attempt;
+    /// a lookup that found lifts is discarded and never checked.
+    @Test func failedLookupIsCheckedButSuccessfulLookupIsNot() throws {
+        let context = createContext()
+        let legCurl = createExercise("Leg Curl", liftCount: 3, context: context)
+        let clock = Clock()
+        let service = makeService(context: context, clock: clock)
+
+        let failedLookup = UUID()
+        service.recordAttempt(id: failedLookup, heardName: "Beincurl")
+        service.recordMatch(id: failedLookup, exercise: nil)
+        clock.now += Constants.shortGap
+        let foundLookup = UUID()
+        service.recordAttempt(id: foundLookup, heardName: "Bench Press")
+        service.discardAttempt(id: foundLookup)
+        clock.now += Constants.shortGap
+        let success = UUID()
+        service.recordAttempt(id: success, heardName: "leg curl")
+        service.recordMatch(id: success, exercise: legCurl)
+
+        let check = try #require(service.recordSuccess(id: success, exerciseName: "Leg Curl"))
+
+        #expect(check.attempts == [
+            .init(heardName: "Beincurl", liftCount: 0, secondsBefore: 2 * Constants.shortGap),
+        ])
+    }
+
+    @Test func discardingOneAttemptKeepsTheOthers() {
+        let service = makeService(context: createContext())
+        let kept = UUID()
+        let discarded = UUID()
+        service.recordAttempt(id: kept, heardName: "drag curl")
+        service.recordAttempt(id: discarded, heardName: "Kniebeuge")
+
+        service.discardAttempt(id: discarded)
+        service.discardAttempt(id: UUID())
+
+        #expect(service.recentAttempts().map(\.id) == [kept])
+    }
+
     @Test func attemptsWithTheRecordedNameAreNotChecked() {
         let service = makeService(context: createContext())
         service.recordAttempt(id: UUID(), heardName: "LEG CURL")
