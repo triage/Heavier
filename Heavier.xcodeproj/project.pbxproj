@@ -7,6 +7,18 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		07E1A2000000000000000003 /* YearInReviewReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000002 /* YearInReviewReport.swift */; };
+		07E1A2000000000000000005 /* YearInReviewBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000004 /* YearInReviewBackend.swift */; };
+		07E1A2000000000000000007 /* MockYearInReviewBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000006 /* MockYearInReviewBackend.swift */; };
+		07E1A2000000000000000009 /* YearInReviewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000008 /* YearInReviewService.swift */; };
+		07E1A200000000000000000B /* YearInReviewFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A200000000000000000A /* YearInReviewFormatter.swift */; };
+		07E1A200000000000000000D /* YearInReviewComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A200000000000000000C /* YearInReviewComponents.swift */; };
+		07E1A200000000000000000F /* YearInReviewConsentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A200000000000000000E /* YearInReviewConsentView.swift */; };
+		07E1A2000000000000000011 /* YearInReviewSlides.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000010 /* YearInReviewSlides.swift */; };
+		07E1A2000000000000000013 /* YearInReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000012 /* YearInReviewView.swift */; };
+		07E1A2000000000000000015 /* YearInReviewEligibilityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000014 /* YearInReviewEligibilityService.swift */; };
+		07E1A2000000000000000017 /* YearInReviewEligibilityServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000016 /* YearInReviewEligibilityServiceTests.swift */; };
+		07E1A2000000000000000019 /* YearInReviewServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000018 /* YearInReviewServiceTests.swift */; };
 		070096BA2EEE640300E90826 /* FuzzyMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070096B92EEE640300E90826 /* FuzzyMatchTests.swift */; };
 		0702215E256DFA2C00456C4C /* HorizonCalendar in Frameworks */ = {isa = PBXBuildFile; productRef = 0702215D256DFA2C00456C4C /* HorizonCalendar */; };
 		07022163256DFA4600456C4C /* LiftsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07022162256DFA4600456C4C /* LiftsCalendarView.swift */; };
@@ -354,6 +366,18 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07E1A2000000000000000002 /* YearInReviewReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewReport.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000004 /* YearInReviewBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewBackend.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000006 /* MockYearInReviewBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockYearInReviewBackend.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000008 /* YearInReviewService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewService.swift; sourceTree = "<group>"; };
+		07E1A200000000000000000A /* YearInReviewFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewFormatter.swift; sourceTree = "<group>"; };
+		07E1A200000000000000000C /* YearInReviewComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewComponents.swift; sourceTree = "<group>"; };
+		07E1A200000000000000000E /* YearInReviewConsentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewConsentView.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000010 /* YearInReviewSlides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewSlides.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000012 /* YearInReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewView.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000014 /* YearInReviewEligibilityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewEligibilityService.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000016 /* YearInReviewEligibilityServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewEligibilityServiceTests.swift; sourceTree = "<group>"; };
+		07E1A2000000000000000018 /* YearInReviewServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewServiceTests.swift; sourceTree = "<group>"; };
 		070096B92EEE640300E90826 /* FuzzyMatchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuzzyMatchTests.swift; sourceTree = "<group>"; };
 		07022162256DFA4600456C4C /* LiftsCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiftsCalendarView.swift; sourceTree = "<group>"; };
 		0702218325715A4300456C4C /* Exercise+PreviewContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Exercise+PreviewContent.swift"; sourceTree = "<group>"; };
@@ -698,6 +722,8 @@
 				07A11500000000000000AA24 /* DataGzipTests.swift */,
 				07A11500000000000000AA22 /* HistoryPayloadBuilderTests.swift */,
 				07A11500000000000000AA26 /* HistoryAnalysisServiceTests.swift */,
+				07E1A2000000000000000016 /* YearInReviewEligibilityServiceTests.swift */,
+				07E1A2000000000000000018 /* YearInReviewServiceTests.swift */,
 				07A11500000000000000AB14 /* MockAnalysisBackendTests.swift */,
 				07A11500000000000000BB06 /* PushTokenServiceTests.swift */,
 				07C0FFEE000000000000A003 /* SiriExerciseCorrectionServiceTests.swift */,
@@ -765,6 +791,7 @@
 			children = (
 				07A11500000000000000AA02 /* Analysis */,
 				0784FF602F2C5CA10037EECF /* Notifications */,
+				07E1A2000000000000000001 /* YearInReview */,
 				0784FF5A2F2C5C840037EECF /* WorkoutSummary */,
 				0725E24D2F094F1B001DAA93 /* WorkoutTrends */,
 				07CAFE0E25476ABC00D1230E /* Today */,
@@ -838,6 +865,22 @@
 				07A11500000000000000AA01 /* AnalysisView.swift */,
 			);
 			path = Analysis;
+			sourceTree = "<group>";
+		};
+		07E1A2000000000000000001 /* YearInReview */ = {
+			isa = PBXGroup;
+			children = (
+				07E1A2000000000000000002 /* YearInReviewReport.swift */,
+				07E1A2000000000000000004 /* YearInReviewBackend.swift */,
+				07E1A2000000000000000006 /* MockYearInReviewBackend.swift */,
+				07E1A2000000000000000008 /* YearInReviewService.swift */,
+				07E1A200000000000000000A /* YearInReviewFormatter.swift */,
+				07E1A200000000000000000C /* YearInReviewComponents.swift */,
+				07E1A200000000000000000E /* YearInReviewConsentView.swift */,
+				07E1A2000000000000000010 /* YearInReviewSlides.swift */,
+				07E1A2000000000000000012 /* YearInReviewView.swift */,
+			);
+			path = YearInReview;
 			sourceTree = "<group>";
 		};
 		0784FF602F2C5CA10037EECF /* Notifications */ = {
@@ -1050,6 +1093,7 @@
 				07A11500000000000000BB04 /* PushTokenService.swift */,
 				07C0FFEE000000000000A001 /* SiriExerciseCorrectionService.swift */,
 				07C0FFEE000000000000B001 /* AnonymousAuth.swift */,
+				07E1A2000000000000000014 /* YearInReviewEligibilityService.swift */,
 				07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */,
 				07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */,
 			);
@@ -1477,6 +1521,16 @@
 				07A11500000000000000AA13 /* AnalysisEmptyView.swift in Sources */,
 				07A11500000000000000AA11 /* AnalysisStatsService.swift in Sources */,
 				07A11500000000000000AA03 /* AnalysisView.swift in Sources */,
+				07E1A2000000000000000003 /* YearInReviewReport.swift in Sources */,
+				07E1A2000000000000000005 /* YearInReviewBackend.swift in Sources */,
+				07E1A2000000000000000007 /* MockYearInReviewBackend.swift in Sources */,
+				07E1A2000000000000000009 /* YearInReviewService.swift in Sources */,
+				07E1A200000000000000000B /* YearInReviewFormatter.swift in Sources */,
+				07E1A200000000000000000D /* YearInReviewComponents.swift in Sources */,
+				07E1A200000000000000000F /* YearInReviewConsentView.swift in Sources */,
+				07E1A2000000000000000011 /* YearInReviewSlides.swift in Sources */,
+				07E1A2000000000000000013 /* YearInReviewView.swift in Sources */,
+				07E1A2000000000000000015 /* YearInReviewEligibilityService.swift in Sources */,
 				A1B2C3D40001E5F600000002 /* LoadedExerciseCharts.swift in Sources */,
 				A1B2C3D40002E5F600000002 /* BodyweightExerciseCharts.swift in Sources */,
 				60641F47B8E01C840F6C1DA4 /* ExerciseChartCard.swift in Sources */,
@@ -1607,6 +1661,8 @@
 				07A11500000000000000AA25 /* DataGzipTests.swift in Sources */,
 				07A11500000000000000AA23 /* HistoryPayloadBuilderTests.swift in Sources */,
 				07A11500000000000000AA27 /* HistoryAnalysisServiceTests.swift in Sources */,
+				07E1A2000000000000000017 /* YearInReviewEligibilityServiceTests.swift in Sources */,
+				07E1A2000000000000000019 /* YearInReviewServiceTests.swift in Sources */,
 				07A11500000000000000AB15 /* MockAnalysisBackendTests.swift in Sources */,
 				07A11500000000000000BB07 /* PushTokenServiceTests.swift in Sources */,
 				07C0FFEE000000000000A004 /* SiriExerciseCorrectionServiceTests.swift in Sources */,

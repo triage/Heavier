@@ -61,6 +61,13 @@ struct RootView: View {
     /// user's whole history to a paid agent run, so it stays hidden — not
     /// just disabled — until there's enough history for that to be worth it.
     @State private var isAnalysisEligible: Bool = false
+#if !APPCLIP
+    /// The year a Year in Review is on offer for, if any: review season and
+    /// enough training that year. Drives the toolbar's gift button.
+    @State private var yearInReviewYear: Int?
+    /// Non-nil while the Year in Review is on screen.
+    @State private var yearInReviewService: YearInReviewService?
+#endif
 
 #if !APPCLIP
     private let exerciseLookupSiriTip = ExerciseLookupSiriTip()
@@ -110,6 +117,61 @@ struct RootView: View {
             selectedTab = .exercises
         }
     }
+
+    private var yearInReviewEligibilityService: YearInReviewEligibilityService {
+        YearInReviewEligibilityService(context: context)
+    }
+
+    /// Re-derives whether a Year in Review is on offer and, when
+    /// `autoPresent`, opens it — once per year, the first launch or
+    /// foreground after it becomes available.
+    private func refreshYearInReview(autoPresent: Bool) {
+#if DEBUG
+        // `-mockYearInReview` presents it off canned data, whatever the date.
+        if let mock = YearInReviewService.launchArgumentConfigured() {
+            yearInReviewYear = mock.year
+            if autoPresent, yearInReviewService == nil {
+                yearInReviewService = mock
+            }
+            return
+        }
+#endif
+        yearInReviewYear = yearInReviewEligibilityService.eligibleYear()
+        guard autoPresent,
+              let year = yearInReviewYear,
+              !YearInReviewService.hasBeenPresented(year: year) else {
+            return
+        }
+        presentYearInReview(year: year)
+    }
+
+    private func presentYearInReview(year: Int) {
+        guard yearInReviewService == nil else {
+            return
+        }
+#if DEBUG
+        if let mock = YearInReviewService.launchArgumentConfigured() {
+            yearInReviewService = mock
+            return
+        }
+#endif
+        guard let service = YearInReviewService.live(year: year, eligibility: yearInReviewEligibilityService) else {
+            return
+        }
+        YearInReviewService.markPresented(year: year)
+        yearInReviewService = service
+    }
+
+    private var isYearInReviewPresented: Binding<Bool> {
+        Binding(
+            get: { yearInReviewService != nil },
+            set: { isPresented in
+                if !isPresented {
+                    yearInReviewService = nil
+                }
+            }
+        )
+    }
 #endif
 
     var trendsToolbarItem: AnyView? {
@@ -136,6 +198,16 @@ struct RootView: View {
     @ToolbarContentBuilder
     private var rootToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigationBarTrailing) {
+#if !APPCLIP
+            if let year = yearInReviewYear {
+                Button {
+                    presentYearInReview(year: year)
+                } label: {
+                    Image(systemName: "gift.fill")
+                }
+                .accessibilityLabel(Text("Year in Review", comment: "Toolbar button that opens the Year in Review"))
+            }
+#endif
             if let trendsItem = trendsToolbarItem {
                 trendsItem
             }
@@ -198,6 +270,7 @@ struct RootView: View {
             let _ = UserFeatureMessaging.shared
 #if !APPCLIP
             refreshAnalysisEligibility()
+            refreshYearInReview(autoPresent: true)
 #endif
             Task {
 #if !APPCLIP
@@ -214,6 +287,8 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
 #if !APPCLIP
             refreshAnalysisEligibility()
+            // The season can open while the app sits in the background.
+            refreshYearInReview(autoPresent: true)
 #endif
             Task {
 #if !APPCLIP
@@ -233,21 +308,22 @@ struct RootView: View {
             // (e.g. logging their 20th training day) without waiting for a
             // background/foreground cycle.
             refreshAnalysisEligibility()
+            // Mid-session, only the toolbar button appears; the review never
+            // interrupts someone who is logging a lift.
+            refreshYearInReview(autoPresent: false)
+        }
+        .fullScreenCover(isPresented: isYearInReviewPresented, onDismiss: {
+            presentTrendsIfNeeded(trendsService.trends)
+        }) {
+            if let yearInReviewService {
+                YearInReviewView(service: yearInReviewService)
+            }
         }
 #endif
         .onReceive(trendsService.$trends) { markdown in
-            // Present the trends modal when the service publishes a non-nil markdown string,
-            // but only once per calendar date.
-            guard let md = markdown, !md.isEmpty else { return }
-
-            let today = Self.ymdString(Date())
-            let lastShown = UserDefaults.standard.string(forKey: Self.trendsLastShownKey)
-
-            if lastShown != today {
-                trendsModalDate = Date()
-                showTrendsModal = true
-                UserDefaults.standard.set(today, forKey: Self.trendsLastShownKey)
-            }
+            // `@Published` emits before the property changes, so pass the new
+            // value along rather than reading `trendsService.trends`.
+            presentTrendsIfNeeded(markdown)
         }
         .sheet(isPresented: $showTrendsModal, onDismiss: {
             // Clear the published trends so we don't automatically re-present
@@ -347,6 +423,27 @@ struct RootView: View {
             notificationCoordinator.pendingAnalysisJobId = nil
         }
 #endif
+    }
+
+    /// Presents the trends modal when the service has published trends, but
+    /// only once per calendar date.
+    private func presentTrendsIfNeeded(_ markdown: String?) {
+        guard let md = markdown, !md.isEmpty else { return }
+#if !APPCLIP
+        // Two modals can't be up at once. Wait for the Year in Review to be
+        // dismissed — its `onDismiss` calls back here — rather than spend
+        // today's showing on a presentation that can't happen.
+        guard yearInReviewService == nil else { return }
+#endif
+
+        let today = Self.ymdString(Date())
+        let lastShown = UserDefaults.standard.string(forKey: Self.trendsLastShownKey)
+
+        if lastShown != today {
+            trendsModalDate = Date()
+            showTrendsModal = true
+            UserDefaults.standard.set(today, forKey: Self.trendsLastShownKey)
+        }
     }
 
     private func loadTrendsIfNeeded() async {
