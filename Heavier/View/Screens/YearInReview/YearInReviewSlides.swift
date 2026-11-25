@@ -7,6 +7,9 @@
 
 import SwiftUI
 
+// This file intentionally keeps the slide-specific drawing primitives together.
+// swiftlint:disable file_length
+
 // One fact per slide. Every slide takes `isActive` — whether it's the page on
 // screen — so its entrance and counting animations play when the user arrives
 // rather than while it's still off screen below.
@@ -56,10 +59,14 @@ struct YearInReviewBuildingSlide: View {
             ZStack {
                 Circle()
                     .trim(from: 0, to: Constants.ringArc)
-                    .stroke(YearInReviewPalette.accent, style: StrokeStyle(lineWidth: Constants.ringWidth, lineCap: .round))
+                    .stroke(
+                        YearInReviewPalette.accent,
+                        style: StrokeStyle(lineWidth: Constants.ringWidth, lineCap: .round)
+                    )
                     .rotationEffect(.degrees(isSpinning ? 360 : 0))
                     .animation(
-                        reduceMotion ? nil : .linear(duration: Constants.spinDuration).repeatForever(autoreverses: false),
+                        reduceMotion ? nil : .linear(duration: Constants.spinDuration)
+                            .repeatForever(autoreverses: false),
                         value: isSpinning
                     )
                 Image(systemName: "dumbbell.fill")
@@ -140,11 +147,11 @@ struct YearInReviewRankedSlide<Row: Identifiable, Trailing: View>: View {
     @ViewBuilder let trailing: (Row) -> Trailing
 
     private enum Constants {
-        static let rankSize: CGFloat = 44
-        static let nameSize: CGFloat = 26
-        static let rankWidth: CGFloat = 44
+        static var rankSize: CGFloat { 44 }
+        static var nameSize: CGFloat { 26 }
+        static var rankWidth: CGFloat { 44 }
         /// The footnote recedes behind the list it explains.
-        static let footnoteOpacity: Double = 0.7
+        static var footnoteOpacity: Double { 0.7 }
     }
 
     var body: some View {
@@ -288,7 +295,10 @@ struct YearInReviewMuscleGroupSlide: View {
         guard isActive, !hasGrown else {
             return
         }
-        withAnimation(reduceMotion ? nil : .spring(duration: Constants.growDuration).delay(YearInReviewLayout.entranceDuration / 2)) {
+        withAnimation(
+            reduceMotion ? nil : .spring(duration: Constants.growDuration)
+                .delay(YearInReviewLayout.entranceDuration / 2)
+        ) {
             hasGrown = true
         }
     }
@@ -409,13 +419,17 @@ private struct ConfettiView: View {
         guard progress > 0, progress < 1 else {
             return
         }
-        let x = horizontal * size.width + sin(elapsed * Constants.swayRate + seed) * Constants.swayAmplitude
-        let y = progress * (size.height + Constants.pieceSize.height) - Constants.pieceSize.height
+        let horizontalPosition = horizontal * size.width
+            + sin(elapsed * Constants.swayRate + seed) * Constants.swayAmplitude
+        let verticalPosition = progress * (size.height + Constants.pieceSize.height)
+            - Constants.pieceSize.height
         let rect = CGRect(origin: .zero, size: Constants.pieceSize)
 
         var piece = context
-        piece.translateBy(x: x, y: y)
+        piece.translateBy(x: horizontalPosition, y: verticalPosition)
         piece.rotate(by: .radians(elapsed * Constants.spinRate + seed))
         piece.fill(Path(rect), with: .color(Constants.colors[index % Constants.colors.count]))
     }
 }
+
+// swiftlint:enable file_length

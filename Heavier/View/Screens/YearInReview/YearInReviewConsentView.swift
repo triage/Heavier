@@ -60,8 +60,8 @@ struct YearInReviewConsentView: View {
     private struct FloatingSymbol: Identifiable {
         let name: String
         /// Position in unit space.
-        let x: CGFloat
-        let y: CGFloat
+        let horizontal: CGFloat
+        let vertical: CGFloat
         /// Offset into the bob cycle, so the symbols don't move in unison.
         let phase: Double
 
@@ -69,11 +69,11 @@ struct YearInReviewConsentView: View {
     }
 
     private static let floatingSymbols: [FloatingSymbol] = [
-        .init(name: "dumbbell.fill", x: 0.18, y: 0.14, phase: 0.0),
-        .init(name: "trophy.fill", x: 0.82, y: 0.20, phase: 1.3),
-        .init(name: "flame.fill", x: 0.12, y: 0.62, phase: 2.4),
-        .init(name: "figure.strengthtraining.traditional", x: 0.86, y: 0.58, phase: 3.7),
-        .init(name: "medal.fill", x: 0.55, y: 0.08, phase: 5.1)
+        .init(name: "dumbbell.fill", horizontal: 0.18, vertical: 0.14, phase: 0.0),
+        .init(name: "trophy.fill", horizontal: 0.82, vertical: 0.20, phase: 1.3),
+        .init(name: "flame.fill", horizontal: 0.12, vertical: 0.62, phase: 2.4),
+        .init(name: "figure.strengthtraining.traditional", horizontal: 0.86, vertical: 0.58, phase: 3.7),
+        .init(name: "medal.fill", horizontal: 0.55, vertical: 0.08, phase: 5.1)
     ]
 
     var body: some View {
@@ -124,8 +124,8 @@ struct YearInReviewConsentView: View {
                     .font(.system(size: Constants.floatingSymbolSize, weight: .bold))
                     .foregroundStyle(.white.opacity(Constants.floatingSymbolOpacity))
                     .position(
-                        x: proxy.size.width * symbol.x,
-                        y: proxy.size.height * symbol.y
+                        x: proxy.size.width * symbol.horizontal,
+                        y: proxy.size.height * symbol.vertical
                             + Constants.floatAmplitude * CGFloat(sin(time / Constants.floatPeriod + symbol.phase))
                     )
                     .scaleEffect(hasAppeared ? 1 : Constants.floatingSymbolInitialScale)
@@ -156,7 +156,9 @@ struct YearInReviewConsentView: View {
                     Text("Your year is ready. Swipe up to relive it.",
                          comment: "Year in Review - title card, review already built")
                 } else {
-                    Text("A look back at every rep you logged this year. To build it, Heavier sends this year's lifts to our server. They're deleted as soon as your review is ready.",
+                    Text("A look back at every rep you logged this year. "
+                         + "To build it, Heavier sends this year's lifts to our server. "
+                         + "They're deleted as soon as your review is ready.",
                          comment: "Year in Review - consent copy shown before uploading the year's lifts")
                 }
             }
@@ -197,8 +199,10 @@ extension YearInReviewConsentView {
             return Text("See my Year in Review",
                         comment: "Year in Review - accessibility label of the continue arrow, review already built")
         }
-        return Text("Agree and build my Year in Review",
-                    comment: "Year in Review - accessibility label of the continue arrow; tapping it consents to the upload")
+        return Text(
+            "Agree and build my Year in Review",
+            comment: "Year in Review - accessibility label of the continue arrow; tapping it consents to the upload"
+        )
     }
 }
 

@@ -23,16 +23,26 @@ enum YearInReviewPalette {
         }
     }
 
-    static let ember = Gradient(top: Color(red: 0.94, green: 0.33, blue: 0.20), bottom: Color(red: 0.55, green: 0.06, blue: 0.27))
-    static let ocean = Gradient(top: Color(red: 0.10, green: 0.45, blue: 0.85), bottom: Color(red: 0.06, green: 0.12, blue: 0.40))
-    static let forest = Gradient(top: Color(red: 0.11, green: 0.62, blue: 0.42), bottom: Color(red: 0.03, green: 0.24, blue: 0.22))
-    static let grape = Gradient(top: Color(red: 0.55, green: 0.27, blue: 0.90), bottom: Color(red: 0.20, green: 0.07, blue: 0.45))
-    static let sunset = Gradient(top: Color(red: 0.96, green: 0.55, blue: 0.13), bottom: Color(red: 0.78, green: 0.16, blue: 0.36))
-    static let midnight = Gradient(top: Color(red: 0.18, green: 0.20, blue: 0.32), bottom: Color(red: 0.04, green: 0.04, blue: 0.10))
-    static let lagoon = Gradient(top: Color(red: 0.04, green: 0.66, blue: 0.72), bottom: Color(red: 0.05, green: 0.25, blue: 0.47))
-    static let gold = Gradient(top: Color(red: 0.85, green: 0.62, blue: 0.10), bottom: Color(red: 0.47, green: 0.25, blue: 0.05))
-    static let indigo = Gradient(top: Color(red: 0.33, green: 0.30, blue: 0.95), bottom: Color(red: 0.10, green: 0.06, blue: 0.38))
-    static let rose = Gradient(top: Color(red: 0.93, green: 0.29, blue: 0.56), bottom: Color(red: 0.38, green: 0.08, blue: 0.40))
+    static let ember = Gradient(
+        top: Color(red: 0.94, green: 0.33, blue: 0.20), bottom: Color(red: 0.55, green: 0.06, blue: 0.27))
+    static let ocean = Gradient(
+        top: Color(red: 0.10, green: 0.45, blue: 0.85), bottom: Color(red: 0.06, green: 0.12, blue: 0.40))
+    static let forest = Gradient(
+        top: Color(red: 0.11, green: 0.62, blue: 0.42), bottom: Color(red: 0.03, green: 0.24, blue: 0.22))
+    static let grape = Gradient(
+        top: Color(red: 0.55, green: 0.27, blue: 0.90), bottom: Color(red: 0.20, green: 0.07, blue: 0.45))
+    static let sunset = Gradient(
+        top: Color(red: 0.96, green: 0.55, blue: 0.13), bottom: Color(red: 0.78, green: 0.16, blue: 0.36))
+    static let midnight = Gradient(
+        top: Color(red: 0.18, green: 0.20, blue: 0.32), bottom: Color(red: 0.04, green: 0.04, blue: 0.10))
+    static let lagoon = Gradient(
+        top: Color(red: 0.04, green: 0.66, blue: 0.72), bottom: Color(red: 0.05, green: 0.25, blue: 0.47))
+    static let gold = Gradient(
+        top: Color(red: 0.85, green: 0.62, blue: 0.10), bottom: Color(red: 0.47, green: 0.25, blue: 0.05))
+    static let indigo = Gradient(
+        top: Color(red: 0.33, green: 0.30, blue: 0.95), bottom: Color(red: 0.10, green: 0.06, blue: 0.38))
+    static let rose = Gradient(
+        top: Color(red: 0.93, green: 0.29, blue: 0.56), bottom: Color(red: 0.38, green: 0.08, blue: 0.40))
 
     /// Bars and accents that need to stand out against any of the gradients.
     static let accent = Color(red: 0.80, green: 1.00, blue: 0.35)
@@ -84,10 +94,10 @@ struct YearInReviewSlide<Content: View>: View {
 
     private enum Constants {
         /// The decorative symbol, bleeding off the bottom-trailing corner.
-        static let symbolSize: CGFloat = 260
-        static let symbolOpacity: Double = 0.12
-        static let symbolOffset = CGSize(width: 70, height: 40)
-        static let symbolRotation: Angle = .degrees(-12)
+        static var symbolSize: CGFloat { 260 }
+        static var symbolOpacity: Double { 0.12 }
+        static var symbolOffset: CGSize { CGSize(width: 70, height: 40) }
+        static var symbolRotation: Angle { .degrees(-12) }
     }
 
     var body: some View {
