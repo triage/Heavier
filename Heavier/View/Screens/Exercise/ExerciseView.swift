@@ -217,7 +217,14 @@ struct ExerciseView: View {
                 }
             case .updated(let lift):
                 toastMessage = lift.toast(reason: .updated)
+                // An edit can change whether today's goal needs adjusting
+                Task { await recommendedLiftService.refreshProgress() }
             }
+        }
+        // Re-judge today's goal as lifts are added or deleted, so the card adjusts it once
+        // it's clear the lifter won't hit it (same rules as the Siri reply).
+        .onChange(of: lifts.lifts) { _, _ in
+            Task { await recommendedLiftService.refreshProgress() }
         }
         .onChange(of: toastMessage) { _, _ in
             showToast = toastMessage != nil
