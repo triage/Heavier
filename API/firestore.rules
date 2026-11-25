@@ -24,6 +24,17 @@ service cloud.firestore {
       }
     }
 
+    // Year in Review jobs: same shape and same rules as analyses. Written only
+    // by the year_review_submit callable and its worker; read by their owner.
+    match /users/{uid}/yearReviews/{jobId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+
+      match /payload/{document=**} {
+        allow read, write: if false;
+      }
+    }
+
     // Nothing else in this database is client-accessible.
     match /{document=**} {
       allow read, write: if false;
