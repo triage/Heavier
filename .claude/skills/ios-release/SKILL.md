@@ -19,25 +19,15 @@ Creates a complete iOS release: branch, translated App Store release notes, vers
 If release notes are provided as `$ARGUMENTS`, use them directly.
 If not provided, ask the user for release notes in English before proceeding.
 
-## Running it in GitHub Actions instead
+## Releasing through GitHub Actions instead
 
-`.github/workflows/ios-release.yml` runs these same steps in CI, so no local
-App Store Connect credentials are needed. Use it when you are in a cloud
-session, or when the user asks to "trigger a release". It takes only the
-English notes. Use the first command that works:
-
-```bash
-# Actions API
-gh workflow run ios-release.yml --ref main -f release_notes="$ENGLISH_NOTES"
-# Works even where the Actions API is blocked (e.g. Claude Code cloud sessions)
-gh api -X POST repos/{owner}/{repo}/dispatches \
-  -f event_type=ios-release \
-  -f "client_payload[release_notes]=$ENGLISH_NOTES"
-```
-
-Confirm the notes with the user before triggering: the workflow pushes the
-branch and tag, bumps `main` and uploads to App Store Connect. The release is
-cut from `main`, so anything not yet merged is not included.
+Releases are normally done in CI, with no local App Store Connect credentials:
+the `prepare-release` skill drafts and translates the notes and opens a PR that
+changes only `fastlane/metadata/*/release_notes.txt`. Merging that PR starts
+`.github/workflows/ios-release.yml`, which pushes the `release-{RELEASE_VERSION}`
+branch and tag, bumps `main`, and uploads the notes to App Store Connect.
+When the user asks to prepare or trigger a release, use `prepare-release`
+rather than these steps.
 
 ---
 
