@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Danke, dass du Heavier nutzt! In Version 1.46.0 wird Siri schlauer: Wenn Siri eine Übung falsch versteht und du es noch einmal versuchst, lernt Heavier die Korrektur und versteht sie beim nächsten Mal richtig. Unter Einstellungen → Siri kannst du außerdem helfen, die Siri-Erkennung für alle zu verbessern (standardmäßig aus). Und wenn ein Training nicht nach Plan läuft, passt Siri jetzt den Rest deines heutigen Ziels an deine Leistung an. Dazu Fehlerbehebungen und Verbesserungen.

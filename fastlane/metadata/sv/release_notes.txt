@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Tack för att du använder Heavier! I version 1.46.0 blir Siri smartare: om Siri hör fel på en övning och du försöker igen lär sig Heavier rättelsen och hör rätt nästa gång. Du kan också hjälpa till att förbättra Siris igenkänning för alla under Inställningar → Siri (av som standard). Och när ett träningspass inte går som planerat anpassar Siri nu resten av dagens mål efter hur det går. Dessutom buggfixar och förbättringar.

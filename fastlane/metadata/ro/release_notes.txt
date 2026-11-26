@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Îți mulțumim că folosești Heavier! În versiunea 1.46.0, Siri devine mai inteligentă: dacă înțelege greșit un exercițiu și încerci din nou, Heavier învață corectura și îl înțelege corect data viitoare. De asemenea, poți ajuta la îmbunătățirea recunoașterii Siri pentru toți din Setări → Siri (dezactivat implicit). Iar când un antrenament nu merge conform planului, Siri ajustează acum restul obiectivului de azi în funcție de cum îți merge. În plus, remedieri de erori și îmbunătățiri.
