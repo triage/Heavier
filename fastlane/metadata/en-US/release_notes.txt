@@ -1,1 +1,1 @@
-Release notes are written here by the /ios-release skill before each upload.
+Thanks for using Heavier! In 1.46.0, Siri gets smarter: if it mishears an exercise and you try again, Heavier learns the correction and gets it right next time. You can also help improve Siri recognition for everyone in Settings → Siri (off by default). And when a workout isn't going to plan, Siri now adjusts the rest of today's goal to match how you're doing. Plus bug fixes and improvements.
