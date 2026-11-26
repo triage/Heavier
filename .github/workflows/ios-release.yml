@@ -1,0 +1,173 @@
+name: iOS Release
+
+# Cuts an iOS release from main once its release notes are merged.
+#
+# The flow:
+#   1. A release-notes PR changes fastlane/metadata/<locale>/release_notes.txt
+#      (English plus every translation). The prepare-release Claude skill
+#      drafts and opens it.
+#   2. Merging that PR is the approval, and the push to main starts this
+#      workflow, which:
+#        a. reads MARKETING_VERSION from main: the version being released;
+#        b. checks every locale's notes are present and new since the last release;
+#        c. pushes branch `release-<version>` and tag `release-<version>` on
+#           that commit (Xcode Cloud builds from there);
+#        d. bumps the minor version on main (bump-ios-version.yml);
+#        e. creates the version in App Store Connect if needed and uploads the
+#           notes as its "What's New" text.
+#
+# It can also be started by hand, e.g. to retry after fixing a failure:
+#   - Actions tab: "iOS Release" → "Run workflow" (from main)
+#   - gh workflow run ios-release.yml --ref main
+#   - gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=ios-release
+#     (works from Claude cloud sessions, where the Actions API is blocked)
+# If only the App Store Connect upload failed, use "Re-run failed jobs" on the
+# failed run instead: the branch, tag and bump are not repeated.
+#
+# Secrets used:
+#   ASC_KEY_ID          App Store Connect API key id
+#   ASC_ISSUER_ID       App Store Connect API issuer id
+#   ASC_KEY_P8          contents of the AuthKey_<id>.p8 file
+#
+# Tags pushed with GITHUB_TOKEN don't trigger other workflows, so the version
+# bump is called directly here rather than through the tag push. The bump
+# commit doesn't touch the release notes, so it doesn't start this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'fastlane/metadata/*/release_notes.txt'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [ios-release]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Check notes, push branch and tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          # On a push, release exactly the merged commit; otherwise main's tip.
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(grep -m 1 'MARKETING_VERSION = ' Heavier.xcodeproj/project.pbxproj | sed 's/.*MARKETING_VERSION = \([0-9.]*\);/\1/')
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read MARKETING_VERSION from Heavier.xcodeproj/project.pbxproj"
+            exit 1
+          fi
+          NAME="release-${VERSION}"
+          if git ls-remote --exit-code origin "refs/heads/${NAME}" "refs/tags/${NAME}" > /dev/null; then
+            echo "::error::${NAME} already exists on origin (branch or tag). Has ${VERSION} already been released?"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Releasing $VERSION"
+
+      - name: Check release notes
+        run: |
+          LOCALES="en-US de-DE es-ES fr-FR it ja ko pt-PT ro sv"
+
+          # Notes must have changed since the commit the last release was cut
+          # from, so a release never ships the previous version's notes.
+          PREVIOUS_TAG=$(git tag -l 'release-[0-9]*' --sort=-v:refname | head -n 1)
+          BASE=""
+          if [ -n "$PREVIOUS_TAG" ]; then
+            BASE=$(git merge-base "$PREVIOUS_TAG" HEAD)
+            echo "Previous release: ${PREVIOUS_TAG} (cut from ${BASE})"
+          fi
+
+          FAILED=0
+          for locale in $LOCALES; do
+            FILE="fastlane/metadata/${locale}/release_notes.txt"
+            if [ ! -s "$FILE" ]; then
+              echo "::error::${FILE} is missing or empty"
+              FAILED=1
+            elif [ -n "$BASE" ] && git diff --quiet "$BASE" HEAD -- "$FILE"; then
+              echo "::error::${FILE} has not changed since ${PREVIOUS_TAG}. Merge a release-notes PR first."
+              FAILED=1
+            fi
+          done
+          [ "$FAILED" = 0 ] || exit 1
+
+          {
+            echo "### Release notes"
+            for locale in $LOCALES; do
+              echo "**${locale}**"
+              echo '```'
+              cat "fastlane/metadata/${locale}/release_notes.txt"
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push release branch and tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          NAME="release-${VERSION}"
+          SHA=$(git rev-parse HEAD)
+          # The branch and tag share a name, so push each by its full ref.
+          git push origin "${SHA}:refs/heads/${NAME}" "${SHA}:refs/tags/${NAME}"
+          echo "Pushed branch and tag \`${NAME}\` at ${SHA}." >> "$GITHUB_STEP_SUMMARY"
+
+  bump-version:
+    name: Bump version on main
+    needs: release
+    uses: ./.github/workflows/bump-ios-version.yml
+    permissions:
+      contents: write
+
+  upload-release-notes:
+    name: Upload release notes to App Store Connect
+    needs: release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/release-${{ needs.release.outputs.version }}
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Upload with fastlane
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::Set the ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 repository secrets."
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          bundle exec fastlane upload_release_notes \
+            version:"$VERSION" \
+            asc_key_id:"$ASC_KEY_ID" \
+            asc_issuer_id:"$ASC_ISSUER_ID" \
+            asc_key_filepath:"$KEY_FILE"
+          rm -f "$KEY_FILE"
+          echo "Created version ${VERSION} in App Store Connect and uploaded its release notes." >> "$GITHUB_STEP_SUMMARY"
