@@ -37,10 +37,10 @@ class Constants:
     # has always accepted.
     USER_NOTES_MAX_CHARS = 200
     # A primary type (push/pull/legs) counts as trained on a day only when its
-    # share of that day's primary lifts is strictly above this. The app sends
-    # one entry per logged lift, so 4 push + 1 pull gives pull exactly 0.2:
-    # a token exercise that should not reset pull's recovery clock. Core is
-    # left out of the shares; see `_summarize_day`.
+    # share of that day's primary volume (sets, or lifts from older app
+    # versions) is strictly above this. 4 push + 1 pull gives pull exactly
+    # 0.2: a token exercise that should not reset pull's recovery clock. Core
+    # is left out of the shares; see `_summarize_day`.
     MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED = 0.2
     # Decimal places kept for `volumeShare` in what the models see.
     VOLUME_SHARE_DECIMALS = 2
@@ -54,7 +54,7 @@ class Constants:
 _JEV_RULES = [
     "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
     "Each workout's `movementTypes` lists only the types that were meaningfully trained that day; "
-    "`volumeShare` is each of push/pull/legs's share of that day's push/pull/legs exercises. "
+    "`volumeShare` is each of push/pull/legs's share of that day's push/pull/legs sets. "
     "A type with a small share was only lightly worked and is not listed in `movementTypes`.",
     "`days_since_last_trained` gives, per movement type, days since it was last trained (null = not in the history).",
     "Similar movements typically need 48-72 hours (2-3 days) of recovery; a type absent from the history is fully recovered.",
@@ -146,10 +146,10 @@ def _days_since_last_trained(transformed_training_split: list[dict]) -> dict[str
 
 
 def _total_volume(transformed_training_split: list[dict]) -> dict[str, int]:
-    """Lifts logged per movement type across the history, light days included."""
+    """Volume per movement type across the history, light days included."""
     totals = {movement_type: 0 for movement_type in MOVEMENT_TYPES}
     for entry in transformed_training_split:
-        for movement_type, count in entry.get("liftCounts", {}).items():
+        for movement_type, count in entry.get("volumeCounts", {}).items():
             totals[movement_type] += count
     return totals
 
@@ -261,7 +261,7 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
     - dayIndex: Relative position (0 = oldest workout in history, higher = more recent)
     - daysAgo: How many days ago this workout occurred (0 = today, 1 = yesterday, etc.)
     - movementTypes: The movement types meaningfully trained in that workout
-    - volumeShare: Each of push/pull/legs's share of that workout's push/pull/legs exercises
+    - volumeShare: Each of push/pull/legs's share of that workout's push/pull/legs sets
 
     A type with a small share (e.g. one pull exercise in an otherwise push workout)
     was only lightly worked: it is left out of movementTypes and does not need recovery.
@@ -343,7 +343,10 @@ def _transform_to_day_index(training_split: list[dict], today: date) -> list[dic
                 workout_date = datetime.strptime(entry["date"], "%Y-%m-%d").date()
             except ValueError:
                 continue
-            summary = _summarize_day(entry.get("movementTypes", []))
+            summary = _summarize_day(
+                entry.get("movementTypes", []),
+                entry.get("setsByMovementType"),
+            )
             if summary["movementTypes"]:
                 parsed.append({"date": workout_date, **summary})
 
@@ -356,33 +359,63 @@ def _transform_to_day_index(training_split: list[dict], today: date) -> list[dic
             "daysAgo": (today - entry["date"]).days,
             "movementTypes": entry["movementTypes"],
             "volumeShare": entry["volumeShare"],
-            "liftCounts": entry["liftCounts"],
+            "volumeCounts": entry["volumeCounts"],
         })
     return transformed
 
 
 def _history_for_model(transformed_training_split: list[dict]) -> list[dict]:
-    """The summarized history without `liftCounts`, which only the code ranking uses."""
+    """The summarized history without `volumeCounts`, which only the code ranking uses."""
     return [
-        {key: value for key, value in entry.items() if key != "liftCounts"}
+        {key: value for key, value in entry.items() if key != "volumeCounts"}
         for entry in transformed_training_split
     ]
 
 
-def _summarize_day(movement_types: list[str]) -> dict:
-    """Summarize one day's lifts, one movement type per logged lift.
+def _volume_counts(
+    movement_types: list[str],
+    sets_by_movement_type: Optional[dict],
+) -> dict[str, int]:
+    """Volume per movement type for one day.
+
+    Newer app versions send `setsByMovementType` (sets logged per type), which
+    measures volume better than one entry per logged lift. Older versions send
+    only `movementTypes`, one entry per lift, so lifts are counted instead.
+    Unknown types and invalid set counts are ignored.
+    """
+    counts = {movement_type: 0 for movement_type in MOVEMENT_TYPES}
+    if isinstance(sets_by_movement_type, dict):
+        for movement_type, sets in sets_by_movement_type.items():
+            if (
+                movement_type in counts
+                and isinstance(sets, (int, float))
+                and not isinstance(sets, bool)
+                and sets > 0
+            ):
+                counts[movement_type] += int(sets)
+        if any(counts.values()):
+            return counts
+
+    for movement_type in movement_types:
+        if movement_type in counts:
+            counts[movement_type] += 1
+    return counts
+
+
+def _summarize_day(
+    movement_types: list[str],
+    sets_by_movement_type: Optional[dict] = None,
+) -> dict:
+    """Summarize one day's training volume (sets, or lifts from older apps).
 
     - Push/pull/legs count as trained only when their share of the day's
-      push/pull/legs lifts is above `MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED`,
+      push/pull/legs volume is above `MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED`,
       so a token exercise doesn't mark that type as freshly trained.
     - Core is almost always a small add-on to another day, so it is kept out
       of the shares and counts as trained whenever it appears.
     - Anything else ("unknown", unexpected values) is ignored.
     """
-    counts = {movement_type: 0 for movement_type in MOVEMENT_TYPES}
-    for movement_type in movement_types:
-        if movement_type in counts:
-            counts[movement_type] += 1
+    counts = _volume_counts(movement_types, sets_by_movement_type)
 
     primary_total = sum(counts[t] for t in PRIMARY_MOVEMENT_TYPES)
     volume_share = {
@@ -401,7 +434,7 @@ def _summarize_day(movement_types: list[str]) -> dict:
     return {
         "movementTypes": trained,
         "volumeShare": volume_share,
-        "liftCounts": {t: c for t, c in counts.items() if c > 0},
+        "volumeCounts": {t: c for t, c in counts.items() if c > 0},
     }
 
 
