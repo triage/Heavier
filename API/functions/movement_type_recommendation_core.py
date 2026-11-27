@@ -36,6 +36,14 @@ class Constants:
     # Longest user note forwarded to the model. Matches what the Claude prompt
     # has always accepted.
     USER_NOTES_MAX_CHARS = 200
+    # A primary type (push/pull/legs) counts as trained on a day only when its
+    # share of that day's primary lifts is strictly above this. The app sends
+    # one entry per logged lift, so 4 push + 1 pull gives pull exactly 0.2:
+    # a token exercise that should not reset pull's recovery clock. Core is
+    # left out of the shares; see `_summarize_day`.
+    MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED = 0.2
+    # Decimal places kept for `volumeShare` in what the models see.
+    VOLUME_SHARE_DECIMALS = 2
 
 
 # Context for every Jev suitability question, sent as the agent's instructions.
@@ -45,6 +53,9 @@ class Constants:
 # the Claude prompt.
 _JEV_RULES = [
     "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
+    "Each workout's `movementTypes` lists only the types that were meaningfully trained that day; "
+    "`volumeShare` is each of push/pull/legs's share of that day's push/pull/legs exercises. "
+    "A type with a small share was only lightly worked and is not listed in `movementTypes`.",
     "`days_since_last_trained` gives, per movement type, days since it was last trained (null = not in the history).",
     "Similar movements typically need 48-72 hours (2-3 days) of recovery; a type absent from the history is fully recovered.",
     "If `user_notes` is present, respect it (e.g. an injury, soreness, or a stated plan to skip something).",
@@ -134,6 +145,15 @@ def _days_since_last_trained(transformed_training_split: list[dict]) -> dict[str
     return days
 
 
+def _total_volume(transformed_training_split: list[dict]) -> dict[str, int]:
+    """Lifts logged per movement type across the history, light days included."""
+    totals = {movement_type: 0 for movement_type in MOVEMENT_TYPES}
+    for entry in transformed_training_split:
+        for movement_type, count in entry.get("liftCounts", {}).items():
+            totals[movement_type] += count
+    return totals
+
+
 def _trained_today(days: Optional[int]) -> bool:
     """Whether a type was trained today.
 
@@ -162,7 +182,7 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
     """
     days_since = _days_since_last_trained(transformed_training_split)
     state = {
-        "training_history": transformed_training_split,
+        "training_history": _history_for_model(transformed_training_split),
         "days_since_last_trained": days_since,
         "user_notes": _sanitize_user_notes(user_notes),
     }
@@ -177,9 +197,15 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         for movement_type in MOVEMENT_TYPES
         if not _trained_today(days_since[movement_type])
     ]
+    volume = _total_volume(transformed_training_split)
+    # Longest-rested first; between equally rested types, the one with less
+    # recent volume first (rather than whichever MOVEMENT_TYPES lists first).
     by_rest = sorted(
         not_trained_today,
-        key=lambda movement_type: _rest_rank_key(days_since[movement_type]),
+        key=lambda movement_type: (
+            _rest_rank_key(days_since[movement_type]),
+            -volume[movement_type],
+        ),
         reverse=True,
     )
 
@@ -209,7 +235,7 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
 def _recommend_with_claude(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
     """The original Haiku recommendation path."""
     training_split_for_prompt = json.dumps(
-        transformed_training_split, ensure_ascii=False, indent=2
+        _history_for_model(transformed_training_split), ensure_ascii=False, indent=2
     )
     recency_summary = _compute_recency_summary(transformed_training_split)
     user_notes_section = _build_user_notes_section(user_notes)
@@ -234,7 +260,13 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
     Each entry includes:
     - dayIndex: Relative position (0 = oldest workout in history, higher = more recent)
     - daysAgo: How many days ago this workout occurred (0 = today, 1 = yesterday, etc.)
-    - movementTypes: The movement types trained in that workout
+    - movementTypes: The movement types meaningfully trained in that workout
+    - volumeShare: Each of push/pull/legs's share of that workout's push/pull/legs exercises
+
+    A type with a small share (e.g. one pull exercise in an otherwise push workout)
+    was only lightly worked: it is left out of movementTypes and does not need recovery.
+    Example: {{ daysAgo: 2, movementTypes: ["push"], volumeShare: {{ "push": 0.8, "pull": 0.2 }} }}
+    is a push day; pull was not really trained.
 
     Example Input:
     [
@@ -300,29 +332,77 @@ def _compute_recency_summary(transformed: list[dict]) -> str:
 
 
 def _transform_to_day_index(training_split: list[dict], today: date) -> list[dict]:
+    """Turn the app's per-date lift lists into summarized, oldest-first days.
+
+    Days with nothing recognisable (e.g. only "unknown" lifts) are dropped.
+    """
     parsed = []
     for entry in training_split:
         if "date" in entry:
             try:
                 workout_date = datetime.strptime(entry["date"], "%Y-%m-%d").date()
-                parsed.append({
-                    "date": workout_date,
-                    "movementTypes": entry.get("movementTypes", []),
-                })
             except ValueError:
                 continue
+            summary = _summarize_day(entry.get("movementTypes", []))
+            if summary["movementTypes"]:
+                parsed.append({"date": workout_date, **summary})
 
     parsed.sort(key=lambda x: x["date"])
 
     transformed = []
     for idx, entry in enumerate(parsed):
-        days_ago = (today - entry["date"]).days
         transformed.append({
             "dayIndex": idx,
-            "daysAgo": days_ago,
+            "daysAgo": (today - entry["date"]).days,
             "movementTypes": entry["movementTypes"],
+            "volumeShare": entry["volumeShare"],
+            "liftCounts": entry["liftCounts"],
         })
     return transformed
+
+
+def _history_for_model(transformed_training_split: list[dict]) -> list[dict]:
+    """The summarized history without `liftCounts`, which only the code ranking uses."""
+    return [
+        {key: value for key, value in entry.items() if key != "liftCounts"}
+        for entry in transformed_training_split
+    ]
+
+
+def _summarize_day(movement_types: list[str]) -> dict:
+    """Summarize one day's lifts, one movement type per logged lift.
+
+    - Push/pull/legs count as trained only when their share of the day's
+      push/pull/legs lifts is above `MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED`,
+      so a token exercise doesn't mark that type as freshly trained.
+    - Core is almost always a small add-on to another day, so it is kept out
+      of the shares and counts as trained whenever it appears.
+    - Anything else ("unknown", unexpected values) is ignored.
+    """
+    counts = {movement_type: 0 for movement_type in MOVEMENT_TYPES}
+    for movement_type in movement_types:
+        if movement_type in counts:
+            counts[movement_type] += 1
+
+    primary_total = sum(counts[t] for t in PRIMARY_MOVEMENT_TYPES)
+    volume_share = {
+        t: round(counts[t] / primary_total, Constants.VOLUME_SHARE_DECIMALS)
+        for t in PRIMARY_MOVEMENT_TYPES
+        if counts[t] > 0
+    }
+    trained = [
+        t for t in PRIMARY_MOVEMENT_TYPES
+        if counts[t] > 0
+        and counts[t] / primary_total > Constants.MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED
+    ]
+    if counts[CORE_MOVEMENT_TYPE] > 0:
+        trained.append(CORE_MOVEMENT_TYPE)
+
+    return {
+        "movementTypes": trained,
+        "volumeShare": volume_share,
+        "liftCounts": {t: c for t, c in counts.items() if c > 0},
+    }
 
 
 def _sanitize_user_notes(user_notes: Optional[str]) -> str:
