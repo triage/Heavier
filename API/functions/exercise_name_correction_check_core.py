@@ -264,6 +264,7 @@ Examples:
 - recorded "レッグカール", heard "レッグカーブ" → true
 - recorded "leg curl", heard "bicep curl" → false ("bicep" sounds nothing like "leg")
 - recorded "front squat", heard "back squat" → false
+- recorded "leg extension", heard "calf extension" → false ("calf" sounds nothing like "leg")
 - recorded "press de banca", heard "sentadilla" → false (different exercise)
 
 Return is_mishearing as a list with exactly {len(attempts)} booleans, in the order listed."""
