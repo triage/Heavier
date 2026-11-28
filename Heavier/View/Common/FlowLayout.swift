@@ -18,15 +18,16 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let rows = makeRows(proposal: ProposedViewSize(width: bounds.width, height: nil), subviews: subviews)
+        let fitting = ProposedViewSize(width: bounds.width, height: nil)
+        let rows = makeRows(proposal: fitting, subviews: subviews)
         var y = bounds.minY
         for row in rows {
-            let rowWidth = row.subviews.reduce(0) { $0 + $1.sizeThatFits(.unspecified).width } +
+            let rowWidth = row.subviews.reduce(0) { $0 + $1.sizeThatFits(fitting).width } +
                            max(0, CGFloat(row.subviews.count - 1)) * spacing
             var x = bounds.minX + (alignment == .leading ? 0 : (bounds.width - rowWidth) / 2)
             for subview in row.subviews {
-                let size = subview.sizeThatFits(.unspecified)
-                subview.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+                let size = subview.sizeThatFits(fitting)
+                subview.place(at: CGPoint(x: x, y: y), proposal: fitting)
                 x += size.width + spacing
             }
             y += row.height + spacing
@@ -43,9 +44,11 @@ struct FlowLayout: Layout {
         var rows: [Row] = []
         var current = Row()
         var currentWidth: CGFloat = 0
+        // A child wider than a whole row is offered the row's width, so its text wraps
+        let fitting = ProposedViewSize(width: proposal.width, height: nil)
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = subview.sizeThatFits(fitting)
             let neededWidth = currentWidth == 0 ? size.width : currentWidth + spacing + size.width
             if neededWidth > maxWidth, !current.subviews.isEmpty {
                 rows.append(current)
