@@ -303,6 +303,8 @@
 		24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */; };
 		EFC419A6EC896E4DB57D24EF /* DaySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */; };
 		8419A67D74DB8DA9461C8A0E /* DaySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */; };
+		82FE40B47A8C1160EB151E61 /* DaySummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */; };
+		29E8EEBDC3897F190E50DEFB /* DaySummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -551,6 +553,7 @@
 		07A11500000000000000AB14 /* MockAnalysisBackendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAnalysisBackendTests.swift; sourceTree = "<group>"; };
 		8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryServiceTests.swift; sourceTree = "<group>"; };
 		BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryService.swift; sourceTree = "<group>"; };
+		806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryCard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1218,6 +1221,7 @@
 			isa = PBXGroup;
 			children = (
 				070221982572C6DE00456C4C /* LiftsOnDateView.swift */,
+				806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */,
 				BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */,
 			);
 			path = LiftsOnDate;
@@ -1530,6 +1534,7 @@
 				071E3905251AF3F800A35799 /* RootView.swift in Sources */,
 				071E3903251AF3F800A35799 /* HeavierApp.swift in Sources */,
 				070221992572C6DE00456C4C /* LiftsOnDateView.swift in Sources */,
+				82FE40B47A8C1160EB151E61 /* DaySummaryCard.swift in Sources */,
 				EFC419A6EC896E4DB57D24EF /* DaySummaryService.swift in Sources */,
 				07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */,
 				4793F832102378559BEBD4D5 /* ListService.swift in Sources */,
@@ -1666,6 +1671,7 @@
 				3A217D2128B158C800E4EA29 /* NavigationDestination.swift in Sources */,
 				0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				79B688C0259A89FB00845127 /* LiftsOnDateView.swift in Sources */,
+				29E8EEBDC3897F190E50DEFB /* DaySummaryCard.swift in Sources */,
 				8419A67D74DB8DA9461C8A0E /* DaySummaryService.swift in Sources */,
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
 				07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */,

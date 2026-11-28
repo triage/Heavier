@@ -14,6 +14,7 @@ struct LiftsOnDateView: View {
     @State var lifts: LiftsObservable
     private let daySelected: DateComponents
     @State private var showWorkoutSummary = false
+    @Environment(\.managedObjectContext) private var context
     
     init?(daySelected: DateComponents?, context: NSManagedObjectContext) {
         guard var daySelected = daySelected else {
@@ -78,9 +79,21 @@ struct LiftsOnDateView: View {
         return LiftsOnDateView.dateFormatter.string(from: date)
     }
     
+    /// Recomputed in `body` on purpose: `lifts` is reassigned on every change, so the card follows edits
+    private var summary: DaySummary? {
+        guard let date = daySelected.date else {
+            return nil
+        }
+        return DaySummaryService(context: context).summary(for: lifts.lifts, on: date)
+    }
+    
     var body: some View {
         VStack {
             List {
+                if let summary {
+                    DaySummaryCard(summary: summary)
+                        .listRowSeparator(.hidden)
+                }
                 ForEach(lifts.sections, id: \.id) { section in
                     Row(section: section)
                 }
