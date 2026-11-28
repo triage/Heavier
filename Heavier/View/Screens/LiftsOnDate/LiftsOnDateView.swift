@@ -79,7 +79,8 @@ struct LiftsOnDateView: View {
         return LiftsOnDateView.dateFormatter.string(from: date)
     }
     
-    /// Recomputed in `body` on purpose: `lifts` is reassigned on every change, so the card follows edits
+    /// Recomputed in `body` so it stays in step with the rows below. Editing a lift in place
+    /// refreshes neither until the day is reopened (the same on `main`).
     private var summary: DaySummary? {
         guard let date = daySelected.date else {
             return nil

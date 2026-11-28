@@ -9,6 +9,7 @@ import SwiftUI
 /// The day at a glance: a movement-type donut beside the day's totals.
 struct DaySummaryCard: View {
     let summary: DaySummary
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private enum Constants {
         /// Large enough to hold a type name in its hole, small enough that the exercise list stays in view
@@ -20,7 +21,11 @@ struct DaySummaryCard: View {
         /// Fades the secondary color so "Other" reads as a neutral gray
         static let otherSliceOpacity = 0.5
         /// Lets long translated type names shrink to fit the donut's hole
-        static let centerMinimumScale: CGFloat = 0.5
+        static let centerMinimumScale: CGFloat = 0.4
+        /// The donut doesn't grow with the text size, so its label stops growing here
+        static let centerMaxTypeSize = DynamicTypeSize.xxLarge
+        /// Share of the hole the label may span, keeping wide names clear of the ring
+        static let centerWidthRatio: CGFloat = 0.85
         /// Converts a fraction to the whole percent shown, to hide changes that would read as 0%
         static let percentScale = 100.0
     }
@@ -50,20 +55,30 @@ struct DaySummaryCard: View {
         .chartBackground { _ in
             VStack(spacing: 0) {
                 Text(name(of: summary.primaryMovementType ?? .unknown))
-                    .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
+                    .modifier(centerFont(size: Theme.Font.Size.mediumPlus))
                 if otherTypeCount > 0 {
                     Text(String(localized: "+ \(otherTypeCount) more"))
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.medium)
+                        .modifier(centerFont(size: Theme.Font.Size.medium))
                         .foregroundStyle(.secondary)
                 }
             }
             .lineLimit(1)
             .minimumScaleFactor(Constants.centerMinimumScale)
-            .frame(width: Constants.donutSize * Constants.donutInnerRatio)
+            .frame(width: Constants.donutSize * Constants.donutInnerRatio * Constants.centerWidthRatio)
         }
         .frame(width: Constants.donutSize, height: Constants.donutSize)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(donutAccessibilityLabel)
+    }
+
+    /// Like `sfCompactDisplay`, but capped: the full text is still in the donut's VoiceOver label
+    private func centerFont(size: CGFloat) -> Theme.Font.SFCompactDisplay {
+        let category = UIContentSizeCategory(min(dynamicTypeSize, Constants.centerMaxTypeSize))
+        let traits = UITraitCollection(preferredContentSizeCategory: category)
+        return Theme.Font.SFCompactDisplay(
+            variation: .medium,
+            size: UIFontMetrics.default.scaledValue(for: size, compatibleWith: traits)
+        )
     }
 
     /// Movement types trained besides the primary one; "Other" doesn't count
