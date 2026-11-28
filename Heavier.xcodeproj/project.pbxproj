@@ -300,6 +300,9 @@
 		07A11500000000000000AA31 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA30 /* FirebaseAuth */; };
 		07A11500000000000000AA33 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000AA32 /* FirebaseFirestore */; };
 		07A11500000000000000BB03 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 07A11500000000000000BB02 /* FirebaseMessaging */; };
+		24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */; };
+		EFC419A6EC896E4DB57D24EF /* DaySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */; };
+		8419A67D74DB8DA9461C8A0E /* DaySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -546,6 +549,8 @@
 		07A11500000000000000AA24 /* DataGzipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataGzipTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000AA26 /* HistoryAnalysisServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryAnalysisServiceTests.swift; sourceTree = "<group>"; };
 		07A11500000000000000AB14 /* MockAnalysisBackendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockAnalysisBackendTests.swift; sourceTree = "<group>"; };
+		8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryServiceTests.swift; sourceTree = "<group>"; };
+		BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -712,6 +717,7 @@
 				07E0A1B40000000000000003 /* GoalProgressServiceTests.swift */,
 				07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
+				8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */,
 				07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
 				D64F5E12F46D48A7938B1F6B /* CoreDataTestSupport.swift */,
@@ -1212,6 +1218,7 @@
 			isa = PBXGroup;
 			children = (
 				070221982572C6DE00456C4C /* LiftsOnDateView.swift */,
+				BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */,
 			);
 			path = LiftsOnDate;
 			sourceTree = "<group>";
@@ -1523,6 +1530,7 @@
 				071E3905251AF3F800A35799 /* RootView.swift in Sources */,
 				071E3903251AF3F800A35799 /* HeavierApp.swift in Sources */,
 				070221992572C6DE00456C4C /* LiftsOnDateView.swift in Sources */,
+				EFC419A6EC896E4DB57D24EF /* DaySummaryService.swift in Sources */,
 				07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */,
 				4793F832102378559BEBD4D5 /* ListService.swift in Sources */,
 				79B6BA8A25B09B4F008EC2DC /* LiftsSection.swift in Sources */,
@@ -1622,6 +1630,7 @@
 				07E0A1B30000000000000004 /* SpokenWeightUnitsTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
+				24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */,
 				07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */,
 				777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */,
 				8C69BF9DDF534359ABE24469 /* CoreDataTestSupport.swift in Sources */,
@@ -1657,6 +1666,7 @@
 				3A217D2128B158C800E4EA29 /* NavigationDestination.swift in Sources */,
 				0784FF532F1894840037EECF /* LiftPickerCustomInputView.swift in Sources */,
 				79B688C0259A89FB00845127 /* LiftsOnDateView.swift in Sources */,
+				8419A67D74DB8DA9461C8A0E /* DaySummaryService.swift in Sources */,
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
 				07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */,
 				07CAFE0725476ABC00D12307 /* ExercisePlan.swift in Sources */,

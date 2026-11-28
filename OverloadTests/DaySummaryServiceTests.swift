@@ -1,0 +1,183 @@
+//
+//  DaySummaryServiceTests.swift
+//  HeavierTests
+//
+
+import Testing
+import CoreData
+@testable import Heavier
+
+struct DaySummaryServiceTests {
+
+    // MARK: - Test Helpers
+
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        return calendar
+    }()
+
+    /// Noon on the day under test
+    private var today: Date {
+        calendar.date(from: DateComponents(year: 2026, month: 6, day: 15, hour: 12))!
+    }
+
+    private func daysAgo(_ days: Int, hour: Int = 12, minute: Int = 0) -> Date {
+        let day = calendar.date(byAdding: .day, value: -days, to: today)!
+        return calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+    }
+
+    private func createContext() -> NSManagedObjectContext {
+        let description = NSPersistentStoreDescription()
+        description.type = NSInMemoryStoreType
+        let container = NSPersistentContainer(name: "Overload", managedObjectModel: sharedCoreDataTestModel)
+        container.persistentStoreDescriptions = [description]
+        container.loadPersistentStores { _, error in
+            if let error = error as NSError? {
+                fatalError("Unresolved error \(error), \(error.userInfo)")
+            }
+        }
+        return container.newBackgroundContext()
+    }
+
+    private func exercise(
+        _ name: String,
+        movementType: MovementType?,
+        in context: NSManagedObjectContext
+    ) -> Exercise {
+        let exercise = Exercise(context: context)
+        exercise.id = UUID()
+        exercise.name = name
+        exercise.movementType = movementType?.rawValue
+        return exercise
+    }
+
+    @discardableResult
+    private func lift(
+        _ exercise: Exercise?,
+        sets: Int16,
+        reps: Int16,
+        weight: Float,
+        at date: Date,
+        in context: NSManagedObjectContext
+    ) -> Lift {
+        let lift = Lift(context: context)
+        lift.id = UUID()
+        lift.exercise = exercise
+        lift.sets = sets
+        lift.reps = reps
+        lift.weight = weight
+        lift.timestamp = date
+        return lift
+    }
+
+    private func summary(
+        for lifts: [Lift],
+        in context: NSManagedObjectContext
+    ) throws -> DaySummary? {
+        try context.save()
+        return DaySummaryService(context: context, calendar: calendar).summary(for: lifts, on: today)
+    }
+
+    /// Squat (legs) 3x5 and 2x5 @100, plank (core) 3x1 bodyweight
+    private func legsAndCoreDay(in context: NSManagedObjectContext) -> [Lift] {
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        let plank = exercise("Планка", movementType: .core, in: context)
+        return [
+            lift(squat, sets: 3, reps: 5, weight: 100, at: today, in: context),
+            lift(squat, sets: 2, reps: 5, weight: 100, at: today, in: context),
+            lift(plank, sets: 3, reps: 1, weight: 0, at: today, in: context)
+        ]
+    }
+
+    // MARK: - Counts and movement types
+
+    @Test func countsExercisesSetsRepsAndVolume() throws {
+        let context = createContext()
+        let result = try #require(try summary(for: legsAndCoreDay(in: context), in: context))
+
+        #expect(result.exerciseCount == 2)
+        #expect(result.setCount == 8)
+        #expect(result.repCount == 28)
+        #expect(result.volumeKg == 2500)
+    }
+
+    @Test func allBodyweightDayHasZeroVolume() throws {
+        let context = createContext()
+        let pullUp = exercise("Klimmzug", movementType: .pull, in: context)
+        let lifts = [lift(pullUp, sets: 3, reps: 8, weight: 0, at: today, in: context)]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.volumeKg == 0)
+        #expect(result.setCount == 3)
+        #expect(result.repCount == 24)
+    }
+
+    @Test func slicesBySetsWithPrimaryType() throws {
+        let context = createContext()
+        let result = try #require(try summary(for: legsAndCoreDay(in: context), in: context))
+
+        #expect(result.movementTypeSlices == [
+            .init(movementType: .legs, sets: 5),
+            .init(movementType: .core, sets: 3)
+        ])
+        #expect(result.primaryMovementType == .legs)
+    }
+
+    @Test func primaryTieBreaksByAllCasesOrder() throws {
+        let context = createContext()
+        let lifts = [
+            lift(exercise("Row", movementType: .pull, in: context), sets: 3, reps: 5, weight: 50, at: today, in: context),
+            lift(exercise("Press", movementType: .push, in: context), sets: 3, reps: 5, weight: 50, at: today, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.primaryMovementType == .push)
+        #expect(result.movementTypeSlices.map(\.movementType) == [.push, .pull])
+    }
+
+    @Test func missingMovementTypeGroupsAsOther() throws {
+        let context = createContext()
+        let lifts = [
+            lift(exercise("A", movementType: nil, in: context), sets: 4, reps: 5, weight: 50, at: today, in: context),
+            lift(exercise("B", movementType: .unknown, in: context), sets: 1, reps: 5, weight: 50, at: today, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.movementTypeSlices == [.init(movementType: .unknown, sets: 5)])
+        #expect(result.primaryMovementType == nil)
+    }
+
+    @Test func otherSliceSortsLast() throws {
+        let context = createContext()
+        let lifts = [
+            lift(exercise("A", movementType: nil, in: context), sets: 6, reps: 5, weight: 50, at: today, in: context),
+            lift(exercise("Squat", movementType: .legs, in: context), sets: 2, reps: 5, weight: 50, at: today, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.movementTypeSlices.map(\.movementType) == [.legs, .unknown])
+        #expect(result.primaryMovementType == .legs)
+    }
+
+    @Test func skipsLiftsWithoutExercise() throws {
+        let context = createContext()
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        let orphan = lift(nil, sets: 9, reps: 9, weight: 900, at: today, in: context)
+        let real = lift(squat, sets: 3, reps: 5, weight: 100, at: today, in: context)
+
+        // The model requires `exercise` on save, so an orphan only ever exists unsaved
+        let service = DaySummaryService(context: context, calendar: calendar)
+        let result = try #require(service.summary(for: [orphan, real], on: today))
+
+        #expect(result.exerciseCount == 1)
+        #expect(result.setCount == 3)
+        #expect(result.repCount == 15)
+        #expect(result.volumeKg == 1500)
+        #expect(service.summary(for: [orphan], on: today) == nil)
+    }
+}
