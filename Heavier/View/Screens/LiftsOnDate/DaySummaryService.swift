@@ -12,6 +12,12 @@ struct MovementTypeSlice: Equatable {
     let sets: Int
 }
 
+/// The sets that worked one muscle
+struct MuscleSets: Equatable {
+    let muscle: Muscle
+    let sets: Int
+}
+
 /// What one day of lifting amounted to, as shown on the day summary card.
 struct DaySummary: Equatable {
     let exerciseCount: Int
@@ -26,6 +32,11 @@ struct DaySummary: Equatable {
     let volumeChangeVsLastSimilar: Double?
     /// Exercises whose heaviest weighted set beat every earlier day
     let newBestCount: Int
+    /// Muscles hit, sets descending, ties in `Muscle.allCases` order
+    let muscleSets: [MuscleSets]
+    /// Muscles the day's movement types usually cover but nothing hit, in `Muscle.allCases`
+    /// order. Empty while any exercise is untagged.
+    let missedMuscles: [Muscle]
 }
 
 /// Summarizes a day's lifts, comparing them with earlier history in Core Data.
@@ -59,6 +70,7 @@ final class DaySummaryService {
         }
         let slices = movementTypeSlices(for: lifts)
         let primaryType = primaryMovementType(in: slices)
+        let muscleSets = muscleSets(for: lifts)
 
         return DaySummary(
             exerciseCount: Set(lifts.compactMap { $0.exercise?.objectID }).count,
@@ -70,7 +82,9 @@ final class DaySummaryService {
             volumeChangeVsLastSimilar: primaryType.flatMap {
                 volumeChange(from: lifts.volume, on: startOfDay, vsLastDayOf: $0)
             },
-            newBestCount: newBestCount(for: lifts, before: startOfDay)
+            newBestCount: newBestCount(for: lifts, before: startOfDay),
+            muscleSets: muscleSets,
+            missedMuscles: missedMuscles(for: lifts, types: slices.map(\.movementType), hit: muscleSets.map(\.muscle))
         )
     }
 
@@ -155,6 +169,30 @@ final class DaySummaryService {
                 return lhs.position < rhs.position
             }
             .map(\.slice)
+    }
+
+    /// A lift's sets count toward each muscle its exercise works
+    private func muscleSets(for lifts: [Lift]) -> [MuscleSets] {
+        let sets = lifts.reduce(into: [Muscle: Int]()) { result, lift in
+            for muscle in Muscle.list(from: lift.exercise?.muscles) {
+                result[muscle, default: 0] += Int(lift.sets)
+            }
+        }
+        return Muscle.allCases.enumerated()
+            .compactMap { position, muscle in
+                sets[muscle].map { (position: position, entry: MuscleSets(muscle: muscle, sets: $0)) }
+            }
+            .sorted { ($1.entry.sets, $0.position) < ($0.entry.sets, $1.position) }
+            .map(\.entry)
+    }
+
+    /// One untagged exercise could be the one that hit a "missed" muscle, so claim nothing
+    private func missedMuscles(for lifts: [Lift], types: [MovementType], hit: [Muscle]) -> [Muscle] {
+        guard lifts.allSatisfy({ !Muscle.list(from: $0.exercise?.muscles).isEmpty }) else {
+            return []
+        }
+        let expected = Set(types.flatMap(Muscle.expected(for:))).subtracting(hit)
+        return Muscle.allCases.filter(expected.contains)
     }
 
     private func primaryMovementType(in slices: [MovementTypeSlice]) -> MovementType? {

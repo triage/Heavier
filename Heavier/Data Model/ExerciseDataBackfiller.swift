@@ -28,7 +28,12 @@ struct ExerciseSendable: Sendable {
         let movement_type: MovementType
     }
     
+    private struct MuscleResolver: Decodable {
+        let muscles: [String]
+    }
+    
     private var processedExercises: Set<UUID> = []
+    private var processedMuscleExercises: Set<UUID> = []
     
     func backfillMovementTypesIfNecessary(_ exercises: [Exercise]) async {
         let exercises = exercises.filter {
@@ -80,5 +85,44 @@ struct ExerciseSendable: Sendable {
             print("Error resolving movement type for \(exercise.name): \(error)")
         }
     }
+    
+    /// Takes values rather than `Exercise`s so callers read them on their own context's thread
+    func backfillMusclesIfNecessary(_ exercises: [ExerciseSendable]) async {
+        await withDiscardingTaskGroup { group in
+            for exercise in exercises {
+                group.addTask { [weak self] in
+                    await self?.backfillMuscles(exercise)
+                }
+            }
+        }
+    }
+    
+    private func backfillMuscles(_ exercise: ExerciseSendable) async {
+        // Once per launch: a failure or an unknown exercise is asked again next launch
+        guard processedMuscleExercises.insert(exercise.id).inserted else {
+            return
+        }
+        do {
+            let result = try await Functions.functions()
+                .httpsCallable("exercise_resolve_muscles", requestAs: [String: String].self, responseAs: MuscleResolver.self)
+                .call(["query": exercise.name, "preferredLanguage": Locale.preferredLanguages.first ?? "en"])
+            
+            guard let muscles = Muscle.stored(codes: result.muscles) else {
+                return
+            }
+            await PersistenceController.shared.container.performBackgroundTask { context in
+                do {
+                    guard let found = Exercise.CoreData.fetch(with: exercise.id, context: context) else {
+                        return
+                    }
+                    found.muscles = muscles
+                    try context.save()
+                } catch {
+                    print("error saving muscles: \(error)")
+                }
+            }
+        } catch {
+            print("Error resolving muscles for \(exercise.name): \(error)")
+        }
+    }
 }
-

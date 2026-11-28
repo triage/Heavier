@@ -178,7 +178,7 @@ private struct WordFlowView: View {
     let words: [String]
 
     var body: some View {
-        WordFlowLayout(spacing: Constants.wordSpacing) {
+        FlowLayout(spacing: Constants.wordSpacing) {
             ForEach(Array(words.enumerated()), id: \.offset) { _, word in
                 Text(word)
                     .sfDisplay(.bold, size: Constants.wordFontSize)
@@ -196,60 +196,6 @@ private struct WordFlowView: View {
         static let wordFontSize: CGFloat = 25
         /// Vertical offset words slide up from when appearing
         static let insertionOffsetY: CGFloat = 12
-    }
-}
-
-/// A custom Layout that wraps its children like words in a paragraph.
-private struct WordFlowLayout: Layout {
-    var spacing: CGFloat
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let rows = makeRows(proposal: proposal, subviews: subviews)
-        let height = rows.reduce(0) { $0 + $1.height } + max(0, CGFloat(rows.count - 1)) * spacing
-        return CGSize(width: proposal.width ?? 0, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let rows = makeRows(proposal: ProposedViewSize(width: bounds.width, height: nil), subviews: subviews)
-        var y = bounds.minY
-        for row in rows {
-            let rowWidth = row.subviews.reduce(0) { $0 + $1.sizeThatFits(.unspecified).width } +
-                           max(0, CGFloat(row.subviews.count - 1)) * spacing
-            var x = bounds.minX + (bounds.width - rowWidth) / 2  // centre each row
-            for subview in row.subviews {
-                let size = subview.sizeThatFits(.unspecified)
-                subview.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
-                x += size.width + spacing
-            }
-            y += row.height + spacing
-        }
-    }
-
-    private struct Row {
-        var subviews: [LayoutSubview] = []
-        var height: CGFloat = 0
-    }
-
-    private func makeRows(proposal: ProposedViewSize, subviews: Subviews) -> [Row] {
-        let maxWidth = proposal.width ?? .infinity
-        var rows: [Row] = []
-        var current = Row()
-        var currentWidth: CGFloat = 0
-
-        for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
-            let neededWidth = currentWidth == 0 ? size.width : currentWidth + spacing + size.width
-            if neededWidth > maxWidth, !current.subviews.isEmpty {
-                rows.append(current)
-                current = Row()
-                currentWidth = 0
-            }
-            current.subviews.append(subview)
-            current.height = max(current.height, size.height)
-            currentWidth = currentWidth == 0 ? size.width : currentWidth + spacing + size.width
-        }
-        if !current.subviews.isEmpty { rows.append(current) }
-        return rows
     }
 }
 

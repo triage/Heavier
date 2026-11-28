@@ -165,7 +165,9 @@ struct DaySummaryCard: View {
             ],
             primaryMovementType: .legs,
             volumeChangeVsLastSimilar: 0.08,
-            newBestCount: 2
+            newBestCount: 2,
+            muscleSets: [],
+            missedMuscles: []
         ))
         .listRowSeparator(.hidden)
     }
@@ -182,7 +184,9 @@ struct DaySummaryCard: View {
             movementTypeSlices: [MovementTypeSlice(movementType: .core, sets: 3)],
             primaryMovementType: .core,
             volumeChangeVsLastSimilar: nil,
-            newBestCount: 0
+            newBestCount: 0,
+            muscleSets: [],
+            missedMuscles: []
         ))
         .listRowSeparator(.hidden)
     }

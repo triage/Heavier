@@ -42,12 +42,24 @@ enum LiftsObservableSubject {
             Task {
                 await backfillMovementTypes()
             }
+            backfillMuscles(for: lifts.compactMap(\.exercise))
             if let sections = fetchedResultsController.sections {
                 self.sections = sections.map {
                     LiftsSection(section: $0)
                 }
             }
         } catch { /* noop */}
+    }
+    
+    /// Reads the exercises here, on the context's thread, before handing off
+    private func backfillMuscles(for exercises: [Exercise]) {
+        let untagged = exercises.filter { $0.muscles == nil }.compactMap(ExerciseSendable.init)
+        guard !untagged.isEmpty else {
+            return
+        }
+        Task {
+            await ExerciseDataBackfillActor.shared.backfillMusclesIfNecessary(untagged)
+        }
     }
     
     @ExerciseDataBackfillActor func backfillMovementTypes() async {
@@ -121,6 +133,7 @@ extension LiftsObservable: NSFetchedResultsControllerDelegate {
                 guard let exercise = inserted.exercise, let liftsToday = exercise.liftsToday() else {
                     return
                 }
+                backfillMuscles(for: [exercise])
                 Task {
                     if let sendable = ExerciseSendable(exercise: exercise) {
                         await ExerciseDataBackfillActor.shared.backfillMovementTypeIfNecessary(sendable)
