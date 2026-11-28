@@ -44,24 +44,28 @@ public struct RecommendedLift: View {
 
     public var body: some View {
         HStack {
-            if let reps = service.reps,
-               let sets = service.sets,
-               let weight = service.weight,
-               let change = service.change {
-
+            #if !APPCLIP
+            if let adjusted = service.adjustedProgress {
+                // Today's lifts show the recommended goal won't be hit: show the goal
+                // adjusted to how today is going, like the Siri reply does.
                 RecommendedLiftView(
-                    recommendedSets: sets,
-                    recommendedReps: reps,
-                    recommendedWeight: weight,
-                    recommendedChange: change,
-                    recommendedReason: service.reason
+                    title: String(localized: "Adjusted goal:", comment: "Exercise - heading for today's goal after it was lowered to match the sets done so far"),
+                    recommendedSets: adjusted.goal.sets,
+                    recommendedReps: adjusted.goal.reps,
+                    recommendedWeight: adjusted.goal.weight,
+                    recommendedReason: Self.adjustedGoalCaption(adjusted)
                 )
+            } else {
+                recommendedGoal
             }
+            #else
+            recommendedGoal
+            #endif
         }
         .onAppear {
             Task {
                 do {
-                    try await service.fetchRecommendation()
+                    try await service.load()
                 } catch {
                     /* noop */
                 }
@@ -69,13 +73,40 @@ public struct RecommendedLift: View {
         }
         .padding(.horizontal, Theme.Spacing.medium)
     }
+
+    @ViewBuilder
+    private var recommendedGoal: some View {
+        if let reps = service.reps,
+           let sets = service.sets,
+           let weight = service.weight,
+           service.change != nil {
+
+            RecommendedLiftView(
+                title: String(localized: "Today's goal:"),
+                recommendedSets: sets,
+                recommendedReps: reps,
+                recommendedWeight: weight,
+                recommendedReason: service.reason
+            )
+        }
+    }
+
+    #if !APPCLIP
+    /// What's left of an adjusted goal, in the same words as the Siri reply
+    /// ("Based on your sets so far, finish with 2 sets of 8 reps at 60 kilograms.").
+    private static func adjustedGoalCaption(_ progress: GoalProgress) -> String {
+        let units: Settings.Units? = progress.goal.weight > 0 ? Settings().units : nil
+        return RecordLiftIntent.adjustedGoalMessage(progress, units: units, boosts: [])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    #endif
 }
 
 fileprivate struct RecommendedLiftView: View {
+    let title: String
     let recommendedSets: Int
     let recommendedReps: Int
     let recommendedWeight: Double
-    let recommendedChange: String?
     let recommendedReason: String?
     let units = Settings().units == .imperial ? String(localized: "lb") : String(localized: "kg")
 
@@ -87,7 +118,7 @@ fileprivate struct RecommendedLiftView: View {
         HStack {
             VStack(alignment: .leading) {
                 HStack {
-                    Text("Today's goal:")
+                    Text(title)
                         .sfCompactDisplay(.regular, size: Theme.Font.Size.large)
                 }.padding(.bottom, 2.0)
                 HStack {
@@ -96,7 +127,7 @@ fileprivate struct RecommendedLiftView: View {
                     Text("\(recommendedReps)")                        .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                     Text("reps").sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)
                     if !isBodyWeight(recommendedWeight) {
-                        Text("\(Int(recommendedWeight))")
+                        Text(NumberFormatter.Heavier.weightFormatter.string(from: recommendedWeight as NSNumber) ?? "\(Int(recommendedWeight.rounded()))")
                             .sfCompactDisplay(.bold, size: Theme.Font.Size.large)
                         Text("\(units)")
                             .sfCompactDisplay(.regular, size: Theme.Font.Size.mediumPlus)

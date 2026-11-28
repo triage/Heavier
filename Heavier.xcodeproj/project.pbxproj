@@ -133,6 +133,7 @@
 		07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */; };
 		07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */; };
 		777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */; };
+		7A3C51E2B94D4F0E8A16C2D2 /* TrainingSplitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */; };
 		8C69BF9DDF534359ABE24469 /* CoreDataTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = D64F5E12F46D48A7938B1F6B /* CoreDataTestSupport.swift */; };
 		07CAFE0325476ABC00D12303 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0125476ABC00D12301 /* PlanView.swift */; };
 		07CAFE0425476ABC00D12304 /* ExercisePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CAFE0225476ABC00D12302 /* ExercisePlan.swift */; };
@@ -174,6 +175,7 @@
 		07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */; };
 		07E0A1B20000000000000004 /* GoalProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B20000000000000003 /* GoalProgressTests.swift */; };
 		07E0A1B40000000000000004 /* GoalProgressServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B40000000000000003 /* GoalProgressServiceTests.swift */; };
+		07E0A1B40000000000000102 /* RecommendedLiftServiceProgressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B40000000000000101 /* RecommendedLiftServiceProgressTests.swift */; };
 		07E0A1B30000000000000004 /* SpokenWeightUnitsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */; };
 		07F4828B26923FD500BEECAD /* Lift+Identifiable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */; };
 		07F4828C269240D700BEECAD /* Lift+Identifiable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */; };
@@ -462,6 +464,7 @@
 		07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusServiceTests.swift; sourceTree = "<group>"; };
 		07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsServiceTests.swift; sourceTree = "<group>"; };
 		FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListServiceTests.swift; sourceTree = "<group>"; };
+		7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingSplitTests.swift; sourceTree = "<group>"; };
 		D64F5E12F46D48A7938B1F6B /* CoreDataTestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDataTestSupport.swift; sourceTree = "<group>"; };
 		07CAFE0125476ABC00D12301 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
 		07CAFE0225476ABC00D12302 /* ExercisePlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExercisePlan.swift; sourceTree = "<group>"; };
@@ -492,6 +495,7 @@
 		07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntentTests.swift; sourceTree = "<group>"; };
 		07E0A1B20000000000000003 /* GoalProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalProgressTests.swift; sourceTree = "<group>"; };
 		07E0A1B40000000000000003 /* GoalProgressServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalProgressServiceTests.swift; sourceTree = "<group>"; };
+		07E0A1B40000000000000101 /* RecommendedLiftServiceProgressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendedLiftServiceProgressTests.swift; sourceTree = "<group>"; };
 		07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpokenWeightUnitsTests.swift; sourceTree = "<group>"; };
 		07F4828A26923FD500BEECAD /* Lift+Identifiable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+Identifiable.swift"; sourceTree = "<group>"; };
 		07FE35872F09F0AF00B44A2A /* BackgroundFetchManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundFetchManager.swift; sourceTree = "<group>"; };
@@ -718,11 +722,13 @@
 				07F3F0B62D4B0D9B00F6318B /* RecordLiftIntentTests.swift */,
 				07E0A1B20000000000000003 /* GoalProgressTests.swift */,
 				07E0A1B40000000000000003 /* GoalProgressServiceTests.swift */,
+				07E0A1B40000000000000101 /* RecommendedLiftServiceProgressTests.swift */,
 				07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 				8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */,
 				07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
+				7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */,
 				D64F5E12F46D48A7938B1F6B /* CoreDataTestSupport.swift */,
 			);
 			path = OverloadTests;
@@ -1632,12 +1638,14 @@
 				07F3F0B72D4B0D9B00F6318B /* RecordLiftIntentTests.swift in Sources */,
 				07E0A1B20000000000000004 /* GoalProgressTests.swift in Sources */,
 				07E0A1B40000000000000004 /* GoalProgressServiceTests.swift in Sources */,
+				07E0A1B40000000000000102 /* RecommendedLiftServiceProgressTests.swift in Sources */,
 				07E0A1B30000000000000004 /* SpokenWeightUnitsTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
 				24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */,
 				07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */,
 				777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */,
+				7A3C51E2B94D4F0E8A16C2D2 /* TrainingSplitTests.swift in Sources */,
 				8C69BF9DDF534359ABE24469 /* CoreDataTestSupport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1920,7 +1928,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.46.0;
+				MARKETING_VERSION = 1.47.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -1949,7 +1957,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.46.0;
+				MARKETING_VERSION = 1.47.0;
 				OPENAI_API_KEY = "$(OPENAI_API_KEY)";
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload;
@@ -2016,7 +2024,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.46.0;
+				MARKETING_VERSION = 1.47.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG APPCLIP";
@@ -2042,7 +2050,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.46.0;
+				MARKETING_VERSION = 1.47.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.Overload.Clip;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = APPCLIP;

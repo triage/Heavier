@@ -4,12 +4,15 @@ on:
   push:
     tags:
       - 'release-*'
+  # Called by ios-release.yml: tags it pushes with GITHUB_TOKEN don't trigger
+  # the push event above.
+  workflow_call:
 
 jobs:
   bump-version:
     runs-on: ubuntu-latest
 
-    # This job runs when a release-* tag is pushed
+    # Runs when a release-* tag is pushed, or from ios-release.yml
 
     steps:
       - name: Checkout repository
