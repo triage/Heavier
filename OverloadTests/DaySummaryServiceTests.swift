@@ -356,4 +356,38 @@ struct DaySummaryServiceTests {
 
         #expect(result.newBestCount == 0)
     }
+
+    // MARK: - The day's lifts
+
+    /// The day's fetch includes the next midnight, so the service has to draw the line
+    @Test func excludesALiftAtTheNextMidnight() throws {
+        let context = createContext()
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        let bench = exercise("Bench", movementType: .push, in: context)
+        lift(bench, sets: 1, reps: 5, weight: 50, at: daysAgo(3), in: context)
+        let lifts = [
+            lift(squat, sets: 1, reps: 5, weight: 100, at: daysAgo(0, hour: 0), in: context),
+            lift(squat, sets: 2, reps: 5, weight: 100, at: daysAgo(0, hour: 23, minute: 59), in: context),
+            // Would add an exercise, a best, and take over as the primary type
+            lift(bench, sets: 9, reps: 5, weight: 60, at: daysAgo(-1, hour: 0), in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.exerciseCount == 1)
+        #expect(result.setCount == 3)
+        #expect(result.repCount == 15)
+        #expect(result.volumeKg == 1500)
+        #expect(result.movementTypeSlices == [.init(movementType: .legs, sets: 3)])
+        #expect(result.primaryMovementType == .legs)
+        #expect(result.newBestCount == 0)
+    }
+
+    @Test func noSummaryWhenTheOnlyLiftIsAtTheNextMidnight() throws {
+        let context = createContext()
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        let lifts = [lift(squat, sets: 1, reps: 5, weight: 100, at: daysAgo(-1, hour: 0), in: context)]
+
+        #expect(try summary(for: lifts, in: context) == nil)
+    }
 }

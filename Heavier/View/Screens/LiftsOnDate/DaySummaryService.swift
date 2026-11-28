@@ -43,15 +43,22 @@ final class DaySummaryService {
         self.calendar = calendar
     }
 
-    /// Returns nil when no lift has an exercise, since there is nothing to summarize.
+    /// Summarizes the lifts that fall on `day`, up to but not including the next midnight.
+    /// Returns nil when none of them has an exercise, since there is nothing to summarize.
     func summary(for lifts: [Lift], on day: Date) -> DaySummary? {
-        let lifts = lifts.filter { $0.exercise != nil }
+        let startOfDay = calendar.startOfDay(for: day)
+        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) else {
+            return nil
+        }
+        // The day's fetch also returns a lift at exactly the next midnight
+        let lifts = lifts.filter { lift in
+            lift.exercise != nil && lift.timestamp.map((startOfDay..<nextDay).contains) == true
+        }
         guard !lifts.isEmpty else {
             return nil
         }
         let slices = movementTypeSlices(for: lifts)
         let primaryType = primaryMovementType(in: slices)
-        let startOfDay = calendar.startOfDay(for: day)
 
         return DaySummary(
             exerciseCount: Set(lifts.compactMap { $0.exercise?.objectID }).count,
