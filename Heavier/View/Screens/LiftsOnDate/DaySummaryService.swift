@@ -63,7 +63,7 @@ final class DaySummaryService {
             volumeChangeVsLastSimilar: primaryType.flatMap {
                 volumeChange(from: lifts.volume, on: startOfDay, vsLastDayOf: $0)
             },
-            newBestCount: 0
+            newBestCount: newBestCount(for: lifts, before: startOfDay)
         )
     }
 
@@ -99,6 +99,31 @@ final class DaySummaryService {
         return days.keys.sorted(by: >).lazy
             .compactMap { days[$0] }
             .first { primaryMovementType(in: movementTypeSlices(for: $0)) == movementType }
+    }
+
+    /// A first time isn't a best, and neither is matching the old max. No lookback limit:
+    /// a best means best ever.
+    private func newBestCount(for lifts: [Lift], before startOfDay: Date) -> Int {
+        let weighted = lifts.filter { $0.weight > 0 }
+        return Dictionary(grouping: weighted) { $0.exercise! }
+            .filter { exercise, lifts in
+                guard let previousMax = heaviestWeight(of: exercise, before: startOfDay) else {
+                    return false
+                }
+                return lifts.contains { $0.weight > previousMax }
+            }
+            .count
+    }
+
+    private func heaviestWeight(of exercise: Exercise, before date: Date) -> Float? {
+        let request: NSFetchRequest<Lift> = Lift.fetchRequest()
+        request.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            Lift.CoreData.Predicate.exercise(exercise),
+            Lift.CoreData.Predicate.timestampRange(Date.distantPast..<date)
+        ])
+        request.sortDescriptors = [NSSortDescriptor(key: #keyPath(Lift.weight), ascending: false)]
+        request.fetchLimit = 1
+        return (try? context.fetch(request))?.first?.weight
     }
 
     private func movementTypeSlices(for lifts: [Lift]) -> [MovementTypeSlice] {

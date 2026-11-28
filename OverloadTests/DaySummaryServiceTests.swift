@@ -291,4 +291,69 @@ struct DaySummaryServiceTests {
         let change = try #require(result.volumeChangeVsLastSimilar)
         #expect(abs(change - 0.2) < tolerance)
     }
+
+    // MARK: - New bests
+
+    @Test func countsExerciseThatBeatsPreviousMax() throws {
+        let context = createContext()
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        let bench = exercise("Bankdrücken", movementType: .push, in: context)
+        lift(squat, sets: 1, reps: 5, weight: 100, at: daysAgo(3), in: context)
+        lift(bench, sets: 1, reps: 5, weight: 80, at: daysAgo(3), in: context)
+        let lifts = [
+            lift(squat, sets: 1, reps: 5, weight: 90, at: today, in: context),
+            lift(squat, sets: 1, reps: 1, weight: 105, at: today, in: context),
+            lift(bench, sets: 1, reps: 5, weight: 80, at: today, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.newBestCount == 1)
+    }
+
+    @Test func bestMustBeatDaysOlderThanTheSimilarDayLookback() throws {
+        let context = createContext()
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        lift(squat, sets: 1, reps: 5, weight: 200, at: daysAgo(400), in: context)
+        lift(squat, sets: 1, reps: 5, weight: 100, at: daysAgo(3), in: context)
+        let lifts = [lift(squat, sets: 1, reps: 5, weight: 150, at: today, in: context)]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.newBestCount == 0)
+    }
+
+    @Test func firstTimeExerciseIsNotABest() throws {
+        let context = createContext()
+        let deadlift = exercise("Peso muerto", movementType: .pull, in: context)
+        let lifts = [lift(deadlift, sets: 1, reps: 5, weight: 140, at: today, in: context)]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.newBestCount == 0)
+    }
+
+    @Test func sameDayEarlierSetIsNotHistory() throws {
+        let context = createContext()
+        let squat = exercise("Squat", movementType: .legs, in: context)
+        let lifts = [
+            lift(squat, sets: 1, reps: 5, weight: 100, at: daysAgo(0, hour: 0), in: context),
+            lift(squat, sets: 1, reps: 5, weight: 110, at: today, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.newBestCount == 0)
+    }
+
+    @Test func bodyweightIsIgnored() throws {
+        let context = createContext()
+        let pullUp = exercise("懸垂", movementType: .pull, in: context)
+        lift(pullUp, sets: 3, reps: 8, weight: 0, at: daysAgo(3), in: context)
+        let lifts = [lift(pullUp, sets: 3, reps: 10, weight: 0, at: today, in: context)]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.newBestCount == 0)
+    }
 }
