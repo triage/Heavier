@@ -180,4 +180,115 @@ struct DaySummaryServiceTests {
         #expect(result.volumeKg == 1500)
         #expect(service.summary(for: [orphan], on: today) == nil)
     }
+
+    // MARK: - Volume against the last similar day
+
+    private let tolerance = 0.0001
+
+    /// One 1x1 lift of a fresh exercise, so `weight` is the lift's whole volume
+    private func single(
+        _ movementType: MovementType?,
+        volume: Float,
+        at date: Date,
+        in context: NSManagedObjectContext
+    ) -> Lift {
+        lift(exercise(UUID().uuidString, movementType: movementType, in: context), sets: 1, reps: 1, weight: volume, at: date, in: context)
+    }
+
+    @Test func comparesToMostRecentSameTypeDay() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1080, at: today, in: context)
+        _ = single(.push, volume: 5000, at: daysAgo(3), in: context)
+        _ = single(.legs, volume: 1000, at: daysAgo(7), in: context)
+        _ = single(.legs, volume: 500, at: daysAgo(10), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        let change = try #require(result.volumeChangeVsLastSimilar)
+        #expect(abs(change - 0.08) < tolerance)
+    }
+
+    @Test func nilWhenNoEarlierSameTypeDay() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1000, at: today, in: context)
+        _ = single(.push, volume: 1000, at: daysAgo(2), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == nil)
+    }
+
+    @Test func includesTheOldestDayInsideLookback() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1500, at: today, in: context)
+        _ = single(.legs, volume: 1000, at: daysAgo(90, hour: 0), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == 0.5)
+    }
+
+    @Test func ignoresDaysBeyondLookback() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1000, at: today, in: context)
+        _ = single(.legs, volume: 1000, at: daysAgo(91, hour: 23, minute: 59), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == nil)
+    }
+
+    @Test func ignoresSameDayLifts() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1000, at: today, in: context)
+        _ = single(.legs, volume: 500, at: daysAgo(0, hour: 0), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == nil)
+    }
+
+    @Test func nilWhenPreviousDayHasZeroVolume() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1000, at: today, in: context)
+        _ = single(.legs, volume: 0, at: daysAgo(2), in: context)
+        _ = single(.legs, volume: 500, at: daysAgo(4), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == nil)
+    }
+
+    @Test func nilWhenTodayHasZeroVolume() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 0, at: today, in: context)
+        _ = single(.legs, volume: 500, at: daysAgo(2), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == nil)
+    }
+
+    @Test func nilWhenTodayHasNoPrimaryType() throws {
+        let context = createContext()
+        let current = single(nil, volume: 1000, at: today, in: context)
+        _ = single(nil, volume: 500, at: daysAgo(2), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        #expect(result.volumeChangeVsLastSimilar == nil)
+    }
+
+    @Test func groupsLateNightLiftIntoItsDay() throws {
+        let context = createContext()
+        let current = single(.legs, volume: 1200, at: today, in: context)
+        _ = single(.legs, volume: 1000, at: daysAgo(1, hour: 23, minute: 50), in: context)
+        // Would win if the 23:50 lift were grouped into any other day
+        _ = single(.legs, volume: 400, at: daysAgo(2), in: context)
+
+        let result = try #require(try summary(for: [current], in: context))
+
+        let change = try #require(result.volumeChangeVsLastSimilar)
+        #expect(abs(change - 0.2) < tolerance)
+    }
 }

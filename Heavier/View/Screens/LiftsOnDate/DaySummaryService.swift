@@ -30,6 +30,11 @@ struct DaySummary: Equatable {
 
 /// Summarizes a day's lifts, comparing them with earlier history in Core Data.
 final class DaySummaryService {
+    private enum Constants {
+        /// How far back to look for a previous day of the same type; keeps the history fetch small
+        static let similarDayLookbackDays = 90
+    }
+
     private let context: NSManagedObjectContext
     private let calendar: Calendar
 
@@ -45,6 +50,8 @@ final class DaySummaryService {
             return nil
         }
         let slices = movementTypeSlices(for: lifts)
+        let primaryType = primaryMovementType(in: slices)
+        let startOfDay = calendar.startOfDay(for: day)
 
         return DaySummary(
             exerciseCount: Set(lifts.compactMap { $0.exercise?.objectID }).count,
@@ -52,10 +59,46 @@ final class DaySummaryService {
             repCount: lifts.reps,
             volumeKg: lifts.volume,
             movementTypeSlices: slices,
-            primaryMovementType: primaryMovementType(in: slices),
-            volumeChangeVsLastSimilar: nil,
+            primaryMovementType: primaryType,
+            volumeChangeVsLastSimilar: primaryType.flatMap {
+                volumeChange(from: lifts.volume, on: startOfDay, vsLastDayOf: $0)
+            },
             newBestCount: 0
         )
+    }
+
+    /// Nil when there is no such day within the lookback, or either day has no volume
+    private func volumeChange(
+        from volume: Float,
+        on startOfDay: Date,
+        vsLastDayOf movementType: MovementType
+    ) -> Double? {
+        guard volume > 0,
+              let previous = lastDay(of: movementType, before: startOfDay)?.volume,
+              previous > 0 else {
+            return nil
+        }
+        return Double((volume - previous) / previous)
+    }
+
+    /// The lifts of the most recent earlier day whose primary type is `movementType`
+    private func lastDay(of movementType: MovementType, before startOfDay: Date) -> [Lift]? {
+        guard let earliest = calendar.date(
+            byAdding: .day, value: -Constants.similarDayLookbackDays, to: startOfDay
+        ) else {
+            return nil
+        }
+        let request: NSFetchRequest<Lift> = Lift.fetchRequest()
+        request.predicate = Lift.CoreData.Predicate.timestampRange(earliest..<startOfDay)
+        request.relationshipKeyPathsForPrefetching = [#keyPath(Lift.exercise)]
+        let history = ((try? context.fetch(request)) ?? []).filter { $0.exercise != nil }
+        let days = Dictionary(grouping: history) {
+            calendar.startOfDay(for: $0.timestamp ?? .distantPast)
+        }
+
+        return days.keys.sorted(by: >).lazy
+            .compactMap { days[$0] }
+            .first { primaryMovementType(in: movementTypeSlices(for: $0)) == movementType }
     }
 
     private func movementTypeSlices(for lifts: [Lift]) -> [MovementTypeSlice] {

@@ -70,6 +70,14 @@ extension Lift {
                     range.lowerBound as CVarArg, range.upperBound as CVarArg
                 )
             }
+
+            /// Same, but excluding the upper bound
+            static func timestampRange(_ range: Range<Date>) -> NSPredicate {
+                NSPredicate(
+                    format: "(timestamp >= %@) AND (timestamp < %@)",
+                    range.lowerBound as CVarArg, range.upperBound as CVarArg
+                )
+            }
         }
         
         static func fetchRequest(
