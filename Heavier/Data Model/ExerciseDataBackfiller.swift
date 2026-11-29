@@ -21,6 +21,21 @@ struct ExerciseSendable: Sendable {
     }
 }
 
+/// The exercises each backfill still has to ask about, read into values. Build it on the
+/// exercises' own context: managed objects must never reach `ExerciseDataBackfillActor`.
+struct ExerciseBackfillWork: Sendable {
+    let movementType: [ExerciseSendable]
+    let muscles: [ExerciseSendable]
+
+    init(_ exercises: [Exercise]) {
+        // A day has many lifts of one exercise
+        var seen = Set<NSManagedObjectID>()
+        let exercises = exercises.filter { seen.insert($0.objectID).inserted }
+        movementType = exercises.filter { $0.movementType == nil }.compactMap(ExerciseSendable.init)
+        muscles = exercises.filter { $0.muscles == nil }.compactMap(ExerciseSendable.init)
+    }
+}
+
 @globalActor actor ExerciseDataBackfillActor {
     static let shared = ExerciseDataBackfillActor()
     
@@ -35,15 +50,9 @@ struct ExerciseSendable: Sendable {
     private var processedExercises: Set<UUID> = []
     private var processedMuscleExercises: Set<UUID> = []
     
-    func backfillMovementTypesIfNecessary(_ exercises: [Exercise]) async {
-        let exercises = exercises.filter {
-            $0.movementType == nil
-        }
-        let sendables = exercises.map {
-            ExerciseSendable(exercise: $0)
-        }
+    func backfillMovementTypesIfNecessary(_ exercises: [ExerciseSendable]) async {
         await withDiscardingTaskGroup { group in
-            for exercise in sendables {
+            for exercise in exercises {
                 group.addTask { [weak self] in
                     await self?.backfillMovementTypeIfNecessary(exercise)
                 }
@@ -86,7 +95,6 @@ struct ExerciseSendable: Sendable {
         }
     }
     
-    /// Takes values rather than `Exercise`s so callers read them on their own context's thread
     func backfillMusclesIfNecessary(_ exercises: [ExerciseSendable]) async {
         await withDiscardingTaskGroup { group in
             for exercise in exercises {
