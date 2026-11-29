@@ -307,6 +307,15 @@
 		8419A67D74DB8DA9461C8A0E /* DaySummaryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */; };
 		82FE40B47A8C1160EB151E61 /* DaySummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */; };
 		29E8EEBDC3897F190E50DEFB /* DaySummaryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */; };
+		58A05F4F59EA6DCB041917F1 /* Muscle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A605A42BC61FAA58CCEF81 /* Muscle.swift */; };
+		6DE869A4D31553F755B836D7 /* Muscle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A605A42BC61FAA58CCEF81 /* Muscle.swift */; };
+		4D96B9B319FF303CBDBD1D24 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95426DDAE14114868808B8DE /* FlowLayout.swift */; };
+		6078619AC84D955D71CB22CD /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95426DDAE14114868808B8DE /* FlowLayout.swift */; };
+		199B26D9DC6D0D6876CA6415 /* DayMusclesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24A85646726F6DE116FE82EA /* DayMusclesCard.swift */; };
+		EA4049CD33DF35ED16E68B54 /* DayMusclesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24A85646726F6DE116FE82EA /* DayMusclesCard.swift */; };
+		B0AA985E4EC006E65290E030 /* DaySummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */; };
+		1A90B1E9FFE3824ECC8181D7 /* DaySummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */; };
+		E9C261E9BB6308F1EF293B43 /* ExerciseBackfillWorkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -558,6 +567,12 @@
 		8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryServiceTests.swift; sourceTree = "<group>"; };
 		BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryService.swift; sourceTree = "<group>"; };
 		806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummaryCard.swift; sourceTree = "<group>"; };
+		07C0FFEE000000000000B012 /* Overload 12.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "Overload 12.xcdatamodel"; sourceTree = "<group>"; };
+		A0A605A42BC61FAA58CCEF81 /* Muscle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Muscle.swift; sourceTree = "<group>"; };
+		95426DDAE14114868808B8DE /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
+		24A85646726F6DE116FE82EA /* DayMusclesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayMusclesCard.swift; sourceTree = "<group>"; };
+		45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummarySection.swift; sourceTree = "<group>"; };
+		41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseBackfillWorkTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -726,6 +741,7 @@
 				07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 				8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */,
+				41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */,
 				07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
 				7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */,
@@ -878,6 +894,7 @@
 				79CAC6F7258F120400B32630 /* GroupedLiftsOnDay.swift */,
 				795B601F25AD22E000A6550B /* SwiftUI */,
 				07D69DDC2D230F9500AD86EB /* MovementTypeSelector.swift */,
+				95426DDAE14114868808B8DE /* FlowLayout.swift */,
 			);
 			path = Common;
 			sourceTree = "<group>";
@@ -1229,6 +1246,9 @@
 				070221982572C6DE00456C4C /* LiftsOnDateView.swift */,
 				806037A5782A65B27D0EF4E9 /* DaySummaryCard.swift */,
 				BF9C5AA7C8FDC8DE254E4C90 /* DaySummaryService.swift */,
+				45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */,
+				24A85646726F6DE116FE82EA /* DayMusclesCard.swift */,
+				A0A605A42BC61FAA58CCEF81 /* Muscle.swift */,
 			);
 			path = LiftsOnDate;
 			sourceTree = "<group>";
@@ -1526,6 +1546,7 @@
 				79F72E5D25AB5A9700C38F2E /* OlderLifts.swift in Sources */,
 				07B30651257460A8005CB631 /* List+SeparatorInset.swift in Sources */,
 				07D69DDD2D230F9500AD86EB /* MovementTypeSelector.swift in Sources */,
+				4D96B9B319FF303CBDBD1D24 /* FlowLayout.swift in Sources */,
 				074A50732D1522E20094A8E8 /* Lift+ToastRepresentation.swift in Sources */,
 				077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */,
 				07E0A1B20000000000000002 /* GoalProgress.swift in Sources */,
@@ -1542,6 +1563,9 @@
 				070221992572C6DE00456C4C /* LiftsOnDateView.swift in Sources */,
 				82FE40B47A8C1160EB151E61 /* DaySummaryCard.swift in Sources */,
 				EFC419A6EC896E4DB57D24EF /* DaySummaryService.swift in Sources */,
+				B0AA985E4EC006E65290E030 /* DaySummarySection.swift in Sources */,
+				199B26D9DC6D0D6876CA6415 /* DayMusclesCard.swift in Sources */,
+				58A05F4F59EA6DCB041917F1 /* Muscle.swift in Sources */,
 				07D22D5228B9A39D003B9A62 /* ListViewObservable.swift in Sources */,
 				4793F832102378559BEBD4D5 /* ListService.swift in Sources */,
 				79B6BA8A25B09B4F008EC2DC /* LiftsSection.swift in Sources */,
@@ -1643,6 +1667,7 @@
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
 				24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */,
+				E9C261E9BB6308F1EF293B43 /* ExerciseBackfillWorkTests.swift in Sources */,
 				07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */,
 				777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */,
 				7A3C51E2B94D4F0E8A16C2D2 /* TrainingSplitTests.swift in Sources */,
@@ -1681,6 +1706,9 @@
 				79B688C0259A89FB00845127 /* LiftsOnDateView.swift in Sources */,
 				29E8EEBDC3897F190E50DEFB /* DaySummaryCard.swift in Sources */,
 				8419A67D74DB8DA9461C8A0E /* DaySummaryService.swift in Sources */,
+				1A90B1E9FFE3824ECC8181D7 /* DaySummarySection.swift in Sources */,
+				EA4049CD33DF35ED16E68B54 /* DayMusclesCard.swift in Sources */,
+				6DE869A4D31553F755B836D7 /* Muscle.swift in Sources */,
 				79B688C1259A89FB00845127 /* ListView.swift in Sources */,
 				07CAFE0625476ABC00D12306 /* PlanView.swift in Sources */,
 				07CAFE0725476ABC00D12307 /* ExercisePlan.swift in Sources */,
@@ -1730,6 +1758,7 @@
 				79B688A3259A89CD00845127 /* List+SeparatorInset.swift in Sources */,
 				79B688A4259A89CD00845127 /* Fonts.swift in Sources */,
 				07D69DDE2D230F9500AD86EB /* MovementTypeSelector.swift in Sources */,
+				6078619AC84D955D71CB22CD /* FlowLayout.swift in Sources */,
 				79B688A6259A89CD00845127 /* UILabel+Margins.swift in Sources */,
 				073968AC2F14890A007CB789 /* TrainingSplit.swift in Sources */,
 				79B688A7259A89CD00845127 /* LiftsCalendarView.swift in Sources */,
@@ -2319,6 +2348,7 @@
 		07CD00AB251C5027002FF127 /* Overload.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				07C0FFEE000000000000B012 /* Overload 12.xcdatamodel */,
 				07C0FFEE000000000000B011 /* Overload 11.xcdatamodel */,
 				139CF199DA8E00920ACDC272 /* Overload 10.xcdatamodel */,
 				0721F3172D24EE2500E4515B /* Overload 9.xcdatamodel */,
@@ -2331,7 +2361,7 @@
 				798BB51A2597E62100171407 /* Overload 4.xcdatamodel */,
 				07CD00AC251C5027002FF127 /* Overload.xcdatamodel */,
 			);
-			currentVersion = 07C0FFEE000000000000B011 /* Overload 11.xcdatamodel */;
+			currentVersion = 07C0FFEE000000000000B012 /* Overload 12.xcdatamodel */;
 			path = Overload.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

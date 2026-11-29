@@ -390,4 +390,96 @@ struct DaySummaryServiceTests {
 
         #expect(try summary(for: lifts, in: context) == nil)
     }
+
+    // MARK: - Muscles
+
+    private func tagged(
+        _ muscles: String?,
+        movementType: MovementType?,
+        sets: Int16,
+        in context: NSManagedObjectContext
+    ) -> Lift {
+        let tagged = exercise(UUID().uuidString, movementType: movementType, in: context)
+        tagged.muscles = muscles
+        return lift(tagged, sets: sets, reps: 5, weight: 50, at: today, in: context)
+    }
+
+    @Test func setsCountTowardEachMuscleMostFirst() throws {
+        let context = createContext()
+        let lifts = [
+            tagged("quads,glutes", movementType: .legs, sets: 5, in: context),
+            tagged("hamstrings,glutes", movementType: .legs, sets: 3, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.muscleSets == [
+            .init(muscle: .glutes, sets: 8),
+            .init(muscle: .quads, sets: 5),
+            .init(muscle: .hamstrings, sets: 3)
+        ])
+    }
+
+    @Test func missedMusclesCoverEveryTrainedType() throws {
+        let context = createContext()
+        let lifts = [
+            tagged("quads,hamstrings,glutes,calves", movementType: .legs, sets: 5, in: context),
+            tagged("abs", movementType: .core, sets: 2, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.missedMuscles == [.lowerBack, .obliques, .adductors, .abductors])
+    }
+
+    /// A gap that is only missing data must not be claimed
+    @Test(arguments: [nil, "", "not_a_muscle"])
+    func untaggedExerciseHidesMissedMuscles(muscles: String?) throws {
+        let context = createContext()
+        let lifts = [
+            tagged("quads", movementType: .legs, sets: 5, in: context),
+            tagged(muscles, movementType: .legs, sets: 3, in: context)
+        ]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.muscleSets == [.init(muscle: .quads, sets: 5)])
+        #expect(result.missedMuscles.isEmpty)
+    }
+
+    @Test func otherTypeAddsMusclesButExpectsNone() throws {
+        let context = createContext()
+        let lifts = [tagged("forearms", movementType: nil, sets: 3, in: context)]
+
+        let result = try #require(try summary(for: lifts, in: context))
+
+        #expect(result.muscleSets == [.init(muscle: .forearms, sets: 3)])
+        #expect(result.missedMuscles.isEmpty)
+    }
+
+    /// The codes the server's `exercise_resolve_muscles` answers with
+    @Test func muscleCodesMatchTheServer() {
+        #expect(Muscle.allCases.map(\.rawValue) == [
+            "chest", "front_delts", "side_delts", "rear_delts", "triceps", "biceps", "forearms",
+            "lats", "upper_back", "traps", "lower_back", "abs", "obliques",
+            "quads", "hamstrings", "glutes", "adductors", "abductors", "calves"
+        ])
+    }
+
+    @Test func storesOnlyKnownCodes() {
+        #expect(Muscle.stored(codes: ["lats", "wings", "biceps"]) == "lats,biceps")
+        #expect(Muscle.stored(codes: ["wings"]) == nil)
+        #expect(Muscle.stored(codes: []) == nil)
+    }
+
+    // MARK: - Model migration
+
+    @Test func model11MigratesLightweightToTheCurrentModel() throws {
+        let momd = try #require(Bundle(for: Exercise.self).url(forResource: "Overload", withExtension: "momd"))
+        let old = try #require(NSManagedObjectModel(contentsOf: momd.appendingPathComponent("Overload 11.mom")))
+
+        // Throws when Core Data can't migrate the store by itself, which is what launch relies on
+        _ = try NSMappingModel.inferredMappingModel(forSourceModel: old, destinationModel: sharedCoreDataTestModel)
+        #expect(sharedCoreDataTestModel.entitiesByName["Exercise"]?.attributesByName["muscles"]?.isOptional == true)
+    }
 }
