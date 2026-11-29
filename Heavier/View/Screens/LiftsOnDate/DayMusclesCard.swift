@@ -5,11 +5,10 @@
 
 import SwiftUI
 
-/// Which muscles the day hit and missed, expanding to the sets each one got.
+/// Which muscles the day hit and missed, and the sets each one got.
 struct DayMusclesCard: View {
     let muscleSets: [MuscleSets]
     let missedMuscles: [Muscle]
-    @Binding var showsDetails: Bool
 
     private enum Constants {
         /// Faint enough that the chip's text stays readable in light and dark
@@ -33,23 +32,7 @@ struct DayMusclesCard: View {
                         .accessibilityLabel(String(localized: "\(muscle.localizedName), not trained"))
                 }
             }
-            Button {
-                withAnimation {
-                    showsDetails.toggle()
-                }
-            } label: {
-                HStack(spacing: Theme.Spacing.small) {
-                    Text(showsDetails ? String(localized: "Hide details") : String(localized: "Show details"))
-                        .sfCompactDisplay(.medium, size: Theme.Font.Size.mediumPlus)
-                    Image(systemName: showsDetails ? "chevron.up" : "chevron.down")
-                        .accessibilityHidden(true)
-                }
-            }
-            // Keeps the tap on the button: a plain button in a `List` row takes the whole row
-            .buttonStyle(.borderless)
-            if showsDetails {
-                details
-            }
+            details
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, Theme.Spacing.medium)
@@ -91,12 +74,10 @@ struct DayMusclesCard: View {
 }
 
 #Preview("Legs, inner thighs and calves missed") {
-    @Previewable @State var showsDetails = true
     List {
         DayMusclesCard(
             muscleSets: [MuscleSets(muscle: .glutes, sets: 8), MuscleSets(muscle: .quads, sets: 5)],
-            missedMuscles: [.hamstrings, .adductors, .calves],
-            showsDetails: $showsDetails
+            missedMuscles: [.hamstrings, .adductors, .calves]
         )
     }
     .listStyle(.plain)

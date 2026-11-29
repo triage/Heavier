@@ -14,7 +14,6 @@ struct LiftsOnDateView: View {
     @State var lifts: LiftsObservable
     private let daySelected: DateComponents
     @State private var showWorkoutSummary = false
-    @State private var showsMuscleDetails = false
     
     init?(daySelected: DateComponents?, context: NSManagedObjectContext) {
         guard var daySelected = daySelected else {
@@ -83,7 +82,7 @@ struct LiftsOnDateView: View {
         VStack {
             List {
                 if let date = daySelected.date {
-                    DaySummarySection(lifts: lifts.lifts, date: date, showsMuscleDetails: $showsMuscleDetails)
+                    DaySummarySection(lifts: lifts.lifts, date: date)
                         .listRowSeparator(.hidden)
                 }
                 ForEach(lifts.sections, id: \.id) { section in

@@ -14,9 +14,6 @@ public struct WorkoutSummaryView: View {
     @Environment(\.dismiss) private var dismiss
 
     private let targetDate: Date
-    /// Held here so the details stay open when the AI summary arrives
-    @State private var showsMuscleDetails = false
-
     /// The day summary cards belong to today's workout; a past day shows them on its own screen
     private var showsDaySummary: Bool {
         Calendar.current.isDateInToday(targetDate)
@@ -48,7 +45,7 @@ public struct WorkoutSummaryView: View {
                 WorkoutSummaryViewContent(
                     date: targetDate,
                     summary: summary,
-                    showsMuscleDetails: showsDaySummary ? $showsMuscleDetails : nil,
+                    showsDaySummary: showsDaySummary,
                     onSettingsChanged: {
                     // Clear cache and refetch summary
                     WorkoutSummaryService.clearCache(for: targetDate)
@@ -70,7 +67,7 @@ public struct WorkoutSummaryView: View {
         if showsDaySummary {
             ScrollView {
                 VStack(spacing: Theme.Spacing.large) {
-                    DaySummaryForDate(date: targetDate, showsMuscleDetails: $showsMuscleDetails)
+                    DaySummaryForDate(date: targetDate)
                         .padding(.horizontal)
                     status
                 }
@@ -133,8 +130,8 @@ public struct WorkoutSummaryViewContent: View {
     /// Callback invoked when settings change and cache should be invalidated
     public var onSettingsChanged: (() -> Void)?
 
-    /// Non-nil to show the day summary cards above the AI summary
-    private let showsMuscleDetails: Binding<Bool>?
+    /// Shows the day summary cards above the AI summary
+    private let showsDaySummary: Bool
 
     @State private var confettiCounter: Int = 0
     @State private var showSettings = false
@@ -144,12 +141,12 @@ public struct WorkoutSummaryViewContent: View {
     public init(
         date: Date,
         summary: String,
-        showsMuscleDetails: Binding<Bool>? = nil,
+        showsDaySummary: Bool = false,
         onSettingsChanged: (() -> Void)? = nil
     ) {
         self.date = date
         self.summary = summary
-        self.showsMuscleDetails = showsMuscleDetails
+        self.showsDaySummary = showsDaySummary
         self.onSettingsChanged = onSettingsChanged
     }
     
@@ -179,8 +176,8 @@ public struct WorkoutSummaryViewContent: View {
                 .padding(.top)
 
             ScrollView {
-                if let showsMuscleDetails {
-                    DaySummaryForDate(date: date, showsMuscleDetails: showsMuscleDetails)
+                if showsDaySummary {
+                    DaySummaryForDate(date: date)
                         .padding(.horizontal)
                 }
                 Markdown(summary)

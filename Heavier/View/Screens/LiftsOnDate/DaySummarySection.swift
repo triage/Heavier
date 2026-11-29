@@ -11,7 +11,6 @@ import CoreData
 struct DaySummarySection: View {
     let lifts: [Lift]
     let date: Date
-    @Binding var showsMuscleDetails: Bool
     @Environment(\.managedObjectContext) private var context
     /// Bumped when the context changes: muscle tags arrive on exercises after the screen
     /// opens, which the day's lift fetch doesn't report
@@ -26,8 +25,7 @@ struct DaySummarySection: View {
                 if !summary.muscleSets.isEmpty {
                     DayMusclesCard(
                         muscleSets: summary.muscleSets,
-                        missedMuscles: summary.missedMuscles,
-                        showsDetails: $showsMuscleDetails
+                        missedMuscles: summary.missedMuscles
                     )
                 }
             }
@@ -44,14 +42,13 @@ struct DaySummarySection: View {
 /// `DaySummarySection` for a screen that doesn't already have the day's lifts
 struct DaySummaryForDate: View {
     let date: Date
-    @Binding var showsMuscleDetails: Bool
     @Environment(\.managedObjectContext) private var context
     @State private var lifts: LiftsObservable?
 
     var body: some View {
         VStack(spacing: 0) {
             if let lifts {
-                DaySummarySection(lifts: lifts.lifts, date: date, showsMuscleDetails: $showsMuscleDetails)
+                DaySummarySection(lifts: lifts.lifts, date: date)
             }
         }
         .onAppear {
