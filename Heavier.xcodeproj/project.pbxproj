@@ -315,6 +315,7 @@
 		EA4049CD33DF35ED16E68B54 /* DayMusclesCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24A85646726F6DE116FE82EA /* DayMusclesCard.swift */; };
 		B0AA985E4EC006E65290E030 /* DaySummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */; };
 		1A90B1E9FFE3824ECC8181D7 /* DaySummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */; };
+		E9C261E9BB6308F1EF293B43 /* ExerciseBackfillWorkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -571,6 +572,7 @@
 		95426DDAE14114868808B8DE /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
 		24A85646726F6DE116FE82EA /* DayMusclesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayMusclesCard.swift; sourceTree = "<group>"; };
 		45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummarySection.swift; sourceTree = "<group>"; };
+		41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseBackfillWorkTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -739,6 +741,7 @@
 				07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
 				8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */,
+				41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */,
 				07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */,
 				FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */,
 				7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */,
@@ -1664,6 +1667,7 @@
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
 				24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */,
+				E9C261E9BB6308F1EF293B43 /* ExerciseBackfillWorkTests.swift in Sources */,
 				07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */,
 				777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */,
 				7A3C51E2B94D4F0E8A16C2D2 /* TrainingSplitTests.swift in Sources */,
