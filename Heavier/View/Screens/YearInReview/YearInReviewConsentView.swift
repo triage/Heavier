@@ -156,9 +156,11 @@ struct YearInReviewConsentView: View {
                     Text("Your year is ready. Swipe up to relive it.",
                          comment: "Year in Review - title card, review already built")
                 } else {
-                    Text("A look back at every rep you logged this year. "
-                         + "To build it, Heavier sends this year's lifts to our server. "
-                         + "They're deleted as soon as your review is ready.",
+                    // One literal on purpose: `Text` localizes only a string
+                    // literal (joining with `+` makes it a plain `String`, which
+                    // doesn't compile here), and it must match the catalog key.
+                    // swiftlint:disable:next line_length
+                    Text("A look back at every rep you logged this year. To build it, Heavier sends this year's lifts to our server. They're deleted as soon as your review is ready.",
                          comment: "Year in Review - consent copy shown before uploading the year's lifts")
                 }
             }
