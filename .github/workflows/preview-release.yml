@@ -112,10 +112,20 @@ jobs:
         env:
           BRANCH: ${{ steps.source.outputs.branch }}
           SHA: ${{ steps.source.outputs.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           VERSION=$(grep -m 1 'MARKETING_VERSION = ' Heavier.xcodeproj/project.pbxproj | sed 's/.*MARKETING_VERSION = \([0-9.]*\);/\1/')
           if [ -z "$VERSION" ]; then
             echo "::error::Could not read MARKETING_VERSION from Heavier.xcodeproj/project.pbxproj"
+            exit 1
+          fi
+
+          # App Store Connect rejects builds for a version that has already been
+          # released, so the Xcode Cloud archive would fail late with only
+          # "Preparing build for App Store Connect failed". This happens when the
+          # branch was cut before main's version bump: fail early and say why.
+          if git ls-remote --exit-code --tags origin "refs/tags/release-${VERSION}" > /dev/null; then
+            echo "::error::Version ${VERSION} has already been released (tag release-${VERSION} exists), so App Store Connect will reject this build. Merge ${DEFAULT_BRANCH} into the branch to pick up the version bump, then try again."
             exit 1
           fi
 

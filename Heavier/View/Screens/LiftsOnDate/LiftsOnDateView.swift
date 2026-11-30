@@ -81,6 +81,10 @@ struct LiftsOnDateView: View {
     var body: some View {
         VStack {
             List {
+                if let date = daySelected.date {
+                    DaySummarySection(lifts: lifts.lifts, date: date)
+                        .listRowSeparator(.hidden)
+                }
                 ForEach(lifts.sections, id: \.id) { section in
                     Row(section: section)
                 }

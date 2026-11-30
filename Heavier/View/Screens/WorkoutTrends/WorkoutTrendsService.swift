@@ -276,7 +276,10 @@ public class WorkoutTrendsService: ObservableObject {
                     let trainingSplitData: [[String: Any]] = lifts.trainingMovementTypesByDate().map { day in
                         [
                             "date": day.date,
-                            "movementTypes": day.movementTypes.map { $0.rawValue }
+                            "movementTypes": day.movementTypes.map { $0.rawValue },
+                            "setsByMovementType": Dictionary(
+                                uniqueKeysWithValues: day.setsByMovementType.map { ($0.key.rawValue, $0.value) }
+                            )
                         ] as [String: Any]
                     }
 

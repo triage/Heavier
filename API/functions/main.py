@@ -17,6 +17,7 @@ from exercise_name_correction_check import exercise_name_correction_check
 from lift_resolve_params import lift_resolve_params
 from lift_goal_progress import lift_goal_progress
 from exercise_resolve_movement_type import exercise_resolve_movement_type
+from exercise_resolve_muscles import exercise_resolve_muscles
 from exercise_goal import exercise_goal
 from workout_trends import workout_trends
 from movement_type_recommendation import movement_type_recommendation

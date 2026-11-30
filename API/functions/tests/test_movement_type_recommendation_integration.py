@@ -197,3 +197,20 @@ def test_multiple_movement_types_per_day():
 
     validate_response(result)
     assert "legs" in result, "Should recommend legs as oldest movement type"
+
+
+def test_token_pull_exercise_on_a_push_day_still_recommends_pull():
+    """A push day with one pull exercise and some core is a push day, not a pull day."""
+    today = date.today()
+
+    training_split = [
+        make_training_entry(1, ["legs", "legs", "legs", "legs"], today),
+        make_training_entry(2, ["push", "push", "push", "push", "pull", "core"], today),
+        make_training_entry(4, ["pull", "pull", "pull", "pull"], today),
+    ]
+
+    result = get_movement_type_recommendation(training_split=training_split, today=today)
+
+    validate_response(result)
+    assert "pull" in result, "One pull exercise on a push day should not count as training pull"
+    assert "push" not in result, "Push was the focus two days ago and pull has rested longer"
