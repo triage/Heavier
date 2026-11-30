@@ -58,6 +58,8 @@ enum YearInReviewLayout {
     /// The headline figure on a stat slide.
     static let heroSize: CGFloat = 96
     static let titleSize: CGFloat = 40
+    /// Supporting text beside a headline, on a gradient.
+    static let secondaryTextOpacity: Double = 0.85
     /// Persona title and the final headline: bigger than a title, smaller than a figure.
     static let displaySize: CGFloat = 52
     static let subtitleSize: CGFloat = 28

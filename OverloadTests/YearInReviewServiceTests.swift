@@ -248,3 +248,20 @@ struct YearInReviewFormatterTests {
         #expect(YearInReviewFormatter(units: .metric, locale: english).monthName(13) == "")
     }
 }
+
+// MARK: - Opening requests
+
+@MainActor
+struct YearInReviewRequestTests {
+
+    @Test func pushTapSkipsTheTitleCardButTheBannerDoesNot() {
+        let coordinator = NotificationCoordinator.shared
+        defer { coordinator.pendingYearInReview = nil }
+
+        coordinator.handleYearReviewCompleteNotification(year: 2026)
+        #expect(coordinator.pendingYearInReview == YearInReviewRequest(year: 2026, opensOnContent: true))
+
+        coordinator.requestYearInReview(year: 2026)
+        #expect(coordinator.pendingYearInReview == YearInReviewRequest(year: 2026, opensOnContent: false))
+    }
+}

@@ -68,8 +68,13 @@ struct RootView: View {
     /// The year a Year in Review is on offer for, if any: review season and
     /// enough training that year. Drives the toolbar's gift button.
     @State private var yearInReviewYear: Int?
-    /// Non-nil while the Year in Review is on screen.
+    /// Non-nil while the Year in Review is presented.
     @State private var yearInReviewService: YearInReviewService?
+    /// Whether the presented review skips its title card for the slides.
+    @State private var yearInReviewOpensOnContent = false
+    /// A review asked for while another sheet was up. Presented from that
+    /// sheet's `onDismiss`, since SwiftUI can't stack a second modal on it.
+    @State private var queuedYearInReview: YearInReviewRequest?
 #endif
 
 #if !APPCLIP
@@ -140,7 +145,10 @@ struct RootView: View {
         }
 #endif
         yearInReviewYear = yearInReviewEligibilityService.eligibleYear()
+        // Never close a sheet the user opened just to auto-present: wait for
+        // the next launch or foreground instead, uncounted.
         guard autoPresent,
+              !isAnotherModalPresented,
               let year = yearInReviewYear,
               !YearInReviewService.hasBeenPresented(year: year) else {
             return
@@ -148,10 +156,46 @@ struct RootView: View {
         presentYearInReview(year: year)
     }
 
-    private func presentYearInReview(year: Int) {
-        guard yearInReviewService == nil else {
+    /// The sheets `RootView` itself presents. While one is up, presenting the
+    /// review from here would silently do nothing.
+    private var isAnotherModalPresented: Bool {
+        settingsVisible || showTrendsModal || showWorkoutSummary
+    }
+
+    /// Opens the review the user asked for (a push tap or the Analysis
+    /// banner). An open sheet is closed first; the review follows from that
+    /// sheet's `onDismiss`, once it is really gone.
+    private func openYearInReview(_ request: YearInReviewRequest) {
+        guard isAnotherModalPresented else {
+            presentYearInReview(year: request.year, opensOnContent: request.opensOnContent)
             return
         }
+        queuedYearInReview = request
+        settingsVisible = false
+        showTrendsModal = false
+        showWorkoutSummary = false
+    }
+
+    /// Called from each sheet's `onDismiss`.
+    private func presentQueuedYearInReview() {
+        guard let request = queuedYearInReview, !isAnotherModalPresented else {
+            return
+        }
+        queuedYearInReview = nil
+        presentYearInReview(year: request.year, opensOnContent: request.opensOnContent)
+    }
+
+    private func presentYearInReview(year: Int, opensOnContent: Bool = false) {
+        if yearInReviewService != nil {
+            if notificationCoordinator.isYearInReviewOnScreen {
+                return
+            }
+            // Set but never shown: a presentation SwiftUI dropped (a sheet
+            // from deeper in the app was up). Start over rather than leave
+            // every way of opening it dead.
+            yearInReviewService = nil
+        }
+        yearInReviewOpensOnContent = opensOnContent
 #if DEBUG
         if let mock = YearInReviewService.launchArgumentConfigured() {
             yearInReviewService = mock
@@ -266,7 +310,11 @@ struct RootView: View {
 #endif
         }
         .accentColor(Color(.accent))
-        .sheet(isPresented: $settingsVisible, content: {
+        .sheet(isPresented: $settingsVisible, onDismiss: {
+#if !APPCLIP
+            presentQueuedYearInReview()
+#endif
+        }, content: {
             SettingsView()
         })
         .onAppear {
@@ -319,7 +367,7 @@ struct RootView: View {
             presentTrendsIfNeeded(trendsService.trends)
         }) {
             if let yearInReviewService {
-                YearInReviewView(service: yearInReviewService)
+                YearInReviewView(service: yearInReviewService, opensOnContent: yearInReviewOpensOnContent)
             }
         }
 #endif
@@ -331,6 +379,9 @@ struct RootView: View {
         .sheet(isPresented: $showTrendsModal, onDismiss: {
             // Clear the published trends so we don't automatically re-present
             trendsService.state = .dismissed
+#if !APPCLIP
+            presentQueuedYearInReview()
+#endif
         }) {
             if todayWorkoutStatusService.hasCompletedWorkoutWithElapsedTime() {
                 WorkoutSummaryView()
@@ -401,9 +452,13 @@ struct RootView: View {
                 }
             }
         }
-        .sheet(isPresented: $showWorkoutSummary) {
+        .sheet(isPresented: $showWorkoutSummary, onDismiss: {
+#if !APPCLIP
+            presentQueuedYearInReview()
+#endif
+        }, content: {
             WorkoutSummaryView()
-        }
+        })
         .onReceive(notificationCoordinator.$showWorkoutSummary) { shouldShow in
             if shouldShow {
                 showWorkoutSummary = true
@@ -425,15 +480,15 @@ struct RootView: View {
             // report is on screen without the id having to be threaded through.
             notificationCoordinator.pendingAnalysisJobId = nil
         }
-        .onReceive(notificationCoordinator.$pendingYearReviewYear) { year in
-            guard let year else {
+        .onReceive(notificationCoordinator.$pendingYearInReview) { request in
+            guard let request else {
                 return
             }
             // Opens that year's review whether or not it was auto-presented
             // already. The service reattaches to the job it left running, so
             // the finished review is on screen as soon as the listener fires.
-            presentYearInReview(year: year)
-            notificationCoordinator.pendingYearReviewYear = nil
+            openYearInReview(request)
+            notificationCoordinator.pendingYearInReview = nil
         }
 #endif
     }

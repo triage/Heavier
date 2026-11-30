@@ -78,8 +78,15 @@ struct YearInReviewView: View {
         static let pageChange: Animation = .snappy
     }
 
-    init(service: YearInReviewService) {
+    /// Skip the title card for the slides. For a push tap: the user consented
+    /// when they started the build, and has come back for the result.
+    private let opensOnContent: Bool
+    /// Flipped once when the title card is presented, for its haptic.
+    @State private var hasPresentedTitleCard = false
+
+    init(service: YearInReviewService, opensOnContent: Bool = false) {
         _service = State(initialValue: service)
+        self.opensOnContent = opensOnContent
     }
 
     private var pages: [YearInReviewPage] {
@@ -105,6 +112,14 @@ struct YearInReviewView: View {
         .overlay(alignment: .trailing) { pageDots }
         .preferredColorScheme(.dark)
         .sensoryFeedback(.selection, trigger: currentPage)
+        // A tap of ceremony as the title card arrives.
+        .sensoryFeedback(.success, trigger: hasPresentedTitleCard)
+        .onAppear {
+            NotificationCoordinator.shared.isYearInReviewOnScreen = true
+            if !opensOnContent {
+                hasPresentedTitleCard = true
+            }
+        }
         .onChange(of: currentPage) { _, page in
             // Leaving the title card is the consent.
             guard let page, page != .titleCard else {
@@ -114,8 +129,10 @@ struct YearInReviewView: View {
         }
         .task {
             await service.restore()
+            skipTitleCardIfRequested()
         }
         .onDisappear {
+            NotificationCoordinator.shared.isYearInReviewOnScreen = false
             service.stopObserving()
         }
     }
@@ -140,6 +157,21 @@ struct YearInReviewView: View {
             ) {
                 Task { await service.retry() }
             }
+        }
+    }
+
+    /// Jumps past the title card when asked to — but only if there is a build
+    /// under way or finished to show. With neither, the user hasn't consented
+    /// to anything yet, so they stay on the title card.
+    private func skipTitleCardIfRequested() {
+        guard opensOnContent else {
+            return
+        }
+        switch service.state {
+        case .loading, .complete:
+            currentPage = .trainingDays
+        case .idle, .failed:
+            break
         }
     }
 
@@ -330,6 +362,10 @@ struct YearInReviewView: View {
 
 #Preview("Already built") {
     YearInReviewView(service: .mock(saved: .sample))
+}
+
+#Preview("Opened from the push") {
+    YearInReviewView(service: .mock(saved: .sample), opensOnContent: true)
 }
 
 #Preview("Without model slides") {

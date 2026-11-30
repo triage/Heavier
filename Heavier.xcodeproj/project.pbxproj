@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		07E1A2000000000000000101 /* YearInReviewBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000100 /* YearInReviewBanner.swift */; };
 		07E1A2000000000000000003 /* YearInReviewReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000002 /* YearInReviewReport.swift */; };
 		07E1A2000000000000000005 /* YearInReviewBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000004 /* YearInReviewBackend.swift */; };
 		07E1A2000000000000000007 /* MockYearInReviewBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E1A2000000000000000006 /* MockYearInReviewBackend.swift */; };
@@ -382,6 +383,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		07E1A2000000000000000100 /* YearInReviewBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewBanner.swift; sourceTree = "<group>"; };
 		07E1A2000000000000000002 /* YearInReviewReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewReport.swift; sourceTree = "<group>"; };
 		07E1A2000000000000000004 /* YearInReviewBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearInReviewBackend.swift; sourceTree = "<group>"; };
 		07E1A2000000000000000006 /* MockYearInReviewBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockYearInReviewBackend.swift; sourceTree = "<group>"; };
@@ -910,6 +912,7 @@
 				07E1A200000000000000000E /* YearInReviewConsentView.swift */,
 				07E1A2000000000000000010 /* YearInReviewSlides.swift */,
 				07E1A2000000000000000012 /* YearInReviewView.swift */,
+				07E1A2000000000000000100 /* YearInReviewBanner.swift */,
 			);
 			path = YearInReview;
 			sourceTree = "<group>";
@@ -1567,6 +1570,7 @@
 				07E1A200000000000000000F /* YearInReviewConsentView.swift in Sources */,
 				07E1A2000000000000000011 /* YearInReviewSlides.swift in Sources */,
 				07E1A2000000000000000013 /* YearInReviewView.swift in Sources */,
+				07E1A2000000000000000101 /* YearInReviewBanner.swift in Sources */,
 				07E1A2000000000000000015 /* YearInReviewEligibilityService.swift in Sources */,
 				A1B2C3D40001E5F600000002 /* LoadedExerciseCharts.swift in Sources */,
 				A1B2C3D40002E5F600000002 /* BodyweightExerciseCharts.swift in Sources */,
