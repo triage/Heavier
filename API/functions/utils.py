@@ -1,4 +1,6 @@
+import json
 import re
+from typing import Any
 
 _INT_RE = re.compile(r"^-?\d+$")
 _FLOAT_RE = re.compile(r"^-?\d+\.\d+$")
@@ -127,3 +129,19 @@ def response_language_name(preferred_language) -> str | None:
         return name
     # ISO 639 codes are 2 or 3 letters; anything else is not a language.
     return subtag if _LANGUAGE_SUBTAG_RE.match(subtag) else None
+
+
+# Most compact `json.dumps` separators: no space after "," or ":".
+_PROMPT_JSON_SEPARATORS = (",", ":")
+
+
+def prompt_json(value: Any) -> str:
+    """Serialize data for an LLM prompt as compact, single-line JSON.
+
+    Models read compact JSON as well as pretty-printed JSON, but `indent=2`
+    spends tokens on a newline and indentation for every key, which for a
+    list of lifts is a large share of the payload. Non-ASCII text (exercise
+    names in any language) is kept as written rather than \\u-escaped, which
+    would also cost more tokens.
+    """
+    return json.dumps(value, ensure_ascii=False, separators=_PROMPT_JSON_SEPARATORS)

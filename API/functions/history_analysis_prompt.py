@@ -8,10 +8,9 @@ belongs in `history_analysis_core.py`, which imports from here.
 """
 from __future__ import annotations
 
-import json
 from typing import Any
 
-from utils import response_language_name
+from utils import prompt_json, response_language_name
 
 # Below this fraction of classified lifts, movement-type conclusions are not
 # trustworthy — see `_SYSTEM_PROMPT` and the coverage rule.
@@ -108,7 +107,7 @@ def build_user_prompt(
         "Here is a deterministic summary of this lifter's complete history. "
         "Every figure below came from the database; use the tools to dig into "
         "anything that looks worth explaining.",
-        "```json\n" + json.dumps(digest, ensure_ascii=False, indent=2) + "\n```",
+        "```json\n" + prompt_json(digest) + "\n```",
     ]
 
     if last_report_date:

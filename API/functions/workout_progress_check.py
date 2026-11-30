@@ -6,7 +6,7 @@ from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from llm_agents import lazy_agent
 from usage_logger import track
-from utils import unwrap_protobuf_wrappers, response_language_name
+from utils import prompt_json, unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
 
 FUNCTION_NAME = "workout_progress_check"
@@ -80,7 +80,7 @@ def workout_progress_check(req: https_fn.CallableRequest) -> str:
         key=lambda lift: lift.get("timestamp", ""),
     )
 
-    lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False, indent=2)
+    lifts_for_prompt = prompt_json(processed_lifts)
 
     # Optional `preferredLanguage` parameter
     preferred_language = req.data.get("preferredLanguage", "")

@@ -16,10 +16,9 @@ It never produces a figure. Every number on a slide comes from
 """
 from __future__ import annotations
 
-import json
 from typing import Any
 
-from utils import response_language_name
+from utils import prompt_json, response_language_name
 
 # Fixed, language-neutral codes. The client localizes them; the server only
 # ever validates against this list.
@@ -102,9 +101,9 @@ def build_user_prompt(
     ]
     sections = [
         "The year's statistics (for the persona only — do not quote numbers):",
-        "```json\n" + json.dumps(context, ensure_ascii=False, indent=2) + "\n```",
+        "```json\n" + prompt_json(context) + "\n```",
         "Exercises trained this year, most sets first. Classify every one:",
-        "```json\n" + json.dumps(to_classify, ensure_ascii=False, indent=2) + "\n```",
+        "```json\n" + prompt_json(to_classify) + "\n```",
     ]
     language_name = response_language_name(preferred_language)
     if language_name:

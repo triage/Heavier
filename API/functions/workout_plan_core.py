@@ -1,7 +1,6 @@
 """Generate a workout plan for today via pydantic-ai."""
 from __future__ import annotations
 
-import json
 from typing import Optional
 
 from pydantic import BaseModel, Field
@@ -10,7 +9,7 @@ from pydantic_ai import CachePoint
 from llm_agents import lazy_agent, sonnet_model_settings
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
 from usage_logger import track
-from utils import response_language_name
+from utils import prompt_json, response_language_name
 
 FUNCTION_NAME = "workout_plan"
 CACHE_TTL = "5m"
@@ -144,7 +143,7 @@ def _build_prompt_parts(
     """Return `[static_instructions, CachePoint, dynamic_content]` for `run_sync`."""
     static_instructions = _build_static_instructions(goal)
     movement_types_str = ", ".join(movement_types)
-    exercises_json = json.dumps(exercises, ensure_ascii=False, indent=2)
+    exercises_json = prompt_json(exercises)
 
     language_note = ""
     language_name = response_language_name(preferred_language)

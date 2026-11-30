@@ -87,12 +87,12 @@ def prompt_section(corrections: list[NameCorrection]) -> str:
     """Prompt text telling the model about the user's corrections ("" if none)."""
     if not corrections:
         return ""
-    lines = "\n".join(f'        - "{c.heard}" → "{c.exercise}"' for c in corrections)
+    lines = "\n".join(f'- "{c.heard}" → "{c.exercise}"' for c in corrections)
     return f"""
-        IMPORTANT - This user's known Siri mishearings:
-        Siri has misheard this user before. Each line maps what Siri transcribed to the exercise the user actually meant:
+IMPORTANT - This user's known Siri mishearings:
+Siri has misheard this user before. Each line maps what Siri transcribed to the exercise the user actually meant:
 {lines}
-        If the exercise in the input is one of these transcriptions (allowing for plurals, word order, or a small further transcription error), use the exercise it maps to, spelled exactly as shown.
-        Names can be in any language or script; compare them as written and do not translate them.
-        Do not apply a mapping when the input names a clearly different exercise.
-        """
+If the exercise in the input is one of these transcriptions (allowing for plurals, word order, or a small further transcription error), use the exercise it maps to, spelled exactly as shown.
+Names can be in any language or script; compare them as written and do not translate them.
+Do not apply a mapping when the input names a clearly different exercise.
+"""

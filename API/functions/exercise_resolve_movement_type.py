@@ -141,30 +141,30 @@ def _resolve_with_claude(query: str, preferred_language: str) -> dict:
     language_instruction = ""
     if response_language_name(preferred_language):
         language_instruction = f"""
-        NOTE: Return the JSON in English regardless of language preference.
-        The movement_type values must always be: "push", "pull", "legs", "core", or "unknown" (English keywords)
-        """
+NOTE: Return the JSON in English regardless of language preference.
+The movement_type values must always be: "push", "pull", "legs", "core", or "unknown" (English keywords)
+"""
 
     prompt = f"""
-        Weightlifting
-        Analyze the exercise type and respond in JSON: {{ movement_type }}
-        Possible values are "push" "pull" "legs" "core" or "unknown" 
-        {language_instruction}
-        ---
-        Example: "deadlift"
-        Result: {{ movement_type: "legs" }}
-        ---
-        Example: "bench press"
-        Result: {{ movement_type: "push" }}
-        ---
-        Example: "lat pull-down"
-        Result: {{ movement_type: "pull" }}
-        ---
-        Example: "ab crunch"
-        Result: {{ movement_type: "core" }}
-        =====
-        {query}
-        """
+Weightlifting
+Analyze the exercise type and respond in JSON: {{ movement_type }}
+Possible values are "push" "pull" "legs" "core" or "unknown" 
+{language_instruction}
+---
+Example: "deadlift"
+Result: {{ movement_type: "legs" }}
+---
+Example: "bench press"
+Result: {{ movement_type: "push" }}
+---
+Example: "lat pull-down"
+Result: {{ movement_type: "pull" }}
+---
+Example: "ab crunch"
+Result: {{ movement_type: "core" }}
+=====
+{query}
+"""
 
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)

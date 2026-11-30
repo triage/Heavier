@@ -1,7 +1,6 @@
 """Recommend movement types for today's workout based on recent training history."""
 from __future__ import annotations
 
-import json
 from datetime import date, datetime
 from enum import Enum
 from typing import Any, Literal, Optional
@@ -15,6 +14,7 @@ from feature_flags import use_jev
 from llm_agents import lazy_agent
 from model_config import CLAUDE_HAIKU_MODEL, MAX_TOKENS_DEFAULT
 from usage_logger import track
+from utils import prompt_json
 
 FUNCTION_NAME = "movement_type_recommendation"
 
@@ -253,7 +253,7 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         "days_since_last_trained": days_since,
         "user_notes": _sanitize_user_notes(user_notes),
     }
-    result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), json.dumps(state, ensure_ascii=False))
+    result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), prompt_json(state))
     probabilities: dict[str, float] = {
         movement_type: getattr(result.output, movement_type) for movement_type in MOVEMENT_TYPES
     }
@@ -329,9 +329,7 @@ def _split_next_probabilities(result: Any) -> dict[str, float]:
 
 def _recommend_with_claude(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
     """The original Haiku recommendation path."""
-    training_split_for_prompt = json.dumps(
-        _history_for_model(transformed_training_split), ensure_ascii=False, indent=2
-    )
+    training_split_for_prompt = prompt_json(_history_for_model(transformed_training_split))
     recency_summary = _compute_recency_summary(transformed_training_split)
     workout_order = " → ".join(
         "+".join(types) for types in _workout_order(transformed_training_split)
@@ -364,81 +362,81 @@ def _build_prompt(
     """
     return f"""
 
-    You are a strength coach and workout planner.
-    This is a weightlifting app focused on progressive overload.
+You are a strength coach and workout planner.
+This is a weightlifting app focused on progressive overload.
 
-    You will receive a Historical Training Split showing workouts in chronological order.
-    Each entry includes:
-    - dayIndex: Relative position (0 = oldest workout in history, higher = more recent)
-    - daysAgo: How many days ago this workout occurred (0 = today, 1 = yesterday, etc.)
-    - movementTypes: The movement types meaningfully trained in that workout
-    - volumeShare: Each of push/pull/legs's share of that workout's push/pull/legs sets
+You will receive a Historical Training Split showing workouts in chronological order.
+Each entry includes:
+- dayIndex: Relative position (0 = oldest workout in history, higher = more recent)
+- daysAgo: How many days ago this workout occurred (0 = today, 1 = yesterday, etc.)
+- movementTypes: The movement types meaningfully trained in that workout
+- volumeShare: Each of push/pull/legs's share of that workout's push/pull/legs sets
 
-    A type with a small share (e.g. one pull exercise in an otherwise push workout)
-    was only lightly worked: it is left out of movementTypes and does not need recovery.
-    Example: {{ daysAgo: 2, movementTypes: ["push"], volumeShare: {{ "push": 0.8, "pull": 0.2 }} }}
-    is a push day; pull was not really trained.
+A type with a small share (e.g. one pull exercise in an otherwise push workout)
+was only lightly worked: it is left out of movementTypes and does not need recovery.
+Example: {{ daysAgo: 2, movementTypes: ["push"], volumeShare: {{ "push": 0.8, "pull": 0.2 }} }}
+is a push day; pull was not really trained.
 
-    Analyze the training history and determine what the user should train today.
-    Possible values: "push", "pull", "legs", "core"
+Analyze the training history and determine what the user should train today.
+Possible values: "push", "pull", "legs", "core"
 
-    HOW TO DECIDE (in this order):
-    1. Never recommend a movement type trained today (daysAgo 0).
-    2. If the User Context below states a goal, plan, injury or soreness, follow it.
-    3. If Next in Split (below) names a type, it has already been worked out from
-       Workout Order: that type comes next in the user's split, so use it as
-       next_in_split. Otherwise, work out the user's own training split from
-       Workout Order: the order they cycle through movement types and how often
-       each one comes up. Splits are
-       often not an even rotation. A user who prioritizes legs may run
-       push, legs, pull, legs, training legs twice per cycle. Recommend what comes
-       next in THEIR pattern. Do not override their pattern just because another
-       type has rested longer.
-    4. Check recovery for that choice. Similar movements typically need 48-72 hours
-       (2-3 days); a type trained 1 day ago is usually not recovered. If the
-       next type in their pattern is not recovered, pick the next one in the
-       pattern that is. Recovery applies to "core" too: do not add core the day
-       after it was trained.
-    5. Only when the history is too short or irregular to show a pattern, prefer
-       the type trained longest ago. A type absent from the history is fully
-       recovered and safe to recommend.
+HOW TO DECIDE (in this order):
+1. Never recommend a movement type trained today (daysAgo 0).
+2. If the User Context below states a goal, plan, injury or soreness, follow it.
+3. If Next in Split (below) names a type, it has already been worked out from
+   Workout Order: that type comes next in the user's split, so use it as
+   next_in_split. Otherwise, work out the user's own training split from
+   Workout Order: the order they cycle through movement types and how often
+   each one comes up. Splits are
+   often not an even rotation. A user who prioritizes legs may run
+   push, legs, pull, legs, training legs twice per cycle. Recommend what comes
+   next in THEIR pattern. Do not override their pattern just because another
+   type has rested longer.
+4. Check recovery for that choice. Similar movements typically need 48-72 hours
+   (2-3 days); a type trained 1 day ago is usually not recovered. If the
+   next type in their pattern is not recovered, pick the next one in the
+   pattern that is. Recovery applies to "core" too: do not add core the day
+   after it was trained.
+5. Only when the history is too short or irregular to show a pattern, prefer
+   the type trained longest ago. A type absent from the history is fully
+   recovered and safe to recommend.
 
-    Recommend the focus of ONE workout: normally a single primary type (push, pull
-    or legs), plus "core" when it fits. "core" is seldom trained by itself and is
-    usually paired with another type. Combine primary types (e.g. push and pull)
-    only when the user's own history shows them trained together on the same day.
-    Do not add other types just because they are also recovered.
+Recommend the focus of ONE workout: normally a single primary type (push, pull
+or legs), plus "core" when it fits. "core" is seldom trained by itself and is
+usually paired with another type. Combine primary types (e.g. push and pull)
+only when the user's own history shows them trained together on the same day.
+Do not add other types just because they are also recovered.
 
-    Example 1 (no clear pattern yet, so the longest-rested recovered type wins):
-    [
-            {{ dayIndex: 0, daysAgo: 5, movementTypes: ["legs"] }},
-            {{ dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] }},
-            {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}
-    ]
-    Workout Order: legs → pull → push+core
-    Next in Split: not detected
-    Output: split_order "none", next_in_split "none", movement_types ["legs"]
-    Reasoning: push was trained yesterday and is not recovered; legs has rested longer than pull.
+Example 1 (no clear pattern yet, so the longest-rested recovered type wins):
+[
+  {{ dayIndex: 0, daysAgo: 5, movementTypes: ["legs"] }},
+  {{ dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] }},
+  {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}
+]
+Workout Order: legs → pull → push+core
+Next in Split: not detected
+Output: split_order "none", next_in_split "none", movement_types ["legs"]
+Reasoning: push was trained yesterday and is not recovered; legs has rested longer than pull.
 
-    Example 2 (a legs-priority split: push, legs, pull, legs):
-    [
-            {{ dayIndex: 0, daysAgo: 8, movementTypes: ["push"] }},
-            {{ dayIndex: 1, daysAgo: 7, movementTypes: ["legs"] }},
-            {{ dayIndex: 2, daysAgo: 6, movementTypes: ["pull", "core"] }},
-            {{ dayIndex: 3, daysAgo: 5, movementTypes: ["legs"] }},
-            {{ dayIndex: 4, daysAgo: 4, movementTypes: ["push"] }},
-            {{ dayIndex: 5, daysAgo: 3, movementTypes: ["legs"] }},
-            {{ dayIndex: 6, daysAgo: 2, movementTypes: ["pull", "core"] }}
-    ]
-    Workout Order: push → legs → pull+core → legs → push → legs → pull+core
-    Next in Split: legs
-    Output: split_order "push, legs, pull, legs", next_in_split "legs", movement_types ["legs"]
-    Reasoning: the user alternates legs with push or pull, so legs comes next and it
-    has had 3 days of rest. push has rested longer (4 days), but recommending it would
-    break the user's split.
+Example 2 (a legs-priority split: push, legs, pull, legs):
+[
+  {{ dayIndex: 0, daysAgo: 8, movementTypes: ["push"] }},
+  {{ dayIndex: 1, daysAgo: 7, movementTypes: ["legs"] }},
+  {{ dayIndex: 2, daysAgo: 6, movementTypes: ["pull", "core"] }},
+  {{ dayIndex: 3, daysAgo: 5, movementTypes: ["legs"] }},
+  {{ dayIndex: 4, daysAgo: 4, movementTypes: ["push"] }},
+  {{ dayIndex: 5, daysAgo: 3, movementTypes: ["legs"] }},
+  {{ dayIndex: 6, daysAgo: 2, movementTypes: ["pull", "core"] }}
+]
+Workout Order: push → legs → pull+core → legs → push → legs → pull+core
+Next in Split: legs
+Output: split_order "push, legs, pull, legs", next_in_split "legs", movement_types ["legs"]
+Reasoning: the user alternates legs with push or pull, so legs comes next and it
+has had 3 days of rest. push has rested longer (4 days), but recommending it would
+break the user's split.
 
-    First fill split_order and next_in_split, then movement_types: the movement
-    types recommended for today, e.g. ["legs"] or ["pull", "core"].
+First fill split_order and next_in_split, then movement_types: the movement
+types recommended for today, e.g. ["legs"] or ["pull", "core"].
 {user_notes_section}
 Workout Order (oldest → newest; "+" joins types trained the same day):
 {workout_order}

@@ -8,7 +8,7 @@ from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUN
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_DEFAULT
 from llm_agents import lazy_agent, sonnet_model_settings
 from usage_logger import track
-from utils import unwrap_protobuf_wrappers, response_language_name
+from utils import prompt_json, unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
 from lift_goal_progress_core import evaluate_goal_progress_payload
 
@@ -36,34 +36,34 @@ _AGENT = lazy_agent(
 def _goal_guidance(goal: str) -> str:
     if goal == "hypertrophy":
         return """
-        USER'S GOAL: Hypertrophy (Muscle Growth)
-        - Rep range: 6-12 reps per set
-        - Set range: 3-5 sets per exercise (do not exceed 5 sets)
-        - Prioritize moderate weight with moderate to high reps
-        - Focus on progressive overload while maintaining this rep range
-        - When increasing weight, ensure reps stay in the 6-12 range
-        - If already at 5 sets, increase weight or decrease reps/sets instead
-        """
+USER'S GOAL: Hypertrophy (Muscle Growth)
+- Rep range: 6-12 reps per set
+- Set range: 3-5 sets per exercise (do not exceed 5 sets)
+- Prioritize moderate weight with moderate to high reps
+- Focus on progressive overload while maintaining this rep range
+- When increasing weight, ensure reps stay in the 6-12 range
+- If already at 5 sets, increase weight or decrease reps/sets instead
+"""
     if goal == "strength":
         return """
-        USER'S GOAL: Strength (Maximum Weight)
-        - Rep range: 1-6 reps per set
-        - Set range: 3-6 sets per exercise (do not exceed 6 sets)
-        - Prioritize heavy weight with lower reps
-        - Focus on progressive overload by increasing weight
-        - Lower rep ranges are preferred for strength development
-        - If already at 6 sets, increase weight or decrease reps/sets instead
-        """
+USER'S GOAL: Strength (Maximum Weight)
+- Rep range: 1-6 reps per set
+- Set range: 3-6 sets per exercise (do not exceed 6 sets)
+- Prioritize heavy weight with lower reps
+- Focus on progressive overload by increasing weight
+- Lower rep ranges are preferred for strength development
+- If already at 6 sets, increase weight or decrease reps/sets instead
+"""
     if goal == "endurance":
         return """
-        USER'S GOAL: Endurance (High Reps)
-        - Rep range: 12+ reps per set
-        - Set range: 2-4 sets per exercise (do not exceed 4 sets)
-        - Prioritize higher reps with lighter to moderate weight
-        - Focus on maintaining or increasing reps while keeping weight moderate
-        - Volume (total reps) is more important than heavy weight
-        - If already at 4 sets, increase weight or decrease reps/sets instead
-        """
+USER'S GOAL: Endurance (High Reps)
+- Rep range: 12+ reps per set
+- Set range: 2-4 sets per exercise (do not exceed 4 sets)
+- Prioritize higher reps with lighter to moderate weight
+- Focus on maintaining or increasing reps while keeping weight moderate
+- Volume (total reps) is more important than heavy weight
+- If already at 4 sets, increase weight or decrease reps/sets instead
+"""
     return ""
 
 
@@ -80,59 +80,59 @@ def _build_static_instructions(goal: str) -> str:
     """
     goal_guidance = _goal_guidance(goal)
     return f"""
-        You are a JSON generator
-        Weightlifting
-        Progressive overload
-        Recommend my daily goal based on previous lifts
-        {goal_guidance}
-        EXERCISE-SPECIFIC REP RANGE GUIDANCE:
-        Some exercises benefit from higher rep ranges that exceed the typical bounds above. Consider recommending higher reps for:
-        - Isolation exercises with lighter loads (e.g., lateral raises, flyes, curls)
-        - Constant tension movements, especially cable exercises (e.g., cable crossovers, tricep pushdowns)
-        - Exercises targeting smaller muscle groups (e.g., rear delts, forearms)
-        - Muscles with higher slow-twitch fiber composition that respond better to higher reps (e.g., calves, postural muscles like lower back and abs)
-        For these exercise types, it is acceptable to recommend reps well above the goal's typical range (e.g., 15-25+ reps for hypertrophy on calf raises or lateral raises).
+You are a JSON generator
+Weightlifting
+Progressive overload
+Recommend my daily goal based on previous lifts
+{goal_guidance}
+EXERCISE-SPECIFIC REP RANGE GUIDANCE:
+Some exercises benefit from higher rep ranges that exceed the typical bounds above. Consider recommending higher reps for:
+- Isolation exercises with lighter loads (e.g., lateral raises, flyes, curls)
+- Constant tension movements, especially cable exercises (e.g., cable crossovers, tricep pushdowns)
+- Exercises targeting smaller muscle groups (e.g., rear delts, forearms)
+- Muscles with higher slow-twitch fiber composition that respond better to higher reps (e.g., calves, postural muscles like lower back and abs)
+For these exercise types, it is acceptable to recommend reps well above the goal's typical range (e.g., 15-25+ reps for hypertrophy on calf raises or lateral raises).
 
-        Suggestion: Either increase weight or reps
-        Suggestion: When you increase weight, you probably decrease reps
-        Suggestion: Respect rep ranges based on the user's goal, but adjust for exercise type as noted above
-        Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
-        Suggestion: Respect the set ranges specified in the user's goal above
-        Suggestion: Identify warmup sets and ignore them
-        Input: recent lifts, bucketed by date
-        Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change, reason }}
-        The 'reason' field should be a brief (1-sentence) explanation of why you're recommending this goal (e.g., increasing weight, decreasing weight, or trying a failed goal again).
-        Respond with ONLY valid JSON.
-        No markdown.
-        No comments.
-        No trailing commas.
-        ---
-        Example:
-        =====
-          [
-              {{
-                "date": "2025-12-10",
-                "total_sets": 3,
-                "lifts": [
-                    {{ weight: 140, sets: 1, reps: 15, units: "lbs" }},
-                    {{ weight: 200, sets: 2, reps: 8, units: "lbs" }},
-                    {{ weight: 205, sets: 1, reps: 8, units: "lbs" }}]
-                ]
-              }},
-              {{
-                "date": "2025-12-08",
-                "total_sets": 3,
-                "lifts": [
-                    {{ weight: 145, sets: 1, reps: 15, units: "lbs" }},
-                    {{ weight: 195, sets: 1, reps: 9, units: "lbs" }},
-                    {{ weight: 195, sets: 1, reps: 8, units: "lbs" }},
-                    {{ weight: 195, sets: 1, reps: 7, units: "lbs" }}]
-                ]
-              }},
-          ]
-        =====
-        Example output: {{ weight: 200, sets: 3, reps: 7, change: "maintain", reason: "Failed last attempt at 3 sets of 10 -> repeat." }}
-        """.strip()
+Suggestion: Either increase weight or reps
+Suggestion: When you increase weight, you probably decrease reps
+Suggestion: Respect rep ranges based on the user's goal, but adjust for exercise type as noted above
+Suggestion: If a lifter decreases in reps over sets, goal should be to do identical sets
+Suggestion: Respect the set ranges specified in the user's goal above
+Suggestion: Identify warmup sets and ignore them
+Input: recent lifts, bucketed by date
+Analyze and respond with today's goal in JSON: {{ weight, reps, sets, change, reason }}
+The 'reason' field should be a brief (1-sentence) explanation of why you're recommending this goal (e.g., increasing weight, decreasing weight, or trying a failed goal again).
+Respond with ONLY valid JSON.
+No markdown.
+No comments.
+No trailing commas.
+---
+Example:
+=====
+  [
+      {{
+        "date": "2025-12-10",
+        "total_sets": 3,
+        "lifts": [
+            {{ weight: 140, sets: 1, reps: 15, units: "lbs" }},
+            {{ weight: 200, sets: 2, reps: 8, units: "lbs" }},
+            {{ weight: 205, sets: 1, reps: 8, units: "lbs" }}]
+        ]
+      }},
+      {{
+        "date": "2025-12-08",
+        "total_sets": 3,
+        "lifts": [
+            {{ weight: 145, sets: 1, reps: 15, units: "lbs" }},
+            {{ weight: 195, sets: 1, reps: 9, units: "lbs" }},
+            {{ weight: 195, sets: 1, reps: 8, units: "lbs" }},
+            {{ weight: 195, sets: 1, reps: 7, units: "lbs" }}]
+        ]
+      }},
+  ]
+=====
+Example output: {{ weight: 200, sets: 3, reps: 7, change: "maintain", reason: "Failed last attempt at 3 sets of 10 -> repeat." }}
+""".strip()
 
 
 @https_fn.on_call(
@@ -184,7 +184,7 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
 
     # Include lifts in the prompt so the model can consider them when producing goals
     processed_lifts = unwrap_protobuf_wrappers(lifts)
-    lifts_for_prompt = json.dumps(processed_lifts, ensure_ascii=False)
+    lifts_for_prompt = prompt_json(processed_lifts)
 
     # If we have a lifts history, use the progressive-overload prompt to recommend a daily goal
     if lifts is not None:
@@ -197,15 +197,15 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
         language_name = response_language_name(preferred_language)
         if language_name:
             language_instruction = f"""
-        IMPORTANT: The 'reason' field must be in {language_name}, not English.
-        """
+IMPORTANT: The 'reason' field must be in {language_name}, not English.
+"""
 
         dynamic_content = f"""
-        {language_instruction}
-        ---
-        Input below:
-        {lifts_for_prompt}
-        """.strip()
+{language_instruction}
+---
+Input below:
+{lifts_for_prompt}
+""".strip()
 
         prompt_parts = [static_instructions, CachePoint(ttl=CACHE_TTL), dynamic_content]
     else:

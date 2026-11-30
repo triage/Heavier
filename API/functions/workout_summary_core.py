@@ -16,14 +16,13 @@ it into one cache entry per language.
 """
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from pydantic_ai import CachePoint
 
 from llm_agents import lazy_agent, sonnet_model_settings
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
-from utils import response_language_name
+from utils import prompt_json, response_language_name
 
 FUNCTION_NAME = "workout_summary"
 CACHE_TTL = "5m"
@@ -85,11 +84,11 @@ def build_prompt_parts(
     `lifts`, `exercise_history`, and `user_notes` (see the wrapper modules) —
     this function only assembles the final prompt text.
     """
-    lifts_for_prompt = json.dumps(lifts, ensure_ascii=False, indent=2)
+    lifts_for_prompt = prompt_json(lifts)
 
     exercise_history_section = ""
     if exercise_history is not None:
-        history_for_prompt = json.dumps(exercise_history, ensure_ascii=False, indent=2)
+        history_for_prompt = prompt_json(exercise_history)
         exercise_history_section = f"""
 Exercise History (grouped by exercise name):
 {history_for_prompt}

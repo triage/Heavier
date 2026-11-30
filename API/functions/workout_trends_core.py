@@ -24,14 +24,13 @@ present, which would have fragmented the cache into "with explainer" /
 """
 from __future__ import annotations
 
-import json
 from typing import Any, Literal
 
 from pydantic_ai import CachePoint
 
 from llm_agents import lazy_agent, sonnet_model_settings
 from model_config import CLAUDE_SONNET_MODEL, MAX_TOKENS_LONG_RESPONSE
-from utils import response_language_name
+from utils import prompt_json, response_language_name
 
 FUNCTION_NAME = "workout_trends"
 FUNCTION_NAME_STREAM = "workout_trends_stream"
@@ -117,11 +116,11 @@ def build_prompt_parts(
     `user_notes` (see the wrapper modules) — this function only assembles
     the final prompt text.
     """
-    lifts_for_prompt = json.dumps(lifts, ensure_ascii=False, indent=2)
+    lifts_for_prompt = prompt_json(lifts)
 
     training_split_section = ""
     if training_split is not None:
-        training_split_for_prompt = json.dumps(training_split, ensure_ascii=False, indent=2)
+        training_split_for_prompt = prompt_json(training_split)
         training_split_section = f"""
 Historical Training Split:
 {training_split_for_prompt}
@@ -129,9 +128,7 @@ Historical Training Split:
 
     movement_type_focus_section = ""
     if movement_type_recommendation is not None:
-        movement_type_recommendation_for_prompt = json.dumps(
-            movement_type_recommendation, ensure_ascii=False, indent=2
-        )
+        movement_type_recommendation_for_prompt = prompt_json(movement_type_recommendation)
         movement_type_focus_section = f"""
 Recommended Movement Types for Today:
 {movement_type_recommendation_for_prompt}
