@@ -1,0 +1,85 @@
+name: Deploy Firestore Rules & Indexes
+
+# Publishes API/firestore.rules and API/firestore.indexes.json to
+# heavier-9266d. Manual only: Actions tab → "Deploy Firestore Rules & Indexes"
+# → "Run workflow", on the branch whose files should go live (normally main).
+#
+# Kept separate from deploy-firebase.yml, which deploys functions on every
+# push to main. Rules change rarely, gate every client read, and a bad rule
+# locks users out at once, so publishing them is a deliberate step.
+#
+# Permissions: the account behind FIREBASE_SERVICE_ACCOUNT can deploy functions
+# but not rules or indexes (see deploy-firebase.yml). This workflow uses
+# FIREBASE_RULES_SERVICE_ACCOUNT when that secret exists, else falls back to
+# FIREBASE_SERVICE_ACCOUNT. Whichever account runs it needs, on heavier-9266d:
+#   - roles/firebaserules.admin  (compile, create and release rulesets)
+#   - roles/datastore.indexAdmin (create indexes and TTL policies)
+# Without them the deploy fails with a 403; the last step says which.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'What to deploy'
+        type: choice
+        required: true
+        default: rules-and-indexes
+        options:
+          - rules-and-indexes
+          - rules
+          - indexes
+
+# One Firestore deploy at a time: two rulesets released out of order would
+# leave the older one live.
+concurrency:
+  group: deploy-firestore
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Choose deploy target
+        id: target
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          case "$TARGET" in
+            rules-and-indexes) ONLY="firestore:rules,firestore:indexes" ;;
+            rules)             ONLY="firestore:rules" ;;
+            indexes)           ONLY="firestore:indexes" ;;
+            *) echo "::error::Unknown target: $TARGET"; exit 1 ;;
+          esac
+          echo "only=$ONLY" >> "$GITHUB_OUTPUT"
+          echo "Deploying: $ONLY from $GITHUB_REF_NAME@${GITHUB_SHA::7}"
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          # A dedicated account with rules and index rights, if one is set up.
+          credentials_json: ${{ secrets.FIREBASE_RULES_SERVICE_ACCOUNT || secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Install Firebase CLI
+        run: npm install -g firebase-tools
+
+      - name: Deploy
+        working-directory: API
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ steps.auth.outputs.credentials_file_path }}
+          ONLY: ${{ steps.target.outputs.only }}
+        run: |
+          set -o pipefail
+          if firebase deploy --only "$ONLY" --non-interactive 2>&1 | tee deploy.log; then
+            exit 0
+          fi
+          if grep -qiE "403|permission|PERMISSION_DENIED" deploy.log; then
+            echo "::error::The service account lacks Firestore deploy rights. Grant it roles/firebaserules.admin (rules) and roles/datastore.indexAdmin (indexes) on heavier-9266d, or set a FIREBASE_RULES_SERVICE_ACCOUNT secret for an account that has them. See the header of .github/workflows/deploy-firestore.yml."
+          fi
+          exit 1
