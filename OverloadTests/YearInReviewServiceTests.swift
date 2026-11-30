@@ -27,7 +27,9 @@ struct YearInReviewServiceTests {
     private func makeService(
         _ scenario: MockYearInReviewBackend.Scenario,
         defaults: UserDefaults? = nil,
-        pushRegistrar: MockPushTokenRegistrar = MockPushTokenRegistrar()
+        // Optional and built in the body: a default argument is evaluated
+        // outside the main actor, where this main-actor type can't be made.
+        pushRegistrar: MockPushTokenRegistrar? = nil
     ) -> (YearInReviewService, MockYearInReviewBackend) {
         let backend = MockYearInReviewBackend(scenario: scenario, submitDelay: 0, buildDelay: 0.01)
         let service = YearInReviewService(
@@ -36,7 +38,7 @@ struct YearInReviewServiceTests {
             container: MockAnalysisStore.container(seeded: false),
             exporter: MockHistoryExporter(),
             backend: backend,
-            pushTokenService: pushRegistrar,
+            pushTokenService: pushRegistrar ?? MockPushTokenRegistrar(),
             defaults: defaults ?? freshDefaults()
         )
         return (service, backend)
