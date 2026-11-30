@@ -13,12 +13,19 @@ the job document. Read that guide first; this one only covers what differs.
 | Favorite exercises (most days, then most sets) | `year_review_stats.py` |
 | Most improved (estimated-1RM gain, first two sessions vs last two) | `year_review_stats.py` |
 | Busiest month, longest streak of consecutive training weeks | `year_review_stats.py` |
-| **Muscle group** of each exercise (names may be in any language) | the model (Sonnet), weighted by sets in code |
-| **Persona** title + description, in the user's language | the model |
+| **Muscle group** of each exercise (names may be in any language) | a Sonnet call, weighted by sets in code |
+| **Persona** title + description, in the user's language | a second Sonnet call, given only computed facts |
 
-The model never produces a number. If its call fails, the review still
-completes with `muscleGroups: null` and `persona: null`; the client skips
-those two slides.
+The model never produces a number. The two calls are separate: the persona is
+written after the breakdown is computed, from the favorites, the top muscle
+groups, most improved and consistency only, so it can't build a theme on
+exercises the lifter barely did. Each call can fail on its own:
+
+- `muscleGroups` is `null` when classification fails, or when it leaves less
+  than half the year's sets classified (rather than showing mostly "other");
+- `persona` is `null` when the persona call fails.
+
+The client skips whichever slide has no data.
 
 ## Eligibility
 
@@ -112,10 +119,10 @@ it is watching the job.
   ],
   "busiestMonth": { "month": 3, "days": 18 },   // 1-12
   "longestWeekStreak": 14,
-  "muscleGroups": [            // null if the model call failed
+  "muscleGroups": [            // null if classification failed or covered < half the sets
     { "muscleGroup": "legs", "sets": 820, "fraction": 0.34 }
   ],
-  "persona": {                 // null if the model call failed
+  "persona": {                 // null if the persona call failed
     "title": "Der Kniebeugen-Kaiser",
     "description": "…"
   }
