@@ -18,7 +18,14 @@ enum PushTokenError: Error {
     case unavailable
 }
 
-/// Registers this device to be told when an analysis job finishes.
+/// Which kind of job a token is registered against. Raw values are the
+/// `kind` codes `push_token_register` accepts.
+enum PushJobKind: String {
+    case analysis
+    case yearReview
+}
+
+/// Registers this device to be told when a job finishes.
 @MainActor
 protocol PushTokenRegistering: AnyObject {
     func registerIfAuthorized(jobId: String) async
@@ -73,14 +80,17 @@ final class PushTokenService: PushTokenRegistering {
     /// Defaults are built in the body rather than as default arguments: a
     /// default argument is evaluated at the call site's isolation, and these
     /// are main-actor types.
+    /// - Parameter kind: the kind of job the default sender registers
+    ///   against. Ignored when `sender` is supplied.
     init(
+        kind: PushJobKind = .analysis,
         authorization: PushAuthorizationProviding? = nil,
         tokenProvider: PushTokenProviding? = nil,
         sender: PushTokenSending? = nil
     ) {
         self.authorization = authorization ?? SystemPushAuthorization()
         self.tokenProvider = tokenProvider ?? FirebaseMessagingTokenProvider()
-        self.sender = sender ?? CallablePushTokenSender()
+        self.sender = sender ?? CallablePushTokenSender(kind: kind)
     }
 
     func registerIfAuthorized(jobId: String) async {
@@ -136,9 +146,11 @@ struct FirebaseMessagingTokenProvider: PushTokenProviding {
 /// The `push_token_register` callable.
 @MainActor
 struct CallablePushTokenSender: PushTokenSending {
+    var kind: PushJobKind = .analysis
+
     func send(jobId: String, token: String) async throws {
         _ = try await Functions.functions()
             .httpsCallable("push_token_register")
-            .call(["jobId": jobId, "token": token])
+            .call(["jobId": jobId, "token": token, "kind": kind.rawValue])
     }
 }

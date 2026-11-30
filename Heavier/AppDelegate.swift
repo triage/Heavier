@@ -25,6 +25,15 @@ class NotificationCoordinator: ObservableObject {
     /// `RootView`, which switches to the analysis tab.
     @Published var pendingAnalysisJobId: String?
 
+    /// A request to open a Year in Review — from its push being tapped, or
+    /// from the Analysis screen's banner. Consumed by `RootView`, the one
+    /// place the review is presented from.
+    @Published var pendingYearInReview: YearInReviewRequest?
+
+    /// Whether the Year in Review is actually on screen. Set by the view
+    /// itself, so it stays true only while the presentation really happened.
+    var isYearInReviewOnScreen = false
+
     private init() {}
 
     func handleWorkoutSummaryNotification() {
@@ -34,6 +43,31 @@ class NotificationCoordinator: ObservableObject {
     func handleAnalysisCompleteNotification(jobId: String) {
         pendingAnalysisJobId = jobId
     }
+
+    /// The review is ready, so the tap skips the title card.
+    func handleYearReviewCompleteNotification(year: Int) {
+        pendingYearInReview = YearInReviewRequest(year: year, opensOnContent: true)
+    }
+
+    func requestYearInReview(year: Int) {
+        pendingYearInReview = YearInReviewRequest(year: year, opensOnContent: false)
+    }
+
+    /// The TestFlight override: open it whatever the season, without using up
+    /// the real automatic presentation.
+    func requestYearInReviewForTesting(year: Int) {
+        pendingYearInReview = YearInReviewRequest(year: year, opensOnContent: false, countsAsPresentation: false)
+    }
+}
+
+/// Which year's review to open, and whether to skip straight past the title
+/// card to the slides.
+struct YearInReviewRequest: Equatable {
+    let year: Int
+    let opensOnContent: Bool
+    /// Whether opening it counts as the year's one automatic presentation.
+    /// False only for the TestFlight override.
+    var countsAsPresentation = true
 }
 
 class AppDelegate: NSObject, UIApplicationDelegate {
@@ -92,6 +126,17 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+#if !APPCLIP
+        // Someone watching their Year in Review build doesn't need a banner
+        // telling them it's ready — it would only cover the reveal.
+        if notification.request.content.userInfo["type"] as? String == "year_review_complete" {
+            Task { @MainActor in
+                let isWatching = NotificationCoordinator.shared.isYearInReviewOnScreen
+                completionHandler(isWatching ? [] : [.banner, .sound])
+            }
+            return
+        }
+#endif
         // Show the notification even when app is in foreground
         completionHandler([.banner, .sound])
     }
@@ -118,6 +163,17 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
            let jobId = userInfo["jobId"] as? String {
             Task { @MainActor in
                 NotificationCoordinator.shared.handleAnalysisCompleteNotification(jobId: jobId)
+            }
+        }
+
+        // The Year-in-Review-ready push, sent by `year_review_worker.py`. FCM
+        // data values are strings, so the year arrives as one.
+        if let notificationType = userInfo["type"] as? String,
+           notificationType == "year_review_complete",
+           let yearString = userInfo["year"] as? String,
+           let year = Int(yearString) {
+            Task { @MainActor in
+                NotificationCoordinator.shared.handleYearReviewCompleteNotification(year: year)
             }
         }
 #endif

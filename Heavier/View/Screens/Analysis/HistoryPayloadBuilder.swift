@@ -70,15 +70,20 @@ struct HistoryPayloadBuilder: HistoryExporting {
     private let units: Settings.Units
     private let timeZone: TimeZone
     private let calendar: Calendar
+    /// Only lifts in this interval (end exclusive) are exported; `nil` is the
+    /// whole history. The Year in Review sends a single calendar year.
+    private let dateInterval: DateInterval?
 
     init(
         units: Settings.Units = Settings.shared.units,
         timeZone: TimeZone = .current,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        dateInterval: DateInterval? = nil
     ) {
         self.units = units
         self.timeZone = timeZone
         self.calendar = calendar
+        self.dateInterval = dateInterval
     }
 
     /// The payload as `base64(gzip(json))`, ready to hand to the callable.
@@ -162,6 +167,13 @@ struct HistoryPayloadBuilder: HistoryExporting {
     private func fetchLifts(context: NSManagedObjectContext) throws -> [Lift] {
         let request: NSFetchRequest<Lift> = Lift.fetchRequest()
         request.sortDescriptors = [Lift.CoreData.SortDescriptor.timestamp(ascending: true)]
+        if let dateInterval {
+            request.predicate = NSPredicate(
+                format: "%K >= %@ AND %K < %@",
+                #keyPath(Lift.timestamp), dateInterval.start as NSDate,
+                #keyPath(Lift.timestamp), dateInterval.end as NSDate
+            )
+        }
         request.fetchBatchSize = Constants.fetchBatchSize
         request.relationshipKeyPathsForPrefetching = [#keyPath(Lift.exercise)]
         return try context.fetch(request)

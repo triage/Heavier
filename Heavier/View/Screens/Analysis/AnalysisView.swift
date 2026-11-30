@@ -19,6 +19,8 @@ struct AnalysisView: View {
 
     @State private var service: HistoryAnalysisService
     @State private var stats: AnalysisStats = .empty
+    /// The year a Year in Review is on offer for, if any. Drives the banner.
+    @State private var yearInReviewYear: Int?
 
     /// Pass `.mock(...)` to drive the whole screen off canned data — no
     /// Firebase, no paid agent run. See `MockAnalysisBackend`.
@@ -40,6 +42,24 @@ struct AnalysisView: View {
 
     private var statsService: AnalysisStatsService {
         AnalysisStatsService(context: context)
+    }
+
+    private var yearInReviewEligibilityService: YearInReviewEligibilityService {
+        YearInReviewEligibilityService(context: context)
+    }
+
+    /// Re-reads whether a Year in Review is on offer — December and January,
+    /// with enough training that year — so the banner comes and goes with
+    /// the season even in a long-lived process.
+    private func refreshYearInReviewBanner() {
+#if DEBUG
+        // `-mockYearInReview` shows the banner whatever the date or history.
+        if ProcessInfo.processInfo.arguments.contains(YearInReviewService.launchArgumentFlag) {
+            yearInReviewYear = YearInReviewReport.sample.year
+            return
+        }
+#endif
+        yearInReviewYear = yearInReviewEligibilityService.eligibleYear()
     }
 
     private enum Constants {
@@ -104,6 +124,19 @@ struct AnalysisView: View {
             .animation(Constants.slide, value: page)
         }
         .clipped()
+        // An inset rather than an overlay: the filmstrip sizes its pages from
+        // the space it's given, so they shrink below the banner rather than
+        // sliding underneath it.
+        .safeAreaInset(edge: .top) {
+            if let yearInReviewYear {
+                YearInReviewBanner(year: yearInReviewYear) {
+                    // Presented by `RootView`, like every other way in.
+                    NotificationCoordinator.shared.requestYearInReview(year: yearInReviewYear)
+                }
+                .padding(.horizontal, Theme.Spacing.edgesDefault)
+                .padding(.bottom, Theme.Spacing.smallPlus)
+            }
+        }
         .onChange(of: page) { _, newPage in
             // Only the report is worth a tap: it's the end of a run the user
             // waited minutes for, and may well not be looking at the screen
@@ -122,11 +155,13 @@ struct AnalysisView: View {
                 return
             }
             service.refreshEligibility()
+            refreshYearInReviewBanner()
         }
         .task {
             // Totals first: they are a local read and the empty state needs
             // them, while restoring a job may wait on the network.
             stats = statsService.stats()
+            refreshYearInReviewBanner()
             service.refreshEligibility()
             await service.restore()
         }

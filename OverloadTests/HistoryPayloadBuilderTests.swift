@@ -249,4 +249,22 @@ struct HistoryPayloadBuilderTests {
         #expect(decoded["units"] as? String == "kg")
         #expect((decoded["lifts"] as? [[String: Any]])?.count == 1)
     }
+
+    // MARK: - Date interval
+
+    @Test func dateIntervalExportsOnlyLiftsInsideIt() async throws {
+        let context = createContext()
+        let squat = createExercise(context: context, name: "Squat")
+        createLift(context: context, exercise: squat, timestamp: date(2025, 12, 31, hour: 23))
+        createLift(context: context, exercise: squat, timestamp: date(2026, 1, 1, hour: 0))
+        createLift(context: context, exercise: squat, timestamp: date(2026, 12, 31, hour: 23))
+        createLift(context: context, exercise: squat, timestamp: date(2027, 1, 1, hour: 0))
+        try context.save()
+
+        let year = DateInterval(start: date(2026, 1, 1, hour: 0), end: date(2027, 1, 1, hour: 0))
+        let builder = HistoryPayloadBuilder(units: .metric, timeZone: utc, calendar: calendar, dateInterval: year)
+        let days = try lifts(in: try builder.payload(context: context)).compactMap { $0["day"] as? String }
+
+        #expect(days == ["2026-01-01", "2026-12-31"])
+    }
 }
