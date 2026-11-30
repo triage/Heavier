@@ -9,7 +9,8 @@ An agent's `output_type` *is* its questions: each field becomes one Jev
 question, and the field's description is what Jev is asked. A `Literal` /
 `Enum` field is a pick-one (Choice), a `float` bounded to 0..1 is a yes/no
 answered with its probability (Noul). The prompt is only the material being
-judged. Per-field confidence comes back in `provider_details["confidence"]`.
+judged. Per-field confidence comes back in `provider_details["confidence"]`,
+and each pick-one's full distribution in `provider_details["probabilities"]`.
 
 `TYPESAFE_API_KEY` is read lazily for the same reason `llm_agents._api_key`
 is: Firebase `SecretParam.value` only resolves inside a handler invocation,
@@ -109,3 +110,8 @@ def run(function_name: str, agent: Agent, prompt: str) -> AgentRunResult:
 def confidence(result: AgentRunResult, field: str) -> float:
     """Jev's confidence in `field`'s answer, 0 (undecided) to 1."""
     return result.response.provider_details["confidence"][field]
+
+
+def probabilities(result: AgentRunResult, field: str) -> dict[str, float]:
+    """Jev's probability for each option of pick-one `field`, keyed by option value."""
+    return dict(result.response.provider_details["probabilities"][field])

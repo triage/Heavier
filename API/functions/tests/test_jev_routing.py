@@ -44,6 +44,25 @@ def _noul_response(**probabilities: float) -> SystemOneResponse:
     return _response({name: {"type": "noul", "noul": p} for name, p in probabilities.items()})
 
 
+SPLIT_OPTIONS = ("push", "pull", "legs", "no_pattern")
+
+
+def _split_answer(choice: str = "no_pattern", confidence: float = 0.9) -> dict:
+    """A `next_in_split` pick-one answer: `confidence` on `choice`, the rest spread evenly."""
+    others = [o for o in SPLIT_OPTIONS if o != choice]
+    probabilities = {choice: confidence, **{o: (1 - confidence) / len(others) for o in others}}
+    return {"type": "choice", "choice": choice, "confidence": confidence, "probabilities": probabilities}
+
+
+def _recommendation_response(
+    split: dict | None = None, **probabilities: float,
+) -> SystemOneResponse:
+    """Jev's answers for movement_type_recommendation: the split pick plus one noul per type."""
+    answers = {name: {"type": "noul", "noul": p} for name, p in probabilities.items()}
+    answers["next_in_split"] = split or _split_answer()
+    return _response(answers)
+
+
 def _jev(**kwargs):
     """Fake the Jev request itself; everything above it (pydantic-ai) is real."""
     return patch.object(AsyncTypeSafeClient, "system_one", new_callable=AsyncMock, **kwargs)
@@ -127,9 +146,10 @@ def _entry(days_ago: int, movement_types: list[str]) -> dict:
     }
 
 
-def _recommend(history: list[dict], **probabilities: float) -> list[str]:
+def _recommend(history: list[dict], split: dict | None = None, **probabilities: float) -> list[str]:
+    """Recommend with Jev faked. With no `split`, Jev sees no pattern, so rest ranks."""
     with patch.object(mtr, "use_jev", return_value=True), \
-            _jev(return_value=_noul_response(**probabilities)):
+            _jev(return_value=_recommendation_response(split, **probabilities)):
         return mtr.get_movement_type_recommendation(history, today=TODAY)
 
 
@@ -137,8 +157,93 @@ ROTATION = [_entry(1, ["pull", "core"]), _entry(2, ["push"]), _entry(3, ["legs"]
 
 
 def test_recommendation_picks_longest_rested_suitable_type():
-    # Jev rates push most suitable, but legs has rested longest — code decides.
+    # No clear split: Jev rates push most suitable, but legs has rested longest — code decides.
     assert _recommend(ROTATION, push=0.95, pull=0.1, legs=0.6, core=0.1) == ["legs"]
+
+
+# Push, legs, pull, legs with rest days, ending on pull two days ago: legs is
+# next in the user's split, while push has rested longer.
+LEGS_PRIORITY_SPLIT = [
+    _entry(2, ["pull", "core"]),
+    _entry(3, ["legs"]),
+    _entry(4, ["push"]),
+    _entry(6, ["legs"]),
+    _entry(7, ["pull"]),
+    _entry(8, ["legs"]),
+    _entry(9, ["push"]),
+]
+
+
+# Push, legs, legs, pull: no alternation the code detects, so only Jev's read
+# of the split can put legs ahead of the longer-rested push.
+NO_DETECTED_SPLIT = [
+    _entry(2, ["pull"]),
+    _entry(3, ["legs"]),
+    _entry(4, ["legs"]),
+    _entry(6, ["push"]),
+]
+
+
+def test_recommendation_follows_a_confident_split_over_longest_rested():
+    result = _recommend(
+        NO_DETECTED_SPLIT, split=_split_answer("legs", 0.8),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["legs"]
+
+
+def test_recommendation_ignores_an_unconfident_split_pick():
+    # Below SPLIT_MIN_CONFIDENCE the pick is noise; longest-rested (push) leads.
+    low = mtr.Constants.SPLIT_MIN_CONFIDENCE / 2
+    result = _recommend(
+        NO_DETECTED_SPLIT, split=_split_answer("legs", low),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["push"]
+
+
+def test_recommendation_ignores_split_when_jev_sees_no_pattern():
+    result = _recommend(
+        NO_DETECTED_SPLIT, split=_split_answer("no_pattern", 0.9),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["push"]
+
+
+def test_recommendation_follows_a_detected_split_when_jev_sees_no_pattern():
+    # The code reads [push|pull], legs from the history, whatever Jev says.
+    result = _recommend(
+        LEGS_PRIORITY_SPLIT, split=_split_answer("no_pattern", 0.9),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["legs"]
+
+
+def test_recommendation_detected_split_beats_jevs_own_split_pick():
+    result = _recommend(
+        LEGS_PRIORITY_SPLIT, split=_split_answer("push", 0.9),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["legs"]
+
+
+def test_recommendation_takes_next_likeliest_in_split_when_the_pick_is_unsuitable():
+    # Legs is next but not recovered (e.g. sore); the split's second choice,
+    # pull, beats the longer-rested push.
+    split = {
+        "type": "choice", "choice": "legs", "confidence": 0.6,
+        "probabilities": {"legs": 0.6, "pull": 0.3, "push": 0.05, "no_pattern": 0.05},
+    }
+    result = _recommend(LEGS_PRIORITY_SPLIT, split=split, push=0.9, pull=0.9, legs=0.1, core=0.1)
+    assert result == ["pull"]
+
+
+def test_recommendation_never_follows_the_split_into_a_type_trained_today():
+    history = [_entry(0, ["legs"]), _entry(2, ["pull"]), _entry(3, ["legs"]), _entry(4, ["push"])]
+    result = _recommend(
+        history, split=_split_answer("legs", 0.9), push=0.9, pull=0.9, legs=0.99, core=0.1,
+    )
+    assert result == ["push"]
 
 
 def test_recommendation_skips_unsuitable_longest_rested_type():
@@ -255,7 +360,7 @@ def test_invalid_sets_fall_back_to_counting_lifts():
 
 
 def test_models_do_not_see_internal_lift_counts():
-    response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+    response = _recommendation_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
     with patch.object(mtr, "use_jev", return_value=True), \
             _jev(return_value=response) as ask:
         mtr.get_movement_type_recommendation(
@@ -267,8 +372,8 @@ def test_models_do_not_see_internal_lift_counts():
     assert "volumeCounts" not in day
 
 
-def test_recommendation_asks_one_noul_per_type_in_a_single_request():
-    response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+def test_recommendation_asks_split_and_one_noul_per_type_in_a_single_request():
+    response = _recommendation_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
     with patch.object(mtr, "use_jev", return_value=True), \
             _jev(return_value=response) as ask:
         mtr.get_movement_type_recommendation(
@@ -277,8 +382,11 @@ def test_recommendation_asks_one_noul_per_type_in_a_single_request():
         )
     ask.assert_awaited_once()
     state, questions = ask.await_args.args
-    assert set(questions) == set(mtr.MOVEMENT_TYPES)
-    assert all(isinstance(q, Noul) for q in questions.values())
+    assert set(questions) == {*mtr.MOVEMENT_TYPES, "next_in_split"}
+    assert all(isinstance(questions[t], Noul) for t in mtr.MOVEMENT_TYPES)
+    split = questions["next_in_split"]
+    assert isinstance(split, Choice)
+    assert set(split.criteria) == set(SPLIT_OPTIONS)
     # The rules travel with every question as shared framing. pydantic-ai
     # decides which key of the question payload carries them ("instructions"
     # before 2.50, "background" since), so check the payload's values rather
@@ -298,3 +406,84 @@ def test_recommendation_falls_back_to_claude_when_jev_fails():
             patch.object(mtr, "_recommend_with_claude", return_value=["pull"]):
         assert mtr.get_movement_type_recommendation([]) == ["pull"]
     log.assert_called_once()
+
+
+def test_both_models_see_the_workout_order_oldest_first():
+    history = [_entry(1, ["pull", "core"]), _entry(2, ["push"]), _entry(3, ["legs"])]
+    response = _recommendation_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+    with patch.object(mtr, "use_jev", return_value=True), \
+            _jev(return_value=response) as ask:
+        mtr.get_movement_type_recommendation(history, today=TODAY)
+    judged = json.loads(ask.await_args.args[0])
+    assert judged["workout_order"] == [["legs"], ["push"], ["pull", "core"]]
+
+    transformed = mtr._transform_to_day_index(history, TODAY)
+    with patch.object(mtr, "track"), patch.object(mtr, "_AGENT") as agent:
+        agent.return_value.run_sync.return_value.output = mtr.MovementRecommendation(movement_types=["legs"])
+        assert mtr._recommend_with_claude(transformed, None) == ["legs"]
+    prompt = agent.return_value.run_sync.call_args.args[0]
+    assert "legs → push → pull+core" in prompt
+
+
+# --- alternating split detection ---------------------------------------------
+
+
+def _alternating_next(movement_types_oldest_first: list[list[str]]) -> str | None:
+    """Detect on a history given oldest first, one workout per day."""
+    days = len(movement_types_oldest_first)
+    history = [_entry(days - i, types) for i, types in enumerate(movement_types_oldest_first)]
+    return mtr._alternating_split_next(mtr._transform_to_day_index(history, TODAY))
+
+
+@pytest.mark.parametrize("history", [
+    # [push|pull], legs, ending on push or pull: legs is next.
+    [["pull"], ["legs"], ["push"], ["legs"], ["pull"], ["legs"], ["push"]],
+    # The shortest stretch that counts.
+    [["legs"], ["push"], ["legs"], ["pull"], ["legs"], ["push"]],
+    # Core rides along without breaking the pattern, and core-only days are skipped.
+    [["legs"], ["pull", "core"], ["legs", "core"], ["core"], ["push"], ["legs"], ["pull", "core"]],
+    # Push and pull trained together still alternate with legs.
+    [["legs"], ["push", "pull"], ["legs"], ["push", "pull"], ["legs"], ["push"]],
+    # Only the recent stretch has to alternate: an older, different split is ignored.
+    [["push"], ["push"], ["legs"], ["pull"], ["legs"], ["push"], ["legs"], ["pull"]],
+])
+def test_alternating_split_detects_legs_next(history):
+    assert _alternating_next(history) == "legs"
+
+
+def test_alternating_split_works_for_any_primary_type():
+    assert _alternating_next([["push"], ["legs"], ["push"], ["pull"], ["push"], ["legs"]]) == "push"
+
+
+@pytest.mark.parametrize("history", [
+    # Too short to show a pattern.
+    [["legs"], ["push"], ["legs"], ["pull"], ["legs"]],
+    # A coincidental short run inside a push, legs, pull, legs split with a
+    # swapped day: reads as "push every other workout" for only 5 workouts.
+    [["pull"], ["legs"], ["push"], ["legs"], ["push"], ["pull"]],
+    # Ends on the alternating type: the next is one of the others, which rest decides.
+    [["push"], ["legs"], ["pull"], ["legs"]],
+    # An even rotation never repeats a type every other workout.
+    [["push"], ["pull"], ["legs"], ["push"], ["pull"], ["legs"]],
+    # The pattern broke recently.
+    [["push"], ["legs"], ["legs"], ["pull"]],
+    # The latest workout included the alternating type.
+    [["legs"], ["push"], ["legs"], ["push", "legs"]],
+    [],
+])
+def test_alternating_split_not_detected(history):
+    assert _alternating_next(history) is None
+
+
+def test_claude_prompt_states_the_detected_split():
+    transformed = mtr._transform_to_day_index(LEGS_PRIORITY_SPLIT, TODAY)
+    with patch.object(mtr, "track"), patch.object(mtr, "_AGENT") as agent:
+        agent.return_value.run_sync.return_value.output = mtr.MovementRecommendation(movement_types=["legs"])
+        mtr._recommend_with_claude(transformed, None)
+    assert "Next in Split: legs" in agent.return_value.run_sync.call_args.args[0]
+
+    transformed = mtr._transform_to_day_index(NO_DETECTED_SPLIT, TODAY)
+    with patch.object(mtr, "track"), patch.object(mtr, "_AGENT") as agent:
+        agent.return_value.run_sync.return_value.output = mtr.MovementRecommendation(movement_types=["push"])
+        mtr._recommend_with_claude(transformed, None)
+    assert "Next in Split: not detected" in agent.return_value.run_sync.call_args.args[0]
