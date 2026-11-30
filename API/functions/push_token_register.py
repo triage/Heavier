@@ -1,4 +1,4 @@
-"""Register a device's push token against an analysis job.
+"""Register a device's push token against an analysis or Year in Review job.
 
 Split from `history_analysis_submit` because the token is not available when
 the job is submitted: iOS may still be showing the permission dialog. The
@@ -72,16 +72,36 @@ def store_token(job_ref, token: str, now: Any = None) -> bool:
     return True
 
 
-def job_document(uid: str, job_id: str):
+# Which kind of job the token is for, as the client names it. A fixed code
+# mapped to a collection here, so a caller never chooses a Firestore path.
+# Absent means an analysis: that is all older clients register for.
+KIND_ANALYSIS = "analysis"
+KIND_YEAR_REVIEW = "yearReview"
+
+
+def collection_for_kind(kind: Any) -> str:
+    """The job collection for a client-supplied `kind`; refuses anything else."""
+    from history_analysis_jobs import ANALYSES_COLLECTION
+    from year_review_jobs import YEAR_REVIEWS_COLLECTION
+
+    collections = {KIND_ANALYSIS: ANALYSES_COLLECTION, KIND_YEAR_REVIEW: YEAR_REVIEWS_COLLECTION}
+    if kind is None:
+        return ANALYSES_COLLECTION
+    if kind not in collections:
+        raise SubmitError(f"kind must be one of {sorted(collections)}")
+    return collections[kind]
+
+
+def job_document(uid: str, job_id: str, collection: str):
     """The job this token belongs to. Seam for tests, which have no Firestore."""
     from firebase_admin import firestore
 
-    from history_analysis_jobs import ANALYSES_COLLECTION, USERS_COLLECTION
+    from history_analysis_jobs import USERS_COLLECTION
 
     return (
         firestore.client()
         .collection(USERS_COLLECTION).document(uid)
-        .collection(ANALYSES_COLLECTION).document(job_id)
+        .collection(collection).document(job_id)
     )
 
 
@@ -102,9 +122,10 @@ def push_token_register(req: https_fn.CallableRequest) -> dict:
 
 
 def register_token(req: https_fn.CallableRequest) -> dict:
-    """Attach a device push token to one of the caller's analysis jobs.
+    """Attach a device push token to one of the caller's jobs.
 
-    Request:  {jobId, token}
+    Request:  {jobId, token, kind?}
+      kind  "analysis" (the default) or "yearReview"
     Response: {ok: true}
 
     Separate from submit because the token often does not exist yet when the
@@ -121,13 +142,14 @@ def register_token(req: https_fn.CallableRequest) -> dict:
     try:
         job_id = validate_job_id(data.get("jobId"))
         token = validate_push_token(data.get("token"))
+        collection = collection_for_kind(data.get("kind"))
     except SubmitError as err:
         raise https_fn.HttpsError(https_fn.FunctionsErrorCode.INVALID_ARGUMENT, str(err))
 
-    if not store_token(job_document(uid, job_id), token):
+    if not store_token(job_document(uid, job_id, collection), token):
         raise https_fn.HttpsError(
             https_fn.FunctionsErrorCode.NOT_FOUND,
-            "no such analysis job",
+            "no such job",
         )
 
     logger.info(f"push_token_register: token registered for job {job_id}")

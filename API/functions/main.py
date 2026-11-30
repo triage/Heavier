@@ -29,6 +29,8 @@ from workout_plan import workout_plan
 from speech_parse_lifts import speech_parse_lifts
 from history_analysis_submit import history_analysis_submit
 from history_analysis_worker import history_analysis_worker
+from year_review_submit import year_review_submit
+from year_review_worker import year_review_worker
 from push_token_register import push_token_register
 
 initialize_app()
