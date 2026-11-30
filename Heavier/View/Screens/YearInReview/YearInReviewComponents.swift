@@ -67,6 +67,10 @@ enum YearInReviewLayout {
     /// Smallest the hero figure may shrink to fit one line, as a fraction of
     /// `heroSize`. Large volumes in pounds run to eight or nine digits.
     static let heroMinimumScale: CGFloat = 0.35
+    /// Smallest a one-line headline may shrink to, as a fraction of its size.
+    /// Lower than the figures' because translations run much longer than the
+    /// English: "Congratulations!" is "Herzlichen Glückwunsch!" in German.
+    static let headlineMinimumScale: CGFloat = 0.3
     static let blockSpacing: CGFloat = 14
     /// How long a slide's contents take to arrive once it's on screen.
     static let entranceDuration: TimeInterval = 0.7

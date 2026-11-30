@@ -338,9 +338,11 @@ struct YearInReviewFinaleSlide: View {
     var body: some View {
         ZStack {
             YearInReviewSlide(gradient: YearInReviewPalette.sunset, symbol: "trophy.fill", isActive: isActive) {
+                // One line, shrinking to fit rather than wrapping.
                 Text("Congratulations!", comment: "Year in Review - final slide headline")
                     .sfDisplay(.black, size: YearInReviewLayout.displaySize)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(YearInReviewLayout.headlineMinimumScale)
                 Text("Keep up the hard work!", comment: "Year in Review - final slide subheadline")
                     .sfDisplay(.bold, size: YearInReviewLayout.subtitleSize)
                     .fixedSize(horizontal: false, vertical: true)
