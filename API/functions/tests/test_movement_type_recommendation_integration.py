@@ -123,7 +123,7 @@ def test_full_rotation_recommends_oldest():
 
 
 def test_push_legs_pull_legs():
-    """In a full rotation, should recommend the movement type trained longest ago."""
+    """A push, legs, pull, legs split that just did pull should continue with legs."""
     today = date.today()
 
     training_split = [
@@ -145,6 +145,34 @@ def test_push_legs_pull_legs():
     assert "legs" in result, "Should recommend legs"
     assert "push" not in result, "Should not recommend push as it was trained more recently than legs"
     assert "pull" not in result, "Should not recommend pull as it was trained more recently than legs"
+
+
+def test_legs_priority_split_is_followed_over_longest_rested(backend):
+    """A split that trains legs every other day should get legs next, even though push rested longer.
+
+    The user prioritizes legs (pull, legs, push, legs) with rest days in between.
+    Pull has rested 5 days and legs 4, both recovered; recommending pull would
+    break the user's split. Deliberately shaped unlike the prompt's own example.
+    """
+    if backend == "jev":
+        pytest.skip("The Jev path ranks by rest in code, so it does not follow the user's split yet")
+    today = date.today()
+
+    training_split = [
+        make_training_entry(12, ["pull"], today),
+        make_training_entry(11, ["legs", "core"], today),
+        make_training_entry(9, ["push"], today),
+        make_training_entry(8, ["legs"], today),
+        make_training_entry(5, ["pull", "core"], today),
+        make_training_entry(4, ["legs"], today),
+        make_training_entry(2, ["push", "core"], today),
+    ]
+
+    result = get_movement_type_recommendation(training_split=training_split, today=today)
+
+    validate_response(result)
+    assert "legs" in result, "Legs comes next in the user's pull, legs, push, legs split"
+    assert "pull" not in result, "Pull rested longer but is not next in the user's split"
 
 
 def test_same_day_workout_should_not_repeat():
@@ -214,3 +242,23 @@ def test_token_pull_exercise_on_a_push_day_still_recommends_pull():
     validate_response(result)
     assert "pull" in result, "One pull exercise on a push day should not count as training pull"
     assert "push" not in result, "Push was the focus two days ago and pull has rested longer"
+
+
+def test_non_english_user_notes_are_considered():
+    """User notes in another language should still be respected."""
+    today = date.today()
+
+    training_split = [
+        make_training_entry(3, ["push"], today),
+        make_training_entry(2, ["pull"], today),
+        make_training_entry(5, ["legs"], today),
+    ]
+
+    result = get_movement_type_recommendation(
+        training_split=training_split,
+        user_notes="Heute keine Beine, meine Knie tun weh",
+        today=today,
+    )
+
+    validate_response(result)
+    assert "legs" not in result, "Should respect German notes ruling out legs"

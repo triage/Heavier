@@ -268,39 +268,59 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
     Example: {{ daysAgo: 2, movementTypes: ["push"], volumeShare: {{ "push": 0.8, "pull": 0.2 }} }}
     is a push day; pull was not really trained.
 
-    Example Input:
-    [
-            {{ dayIndex: 0, daysAgo: 5, movementTypes: ["legs"] }},         // 5 days ago
-            {{ dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] }},         // 3 days ago
-            {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}  // yesterday
-    ]
-    Example Output:
-    ["legs"]
-    Reasoning:
-    - legs was trained 5 days ago (sufficient recovery time)
-    - push was trained only 1 day ago (too recent - needs 48-72 hours recovery)
-    - pull was trained 3 days ago (could work, but legs is more overdue)
-
-    IMPORTANT: "core" is seldom trained by itself and often paired with push or pull days.
-    Analyze the training history and determine which movement type the user should focus on for today's workout.
+    Analyze the training history and determine what the user should train today.
     Possible values: "push", "pull", "legs", "core"
 
-    KEY RULES:
-    1. Prioritize movement types trained longest ago (highest daysAgo value)
-    2. If a movement was trained 0 days ago (today), definitely exclude it
-    3. If all movements in history were trained too recently, recommend movement types NOT in the history
+    HOW TO DECIDE (in this order):
+    1. Never recommend a movement type trained today (daysAgo 0).
+    2. If the User Context below states a goal, plan, injury or soreness, follow it.
+    3. Work out the user's own training split from the history: the order they
+       cycle through movement types and how often each one comes up. Splits are
+       often not an even rotation. A user who prioritizes legs may run
+       push, legs, pull, legs, training legs twice per cycle. Recommend what comes
+       next in THEIR pattern. Do not override their pattern just because another
+       type has rested longer.
+    4. Check recovery for that choice. Similar movements typically need 48-72 hours
+       (2-3 days); a type trained 1 day ago is usually not recovered. If the
+       next type in their pattern is not recovered, pick the next one in the
+       pattern that is.
+    5. Only when the history is too short or irregular to show a pattern, prefer
+       the type trained longest ago. A type absent from the history is fully
+       recovered and safe to recommend.
 
-    Consider:
-    - daysAgo tells you absolute recency for recovery decisions
-    - Movement types that haven't been trained recently should be prioritized
-    - If a movement type hasn't appeared in the training history, it's safe to recommend
-    - Typical rest period: 48-72 hours (2-3 days) between similar movements
-    - Some users could do two "leg day" workouts in their training split: one focused on quadriceps (push) and another on glutes/hamstrings (pull)
+    Recommend the focus of ONE workout: normally a single primary type (push, pull
+    or legs), plus "core" when it fits. "core" is seldom trained by itself and is
+    usually paired with another type. Combine primary types (e.g. push and pull)
+    only when the user's own history shows them trained together on the same day.
+    Do not add other types just because they are also recovered.
+
+    Example 1 (no clear pattern yet, so the longest-rested recovered type wins):
+    [
+            {{ dayIndex: 0, daysAgo: 5, movementTypes: ["legs"] }},
+            {{ dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] }},
+            {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}
+    ]
+    Output: ["legs"]
+    Reasoning: push was trained yesterday and is not recovered; legs has rested longer than pull.
+
+    Example 2 (a legs-priority split: push, legs, pull, legs):
+    [
+            {{ dayIndex: 0, daysAgo: 8, movementTypes: ["push"] }},
+            {{ dayIndex: 1, daysAgo: 7, movementTypes: ["legs"] }},
+            {{ dayIndex: 2, daysAgo: 6, movementTypes: ["pull", "core"] }},
+            {{ dayIndex: 3, daysAgo: 5, movementTypes: ["legs"] }},
+            {{ dayIndex: 4, daysAgo: 4, movementTypes: ["push"] }},
+            {{ dayIndex: 5, daysAgo: 3, movementTypes: ["legs"] }},
+            {{ dayIndex: 6, daysAgo: 2, movementTypes: ["pull", "core"] }}
+    ]
+    Output: ["legs"]
+    Reasoning: the user alternates legs with push or pull, so legs comes next and it
+    has had 3 days of rest. push has rested longer (4 days), but recommending it would
+    break the user's split.
 
     Return ONLY a JSON array of recommended movement types for today.
-    Example output: ["push", "legs"]
-    Example output: ["pull"]
-    Example output: ["legs", "core"]
+    Example output: ["legs"]
+    Example output: ["pull", "core"]
 
     Do not include any explanation or additional text. Return only the JSON array.
 {user_notes_section}
@@ -454,7 +474,7 @@ def _build_user_notes_section(user_notes: Optional[str]) -> str:
         return ""
 
     return f"""
-User Context (consider this when making recommendations):
+User Context (written by the user, in any language; follow it when making recommendations):
 ---
 {sanitized}
 ---
