@@ -14,6 +14,10 @@ public struct WorkoutSummaryView: View {
     @Environment(\.dismiss) private var dismiss
 
     private let targetDate: Date
+    /// The day summary cards belong to today's workout; a past day shows them on its own screen
+    private var showsDaySummary: Bool {
+        Calendar.current.isDateInToday(targetDate)
+    }
 
     public init(date: Date? = nil) {
         let resolvedDate = date ?? Date()
@@ -35,10 +39,14 @@ public struct WorkoutSummaryView: View {
     private var content: some View {
         switch summaryService.state {
         case .idle, .loading:
-            loadingView
+            belowDaySummary(loadingView)
         case .ready:
             if let summary = summaryService.summary {
-                WorkoutSummaryViewContent(date: targetDate, summary: summary, onSettingsChanged: {
+                WorkoutSummaryViewContent(
+                    date: targetDate,
+                    summary: summary,
+                    showsDaySummary: showsDaySummary,
+                    onSettingsChanged: {
                     // Clear cache and refetch summary
                     WorkoutSummaryService.clearCache(for: targetDate)
                     Task {
@@ -46,10 +54,26 @@ public struct WorkoutSummaryView: View {
                     }
                 })
             } else {
-                errorView("No summary available")
+                belowDaySummary(errorView("No summary available"))
             }
         case .error(let message):
-            errorView(message)
+            belowDaySummary(errorView(message))
+        }
+    }
+
+    /// The day summary needs no network, so it shows while the AI summary loads or fails
+    @ViewBuilder
+    private func belowDaySummary(_ status: some View) -> some View {
+        if showsDaySummary {
+            ScrollView {
+                VStack(spacing: Theme.Spacing.large) {
+                    DaySummaryForDate(date: targetDate)
+                        .padding(.horizontal)
+                    status
+                }
+            }
+        } else {
+            status
         }
     }
 
@@ -106,14 +130,23 @@ public struct WorkoutSummaryViewContent: View {
     /// Callback invoked when settings change and cache should be invalidated
     public var onSettingsChanged: (() -> Void)?
 
+    /// Shows the day summary cards above the AI summary
+    private let showsDaySummary: Bool
+
     @State private var confettiCounter: Int = 0
     @State private var showSettings = false
     @State private var initialGoal: Settings.Goal?
     @State private var initialUserNotes: String?
 
-    public init(date: Date, summary: String, onSettingsChanged: (() -> Void)? = nil) {
+    public init(
+        date: Date,
+        summary: String,
+        showsDaySummary: Bool = false,
+        onSettingsChanged: (() -> Void)? = nil
+    ) {
         self.date = date
         self.summary = summary
+        self.showsDaySummary = showsDaySummary
         self.onSettingsChanged = onSettingsChanged
     }
     
@@ -143,6 +176,10 @@ public struct WorkoutSummaryViewContent: View {
                 .padding(.top)
 
             ScrollView {
+                if showsDaySummary {
+                    DaySummaryForDate(date: date)
+                        .padding(.horizontal)
+                }
                 Markdown(summary)
                     .padding(.horizontal)
                     .markdownTextStyle(\.emphasis) {

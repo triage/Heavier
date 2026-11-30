@@ -21,6 +21,21 @@ struct ExerciseSendable: Sendable {
     }
 }
 
+/// The exercises each backfill still has to ask about, read into values. Build it on the
+/// exercises' own context: managed objects must never reach `ExerciseDataBackfillActor`.
+struct ExerciseBackfillWork: Sendable {
+    let movementType: [ExerciseSendable]
+    let muscles: [ExerciseSendable]
+
+    init(_ exercises: [Exercise]) {
+        // A day has many lifts of one exercise
+        var seen = Set<NSManagedObjectID>()
+        let exercises = exercises.filter { seen.insert($0.objectID).inserted }
+        movementType = exercises.filter { $0.movementType == nil }.compactMap(ExerciseSendable.init)
+        muscles = exercises.filter { $0.muscles == nil }.compactMap(ExerciseSendable.init)
+    }
+}
+
 @globalActor actor ExerciseDataBackfillActor {
     static let shared = ExerciseDataBackfillActor()
     
@@ -28,17 +43,16 @@ struct ExerciseSendable: Sendable {
         let movement_type: MovementType
     }
     
-    private var processedExercises: Set<UUID> = []
+    private struct MuscleResolver: Decodable {
+        let muscles: [String]
+    }
     
-    func backfillMovementTypesIfNecessary(_ exercises: [Exercise]) async {
-        let exercises = exercises.filter {
-            $0.movementType == nil
-        }
-        let sendables = exercises.map {
-            ExerciseSendable(exercise: $0)
-        }
+    private var processedExercises: Set<UUID> = []
+    private var processedMuscleExercises: Set<UUID> = []
+    
+    func backfillMovementTypesIfNecessary(_ exercises: [ExerciseSendable]) async {
         await withDiscardingTaskGroup { group in
-            for exercise in sendables {
+            for exercise in exercises {
                 group.addTask { [weak self] in
                     await self?.backfillMovementTypeIfNecessary(exercise)
                 }
@@ -80,5 +94,43 @@ struct ExerciseSendable: Sendable {
             print("Error resolving movement type for \(exercise.name): \(error)")
         }
     }
+    
+    func backfillMusclesIfNecessary(_ exercises: [ExerciseSendable]) async {
+        await withDiscardingTaskGroup { group in
+            for exercise in exercises {
+                group.addTask { [weak self] in
+                    await self?.backfillMuscles(exercise)
+                }
+            }
+        }
+    }
+    
+    private func backfillMuscles(_ exercise: ExerciseSendable) async {
+        // Once per launch: a failure or an unknown exercise is asked again next launch
+        guard processedMuscleExercises.insert(exercise.id).inserted else {
+            return
+        }
+        do {
+            let result = try await Functions.functions()
+                .httpsCallable("exercise_resolve_muscles", requestAs: [String: String].self, responseAs: MuscleResolver.self)
+                .call(["query": exercise.name, "preferredLanguage": Locale.preferredLanguages.first ?? "en"])
+            
+            guard let muscles = Muscle.stored(codes: result.muscles) else {
+                return
+            }
+            await PersistenceController.shared.container.performBackgroundTask { context in
+                do {
+                    guard let found = Exercise.CoreData.fetch(with: exercise.id, context: context) else {
+                        return
+                    }
+                    found.muscles = muscles
+                    try context.save()
+                } catch {
+                    print("error saving muscles: \(error)")
+                }
+            }
+        } catch {
+            print("Error resolving muscles for \(exercise.name): \(error)")
+        }
+    }
 }
-

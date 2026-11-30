@@ -19,6 +19,16 @@ Creates a complete iOS release: branch, translated App Store release notes, vers
 If release notes are provided as `$ARGUMENTS`, use them directly.
 If not provided, ask the user for release notes in English before proceeding.
 
+## Releasing through GitHub Actions instead
+
+Releases are normally done in CI, with no local App Store Connect credentials:
+the `prepare-release` skill drafts and translates the notes and opens a PR that
+changes only `fastlane/metadata/*/release_notes.txt`. Merging that PR starts
+`.github/workflows/ios-release.yml`, which pushes the `release-{RELEASE_VERSION}`
+branch and tag, bumps `main`, and uploads the notes to App Store Connect.
+When the user asks to prepare or trigger a release, use `prepare-release`
+rather than these steps.
+
 ---
 
 ## Steps
