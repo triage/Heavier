@@ -147,15 +147,13 @@ def test_push_legs_pull_legs():
     assert "pull" not in result, "Should not recommend pull as it was trained more recently than legs"
 
 
-def test_legs_priority_split_is_followed_over_longest_rested(backend):
+def test_legs_priority_split_is_followed_over_longest_rested():
     """A split that trains legs every other day should get legs next, even though push rested longer.
 
     The user prioritizes legs (pull, legs, push, legs) with rest days in between.
     Pull has rested 5 days and legs 4, both recovered; recommending pull would
     break the user's split. Deliberately shaped unlike the prompt's own example.
     """
-    if backend == "jev":
-        pytest.skip("The Jev path ranks by rest in code, so it does not follow the user's split yet")
     today = date.today()
 
     training_split = [

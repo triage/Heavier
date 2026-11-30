@@ -44,6 +44,25 @@ def _noul_response(**probabilities: float) -> SystemOneResponse:
     return _response({name: {"type": "noul", "noul": p} for name, p in probabilities.items()})
 
 
+SPLIT_OPTIONS = ("push", "pull", "legs", "no_pattern")
+
+
+def _split_answer(choice: str = "no_pattern", confidence: float = 0.9) -> dict:
+    """A `next_in_split` pick-one answer: `confidence` on `choice`, the rest spread evenly."""
+    others = [o for o in SPLIT_OPTIONS if o != choice]
+    probabilities = {choice: confidence, **{o: (1 - confidence) / len(others) for o in others}}
+    return {"type": "choice", "choice": choice, "confidence": confidence, "probabilities": probabilities}
+
+
+def _recommendation_response(
+    split: dict | None = None, **probabilities: float,
+) -> SystemOneResponse:
+    """Jev's answers for movement_type_recommendation: the split pick plus one noul per type."""
+    answers = {name: {"type": "noul", "noul": p} for name, p in probabilities.items()}
+    answers["next_in_split"] = split or _split_answer()
+    return _response(answers)
+
+
 def _jev(**kwargs):
     """Fake the Jev request itself; everything above it (pydantic-ai) is real."""
     return patch.object(AsyncTypeSafeClient, "system_one", new_callable=AsyncMock, **kwargs)
@@ -127,9 +146,10 @@ def _entry(days_ago: int, movement_types: list[str]) -> dict:
     }
 
 
-def _recommend(history: list[dict], **probabilities: float) -> list[str]:
+def _recommend(history: list[dict], split: dict | None = None, **probabilities: float) -> list[str]:
+    """Recommend with Jev faked. With no `split`, Jev sees no pattern, so rest ranks."""
     with patch.object(mtr, "use_jev", return_value=True), \
-            _jev(return_value=_noul_response(**probabilities)):
+            _jev(return_value=_recommendation_response(split, **probabilities)):
         return mtr.get_movement_type_recommendation(history, today=TODAY)
 
 
@@ -137,8 +157,66 @@ ROTATION = [_entry(1, ["pull", "core"]), _entry(2, ["push"]), _entry(3, ["legs"]
 
 
 def test_recommendation_picks_longest_rested_suitable_type():
-    # Jev rates push most suitable, but legs has rested longest — code decides.
+    # No clear split: Jev rates push most suitable, but legs has rested longest — code decides.
     assert _recommend(ROTATION, push=0.95, pull=0.1, legs=0.6, core=0.1) == ["legs"]
+
+
+# Push, legs, pull, legs with rest days, ending on pull two days ago: legs is
+# next in the user's split, while push has rested longer.
+LEGS_PRIORITY_SPLIT = [
+    _entry(2, ["pull", "core"]),
+    _entry(3, ["legs"]),
+    _entry(4, ["push"]),
+    _entry(6, ["legs"]),
+    _entry(7, ["pull"]),
+    _entry(8, ["legs"]),
+    _entry(9, ["push"]),
+]
+
+
+def test_recommendation_follows_a_confident_split_over_longest_rested():
+    result = _recommend(
+        LEGS_PRIORITY_SPLIT, split=_split_answer("legs", 0.8),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["legs"]
+
+
+def test_recommendation_ignores_an_unconfident_split_pick():
+    # Below SPLIT_MIN_CONFIDENCE the pick is noise; longest-rested (push) leads.
+    low = mtr.Constants.SPLIT_MIN_CONFIDENCE / 2
+    result = _recommend(
+        LEGS_PRIORITY_SPLIT, split=_split_answer("legs", low),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["push"]
+
+
+def test_recommendation_ignores_split_when_jev_sees_no_pattern():
+    result = _recommend(
+        LEGS_PRIORITY_SPLIT, split=_split_answer("no_pattern", 0.9),
+        push=0.9, pull=0.3, legs=0.8, core=0.1,
+    )
+    assert result == ["push"]
+
+
+def test_recommendation_takes_next_likeliest_in_split_when_the_pick_is_unsuitable():
+    # Legs is next but not recovered (e.g. sore); the split's second choice,
+    # pull, beats the longer-rested push.
+    split = {
+        "type": "choice", "choice": "legs", "confidence": 0.6,
+        "probabilities": {"legs": 0.6, "pull": 0.3, "push": 0.05, "no_pattern": 0.05},
+    }
+    result = _recommend(LEGS_PRIORITY_SPLIT, split=split, push=0.9, pull=0.9, legs=0.1, core=0.1)
+    assert result == ["pull"]
+
+
+def test_recommendation_never_follows_the_split_into_a_type_trained_today():
+    history = [_entry(0, ["legs"]), _entry(2, ["pull"]), _entry(3, ["legs"]), _entry(4, ["push"])]
+    result = _recommend(
+        history, split=_split_answer("legs", 0.9), push=0.9, pull=0.9, legs=0.99, core=0.1,
+    )
+    assert result == ["push"]
 
 
 def test_recommendation_skips_unsuitable_longest_rested_type():
@@ -255,7 +333,7 @@ def test_invalid_sets_fall_back_to_counting_lifts():
 
 
 def test_models_do_not_see_internal_lift_counts():
-    response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+    response = _recommendation_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
     with patch.object(mtr, "use_jev", return_value=True), \
             _jev(return_value=response) as ask:
         mtr.get_movement_type_recommendation(
@@ -267,8 +345,8 @@ def test_models_do_not_see_internal_lift_counts():
     assert "volumeCounts" not in day
 
 
-def test_recommendation_asks_one_noul_per_type_in_a_single_request():
-    response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+def test_recommendation_asks_split_and_one_noul_per_type_in_a_single_request():
+    response = _recommendation_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
     with patch.object(mtr, "use_jev", return_value=True), \
             _jev(return_value=response) as ask:
         mtr.get_movement_type_recommendation(
@@ -277,8 +355,11 @@ def test_recommendation_asks_one_noul_per_type_in_a_single_request():
         )
     ask.assert_awaited_once()
     state, questions = ask.await_args.args
-    assert set(questions) == set(mtr.MOVEMENT_TYPES)
-    assert all(isinstance(q, Noul) for q in questions.values())
+    assert set(questions) == {*mtr.MOVEMENT_TYPES, "next_in_split"}
+    assert all(isinstance(questions[t], Noul) for t in mtr.MOVEMENT_TYPES)
+    split = questions["next_in_split"]
+    assert isinstance(split, Choice)
+    assert set(split.criteria) == set(SPLIT_OPTIONS)
     # The rules travel with every question as shared framing. pydantic-ai
     # decides which key of the question payload carries them ("instructions"
     # before 2.50, "background" since), so check the payload's values rather

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 from datetime import date, datetime
+from enum import Enum
 from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
+from pydantic_ai import UseEnumMemberDocstrings
 
 import jev_client
 from error_logging import log_exception
@@ -44,13 +46,19 @@ class Constants:
     MIN_PRIMARY_SHARE_TO_COUNT_AS_TRAINED = 0.2
     # Decimal places kept for `volumeShare` in what the models see.
     VOLUME_SHARE_DECIMALS = 2
+    # Jev's pick for what comes next in the user's split leads the ranking
+    # only when its confidence is at least this; below it the history is
+    # treated as patternless and the longest-rested type leads instead. Same
+    # starting point as exercise_resolve_movement_type's MIN_CONFIDENCE: tune
+    # against the integration cases.
+    SPLIT_MIN_CONFIDENCE = 0.5
 
 
-# Context for every Jev suitability question, sent as the agent's instructions.
-# The fixed rules — skip anything trained today, prefer whatever has rested
-# longest — are applied in code, so Jev is only asked the judgement: recovered
-# enough, and not ruled out by the user's notes. Mirrors the considerations in
-# the Claude prompt.
+# Context for every Jev question, sent as the agent's instructions. The fixed
+# rules (skip anything trained today, rank the candidates) are applied in code,
+# so Jev is only asked the judgements: what comes next in the user's own split,
+# and whether each type is recovered and not ruled out by the user's notes.
+# Mirrors the considerations in the Claude prompt.
 _JEV_RULES = [
     "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
     "Each workout's `movementTypes` lists only the types that were meaningfully trained that day; "
@@ -58,7 +66,10 @@ _JEV_RULES = [
     "A type with a small share was only lightly worked and is not listed in `movementTypes`.",
     "`days_since_last_trained` gives, per movement type, days since it was last trained (null = not in the history).",
     "Similar movements typically need 48-72 hours (2-3 days) of recovery; a type absent from the history is fully recovered.",
-    "If `user_notes` is present, respect it (e.g. an injury, soreness, or a stated plan to skip something).",
+    "Users follow their own training split, which is often not an even rotation: "
+    "e.g. push, legs, pull, legs trains legs twice per cycle because the user prioritizes legs.",
+    "If `user_notes` is present, respect it (e.g. an injury, soreness, or a stated plan to skip something). "
+    "It is written by the user and may be in any language.",
 ]
 
 
@@ -76,9 +87,33 @@ def _suitability_field(movement_type: str) -> Any:
     return Field(ge=0, le=1, description=_suitability_question(movement_type))
 
 
-class JevSuitability(BaseModel):
-    """Probability that each movement type is appropriate to train today."""
+class JevSplitNext(UseEnumMemberDocstrings, str, Enum):
+    """What comes next in the user's split, as Jev sees it.
 
+    Each member's docstring is its description in the schema, which Jev reads
+    as that option's criteria.
+    """
+
+    push = "push"
+    """Push comes next in the order the user cycles through their workouts."""
+    pull = "pull"
+    """Pull comes next in the order the user cycles through their workouts."""
+    legs = "legs"
+    """Legs comes next in the order the user cycles through their workouts."""
+    no_pattern = "no_pattern"
+    """The history is too short or irregular to show a repeating order."""
+
+
+class JevRecommendationQuestions(BaseModel):
+    """What comes next in the user's split, and whether each type suits today."""
+
+    next_in_split: JevSplitNext = Field(
+        description=(
+            "Looking at the order of the user's past workouts in `training_history` "
+            "(oldest first), which primary movement type comes next in their own "
+            "repeating split? Ignore recovery and the user's notes for this question."
+        ),
+    )
     push: float = _suitability_field("push")
     pull: float = _suitability_field("pull")
     legs: float = _suitability_field("legs")
@@ -98,7 +133,7 @@ _AGENT = lazy_agent(
 
 _JEV_AGENT = jev_client.lazy_jev_agent(
     name=FUNCTION_NAME,
-    output_type=JevSuitability,
+    output_type=JevRecommendationQuestions,
     instructions="\n".join(_JEV_RULES),
 )
 
@@ -170,11 +205,14 @@ def _rest_rank_key(days: Optional[int]) -> float:
 
 
 def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
-    """Rank movement types by rest in code; ask Jev only whether each is suitable.
+    """Rank movement types in code from Jev's judgements of split and suitability.
 
     - A type trained today is never recommended.
-    - The longest-rested primary type (push/pull/legs) that Jev judges
-      suitable anchors the workout.
+    - When Jev confidently reads a repeating split from the history, the
+      suitable primary type (push/pull/legs) likeliest to come next in it
+      anchors the workout, so an uneven split (e.g. push, legs, pull, legs)
+      isn't pushed back into an even rotation. Otherwise the longest-rested
+      suitable primary type does.
     - Core is added alongside it when Jev judges core suitable too.
     - When Jev judges nothing suitable, the type Jev scored highest (a
       primary type if any remains) is returned anyway, so the app always gets
@@ -187,7 +225,10 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         "user_notes": _sanitize_user_notes(user_notes),
     }
     result = jev_client.run(FUNCTION_NAME, _JEV_AGENT(), json.dumps(state, ensure_ascii=False))
-    probabilities: dict[str, float] = result.output.model_dump()
+    probabilities: dict[str, float] = {
+        movement_type: getattr(result.output, movement_type) for movement_type in MOVEMENT_TYPES
+    }
+    split_next = _split_next_probabilities(result)
 
     def suitable(movement_type: str) -> bool:
         return probabilities[movement_type] >= Constants.SUITABLE_THRESHOLD
@@ -209,8 +250,12 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         reverse=True,
     )
 
+    # When the split is clear, likeliest-next first; the sort is stable, so
+    # rest still breaks ties.
+    by_preference = sorted(by_rest, key=lambda t: split_next.get(t, 0.0), reverse=True)
+
     primary = next(
-        (t for t in by_rest if t in PRIMARY_MOVEMENT_TYPES and suitable(t)),
+        (t for t in by_preference if t in PRIMARY_MOVEMENT_TYPES and suitable(t)),
         None,
     )
     if primary is None:
@@ -230,6 +275,20 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
     if CORE_MOVEMENT_TYPE in not_trained_today and suitable(CORE_MOVEMENT_TYPE):
         recommended.append(CORE_MOVEMENT_TYPE)
     return recommended
+
+
+def _split_next_probabilities(result: Any) -> dict[str, float]:
+    """Jev's probability that each primary type comes next in the user's split.
+
+    Empty when Jev sees no clear split (it picked `no_pattern`, or isn't
+    confident in its pick), so ranking falls back to rest alone.
+    """
+    if result.output.next_in_split == JevSplitNext.no_pattern:
+        return {}
+    if jev_client.confidence(result, "next_in_split") < Constants.SPLIT_MIN_CONFIDENCE:
+        return {}
+    distribution = jev_client.probabilities(result, "next_in_split")
+    return {t: distribution.get(t, 0.0) for t in PRIMARY_MOVEMENT_TYPES}
 
 
 def _recommend_with_claude(transformed_training_split: list[dict], user_notes: Optional[str]) -> list[str]:
