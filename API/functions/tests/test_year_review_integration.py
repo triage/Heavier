@@ -10,7 +10,7 @@ import re
 import pytest
 
 from history_db import build_db
-from year_review_core import build_review, clean_persona, judge_with_model
+from year_review_core import build_review, classified_groups, clean_persona, judge_with_model
 from year_review_prompt import build_user_prompt
 from year_review_stats import compute_year_stats, exercise_sets
 
@@ -19,16 +19,19 @@ pytestmark = [
     pytest.mark.skipif(not os.environ.get("ANTHROPIC_API_KEY"), reason="ANTHROPIC_API_KEY not set"),
 ]
 
-# Names in several languages and scripts, with the group each must land in.
+# Names in several languages and scripts, with the group each must land in,
+# keyed by real-shaped ids (`ex-` + uppercase UUID), exactly as the app sends
+# them. Short ids here once hid a bug that turned every real review 100% `other`.
 EXERCISES = {
-    "sq": ("Sentadilla trasera", "legs"),
-    "bp": ("Жим лёжа", "chest"),
-    "pu": ("Klimmzüge", "back"),
-    "ohp": ("OHP", "shoulders"),
-    "curl": ("バーベルカール", "arms"),
-    "plank": ("Planche abdominale", "core"),
-    "row": ("Remo con barra", "back"),
+    "ex-3F2504E0-4F89-41D3-9A0C-0305E82C3301": ("Sentadilla trasera", "legs"),
+    "ex-9B1DEB4D-3B7D-4BAD-9BDD-2B0D7B3DCB6D": ("Жим лёжа", "chest"),
+    "ex-1B4E28BA-2FA1-11D2-883F-0016D3CCA427": ("Klimmzüge", "back"),
+    "ex-6FA459EA-EE8A-3CA4-894E-DB77E160355E": ("OHP", "shoulders"),
+    "ex-886313E1-3B8A-5372-9B90-0C9AEE199E5D": ("バーベルカール", "arms"),
+    "ex-C9BF9E57-1685-4C89-BAFB-FF5AF830BE8A": ("Planche abdominale", "core"),
+    "ex-A8098C1A-F86E-11DA-BD1A-00112444BE1E": ("Remo con barra", "back"),
 }
+PLANK = "ex-C9BF9E57-1685-4C89-BAFB-FF5AF830BE8A"
 
 
 def _conn():
@@ -38,7 +41,7 @@ def _conn():
         day = f"2026-{1 + n // 4:02d}-{1 + 7 * (n % 4):02d}"
         for i in EXERCISES:
             lifts.append({"id": f"{i}-{n}", "exerciseId": i, "day": day,
-                          "sets": 3, "reps": 8, "weight": 0.0 if i == "plank" else 50.0 + n})
+                          "sets": 3, "reps": 8, "weight": 0.0 if i == PLANK else 50.0 + n})
     return build_db({"units": "kg", "exercises": exercises, "lifts": lifts})
 
 
@@ -53,7 +56,7 @@ def test_classifies_multilingual_names_and_writes_persona_in_language(language, 
 
     judgement, _ = judge_with_model(prompt)
 
-    groups = {c.id: c.muscleGroup for c in judgement.classifications}
+    groups = classified_groups(judgement, exercise_sets(conn))
     assert groups == {i: group for i, (_, group) in EXERCISES.items()}
 
     persona = clean_persona(judgement.persona)
@@ -68,4 +71,7 @@ def test_build_review_end_to_end():
 
     assert usage is not None, "model call failed and the review degraded"
     assert review["persona"] is not None
+    assert review["muscleGroups"], "the muscle group slide was dropped"
     assert abs(sum(g["fraction"] for g in review["muscleGroups"]) - 1) < 0.01
+    # Every exercise here has a clear group: none of it may land in `other`.
+    assert "other" not in {g["muscleGroup"] for g in review["muscleGroups"]}

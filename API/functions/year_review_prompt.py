@@ -62,7 +62,8 @@ and abbreviations: "Sentadilla" and "Kniebeuge" are legs, "Жим лёжа" and
 "ベンチプレス" are chest, "Klimmzüge" and "Dominadas" are back, "OHP" is
 shoulders. Classify by meaning; never translate or rewrite the names. The
 `movementType` hint (push / pull / legs / core / unknown) may help but can be
-wrong or missing. Return every `id` you were given, exactly once.
+wrong or missing. Each exercise has a number `n`: return every `n` you were
+given, exactly once, with its muscle group.
 
 ## 2. Write the lifter's persona
 
@@ -83,6 +84,12 @@ favorite lifts, how consistent they were.
 """.strip()
 
 
+def exercises_to_classify(exercises: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The exercises the model is asked about, in prompt order: exercise
+    number `n` in the prompt is `exercises_to_classify(...)[n - 1]`."""
+    return exercises[:MAX_EXERCISES_TO_CLASSIFY]
+
+
 def build_user_prompt(
     stats: dict[str, Any],
     exercises: list[dict[str, Any]],
@@ -96,9 +103,14 @@ def build_user_prompt(
         "favoriteExercises": [e["name"] for e in stats.get("favoriteExercises") or []],
         "mostImproved": [e["name"] for e in stats.get("mostImproved") or []],
     }
+    # Numbered rather than keyed by the exercise id. Real ids are
+    # `ex-<UUID>`, and a model that has to echo forty opaque characters back
+    # gets some wrong; each one it garbles silently became `other`, up to a
+    # breakdown of 100% `other`. A small integer is copied reliably, and
+    # `exercises_to_classify` maps it back.
     to_classify = [
-        {"id": e["id"], "name": e["name"], "movementType": e["movementType"], "sets": e["sets"]}
-        for e in exercises[:MAX_EXERCISES_TO_CLASSIFY]
+        {"n": n, "name": e["name"], "movementType": e["movementType"], "sets": e["sets"]}
+        for n, e in enumerate(exercises_to_classify(exercises), start=1)
     ]
     sections = [
         "The year's statistics (for the persona only — do not quote numbers):",

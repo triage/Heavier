@@ -16,6 +16,8 @@ from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field
 
+from firebase_functions import logger
+
 from error_logging import log_exception
 from llm_agents import lazy_agent, sonnet_model_settings
 from model_config import CLAUDE_SONNET_MODEL
@@ -27,6 +29,7 @@ from year_review_prompt import (
     MUSCLE_GROUPS,
     SYSTEM_PROMPT,
     build_user_prompt,
+    exercises_to_classify,
 )
 from year_review_stats import compute_year_stats, exercise_sets, muscle_group_breakdown
 
@@ -35,6 +38,11 @@ FUNCTION_NAME = "year_review"
 # Classification of ~150 exercises at ~25 tokens each plus the persona, with room
 # to spare. Thinking is off (see `sonnet_model_settings`), so this is all output.
 MAX_TOKENS_YEAR_REVIEW = 6144
+
+# Below this share of the year's sets classified by the model, the breakdown is
+# mostly the fallback group and says nothing true about the lifter's split, so
+# the slide is dropped instead of shown.
+MIN_CLASSIFIED_SET_SHARE = 0.5
 
 # Version of the `review` object's shape. The client refuses a version it
 # doesn't know rather than rendering a half-understood review.
@@ -45,7 +53,8 @@ assert set(MuscleGroup.__args__) == set(MUSCLE_GROUPS)  # type: ignore[attr-defi
 
 
 class ExerciseClassification(BaseModel):
-    id: str
+    # The exercise's number in the prompt, not its id: see `build_user_prompt`.
+    n: int
     muscleGroup: MuscleGroup
 
 
@@ -116,21 +125,38 @@ def build_review(
         log_exception(FUNCTION_NAME, exc, message=f"{FUNCTION_NAME}: model call failed, omitting its slides")
         return review, None
 
-    review["muscleGroups"] = muscle_group_breakdown(
-        exercises, classified_groups(judgement, exercises), FALLBACK_MUSCLE_GROUP
-    )
+    groups = classified_groups(judgement, exercises)
+    if classified_set_share(exercises, groups) >= MIN_CLASSIFIED_SET_SHARE:
+        review["muscleGroups"] = muscle_group_breakdown(exercises, groups, FALLBACK_MUSCLE_GROUP)
+    else:
+        logger.warn(
+            f"{FUNCTION_NAME}: model classified {len(groups)} of {len(exercises)} exercises; "
+            "omitting the muscle group slide"
+        )
     review["persona"] = clean_persona(judgement.persona)
     return review, usage
 
 
 def classified_groups(judgement: YearReviewJudgement, exercises: list[dict[str, Any]]) -> dict[str, str]:
-    """Exercise id -> muscle group, keeping only ids that were actually asked about.
+    """Exercise id -> muscle group, from the model's numbered answers.
 
-    A model that invents or garbles an id must not be able to add sets to the
-    breakdown; anything it skips falls back to `other` in the breakdown.
+    A number outside the list is ignored, and a repeated one keeps its first
+    answer, so a confused model can't add sets to the breakdown; anything it
+    skips falls back to `other` there.
     """
-    known = {e["id"] for e in exercises}
-    return {c.id: c.muscleGroup for c in judgement.classifications if c.id in known}
+    asked = exercises_to_classify(exercises)
+    groups: dict[str, str] = {}
+    for c in judgement.classifications:
+        if 1 <= c.n <= len(asked):
+            groups.setdefault(asked[c.n - 1]["id"], c.muscleGroup)
+    return groups
+
+
+def classified_set_share(exercises: list[dict[str, Any]], groups: dict[str, str]) -> float:
+    """The share of the year's sets the model actually classified."""
+    total = sum(e["sets"] for e in exercises)
+    classified = sum(e["sets"] for e in exercises if e["id"] in groups)
+    return classified / total if total else 0.0
 
 
 def clean_persona(persona: Persona) -> dict[str, str] | None:
