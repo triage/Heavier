@@ -194,6 +194,79 @@ def test_days_since_last_trained_uses_most_recent_session():
     }
 
 
+def test_token_exercise_does_not_count_as_trained():
+    # 4 push + 1 pull two days ago is a push day; pull (exactly 0.2) still due.
+    history = [_entry(1, ["legs"]), _entry(2, ["push"] * 4 + ["pull"])]
+    assert _recommend(history, push=0.9, pull=0.9, legs=0.1, core=0.1) == ["pull"]
+
+
+def test_summarize_day_threshold_is_strictly_above_the_share():
+    four_to_one = mtr._summarize_day(["push"] * 4 + ["pull"])
+    assert four_to_one["movementTypes"] == ["push"]
+    assert four_to_one["volumeShare"] == {"push": 0.8, "pull": 0.2}
+    three_to_one = mtr._summarize_day(["push"] * 3 + ["pull"])
+    assert three_to_one["movementTypes"] == ["push", "pull"]
+
+
+def test_summarize_day_core_counts_whenever_present_and_is_outside_shares():
+    day = mtr._summarize_day(["push"] * 6 + ["core"] + ["pull"] * 2 + ["unknown"])
+    # Core doesn't dilute the primary shares: pull is 2/8, not 2/9.
+    assert day["volumeShare"] == {"push": 0.75, "pull": 0.25}
+    assert day["movementTypes"] == ["push", "pull", "core"]
+    assert day["volumeCounts"] == {"push": 6, "pull": 2, "core": 1}
+
+
+def test_summarize_day_core_only_and_unknown_only_days():
+    assert mtr._summarize_day(["core", "core"])["movementTypes"] == ["core"]
+    # A day of nothing recognisable is dropped from the history.
+    history = [_entry(1, ["unknown"]), _entry(3, ["legs"])]
+    transformed = mtr._transform_to_day_index(history, TODAY)
+    assert [e["daysAgo"] for e in transformed] == [3]
+
+
+def test_equally_rested_types_prefer_the_lower_volume_one():
+    # Push and pull both last trained 2 days ago; push had far more volume
+    # across the window, so pull wins the tie (not MOVEMENT_TYPES order).
+    history = [
+        _entry(1, ["legs"]),
+        _entry(2, ["push"] * 3 + ["pull"] * 2),
+        _entry(5, ["push"] * 4),
+    ]
+    assert _recommend(history, push=0.9, pull=0.9, legs=0.1, core=0.1) == ["pull"]
+
+
+def test_sets_by_movement_type_outweighs_lift_entries():
+    # Two push exercises at 5 sets each and two pull exercises at 1 set each:
+    # by lifts it's 50/50, by sets pull is only 2/12 and isn't counted.
+    history = [{
+        "date": (TODAY - timedelta(days=2)).strftime("%Y-%m-%d"),
+        "movementTypes": ["push", "push", "pull", "pull"],
+        "setsByMovementType": {"push": 10, "pull": 2},
+    }]
+    day = mtr._transform_to_day_index(history, TODAY)[0]
+    assert day["movementTypes"] == ["push"]
+    assert day["volumeShare"] == {"push": 0.83, "pull": 0.17}
+
+
+def test_invalid_sets_fall_back_to_counting_lifts():
+    for sets in ({}, {"push": 0}, {"push": "3", "unknown": 4}, {"push": True}, None, [1]):
+        day = mtr._summarize_day(["push"] * 4 + ["pull"], sets)
+        assert day["volumeCounts"] == {"push": 4, "pull": 1}, sets
+
+
+def test_models_do_not_see_internal_lift_counts():
+    response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+    with patch.object(mtr, "use_jev", return_value=True), \
+            _jev(return_value=response) as ask:
+        mtr.get_movement_type_recommendation(
+            [_entry(1, ["push"] * 4 + ["pull"])], today=TODAY,
+        )
+    day = json.loads(ask.await_args.args[0])["training_history"][0]
+    assert day["movementTypes"] == ["push"]
+    assert day["volumeShare"] == {"push": 0.8, "pull": 0.2}
+    assert "volumeCounts" not in day
+
+
 def test_recommendation_asks_one_noul_per_type_in_a_single_request():
     response = _noul_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
     with patch.object(mtr, "use_jev", return_value=True), \

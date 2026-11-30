@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "skills": {
+    "rigs": {
+      "source": "mvschwarz/openrig",
+      "ref": "v0.7.22",
+      "sourceType": "github",
+      "skillPath": "skills/rigs/SKILL.md",
+      "computedHash": "f6e61b040dbbc24c5a79a42d73148a0a577ee84480f1a99d88f1e93cc26279ac"
+    }
+  }
+}

@@ -39,9 +39,7 @@ enum LiftsObservableSubject {
         do {
             try fetchedResultsController.performFetch()
             lifts = fetchedResultsController.fetchedObjects ?? []
-            Task {
-                await backfillMovementTypes()
-            }
+            backfill(lifts.compactMap(\.exercise))
             if let sections = fetchedResultsController.sections {
                 self.sections = sections.map {
                     LiftsSection(section: $0)
@@ -50,13 +48,15 @@ enum LiftsObservableSubject {
         } catch { /* noop */}
     }
     
-    @ExerciseDataBackfillActor func backfillMovementTypes() async {
-        let exercisesWithoutMovementTypes = lifts.compactMap {
-            $0.exercise
-        }.filter {
-            $0.movementType == nil
+    /// Reads the exercises now, on their context's thread; only values go to the backfill actor
+    private func backfill(_ exercises: [Exercise]) {
+        let work = ExerciseBackfillWork(exercises)
+        Task {
+            await ExerciseDataBackfillActor.shared.backfillMovementTypesIfNecessary(work.movementType)
         }
-        await ExerciseDataBackfillActor.shared.backfillMovementTypesIfNecessary(exercisesWithoutMovementTypes)
+        Task {
+            await ExerciseDataBackfillActor.shared.backfillMusclesIfNecessary(work.muscles)
+        }
     }
     
     convenience init(
@@ -121,11 +121,7 @@ extension LiftsObservable: NSFetchedResultsControllerDelegate {
                 guard let exercise = inserted.exercise, let liftsToday = exercise.liftsToday() else {
                     return
                 }
-                Task {
-                    if let sendable = ExerciseSendable(exercise: exercise) {
-                        await ExerciseDataBackfillActor.shared.backfillMovementTypeIfNecessary(sendable)
-                    }
-                }
+                backfill([exercise])
                 var previousVolume = liftsToday.volume
                 if let previousDate = exercise.liftsOnPreviousDay() {
                     previousVolume = previousDate.1.volume
