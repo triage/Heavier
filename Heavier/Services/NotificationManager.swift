@@ -44,6 +44,9 @@ final class NotificationManager: NSObject, ObservableObject, NotificationManagin
     /// Category of the remote push sent when a history analysis finishes.
     /// Matches `CATEGORY` in `history_analysis_push.py`.
     static let analysisCompleteCategory = "ANALYSIS_COMPLETE"
+    /// Category of the remote push sent when a Year in Review is ready.
+    /// Matches `YEAR_REVIEW_PUSH.category` in `history_analysis_push.py`.
+    static let yearReviewCompleteCategory = "YEAR_REVIEW_COMPLETE"
     /// Notification identifier for the scheduled workout summary
     static let workoutSummaryNotificationId = "workout_summary_notification"
 
@@ -117,7 +120,13 @@ final class NotificationManager: NSObject, ObservableObject, NotificationManagin
             intentIdentifiers: [],
             options: .customDismissAction
         )
-        UNUserNotificationCenter.current().setNotificationCategories([summary, analysis])
+        let yearReview = UNNotificationCategory(
+            identifier: Self.yearReviewCompleteCategory,
+            actions: [],
+            intentIdentifiers: [],
+            options: .customDismissAction
+        )
+        UNUserNotificationCenter.current().setNotificationCategories([summary, analysis, yearReview])
     }
 
     /// Schedule a workout summary notification for one hour from now

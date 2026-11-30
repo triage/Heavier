@@ -58,10 +58,18 @@ final class YearInReviewService {
     private let exporter: any HistoryExporting
     private let backend: YearInReviewBackend
     private let defaults: UserDefaults
+    private let pushTokenService: PushTokenRegistering
 
     private var watchdog: Task<Void, Never>?
     private var observationStarted: Date?
     private var documentSeen = false
+
+    /// Set once the user has granted notification permission. Until then no
+    /// token is fetched and none is sent.
+    private var pushRequested = false
+    /// The job a token should be registered against, once one is observed.
+    /// Permission and the submit run in parallel, so either can arrive first.
+    private var pushJobId: String?
 
     init(
         year: Int,
@@ -69,6 +77,7 @@ final class YearInReviewService {
         container: NSPersistentContainer = PersistenceController.shared.container,
         exporter: any HistoryExporting,
         backend: YearInReviewBackend? = nil,
+        pushTokenService: PushTokenRegistering? = nil,
         defaults: UserDefaults = .standard
     ) {
         self.year = year
@@ -76,6 +85,7 @@ final class YearInReviewService {
         self.container = container
         self.exporter = exporter
         self.backend = backend ?? FirebaseYearInReviewBackend()
+        self.pushTokenService = pushTokenService ?? PushTokenService(kind: .yearReview)
         self.defaults = defaults
         // A review already on the phone is shown instantly and offline; it is
         // never re-requested.
@@ -219,6 +229,7 @@ final class YearInReviewService {
 
     private func observe(jobId: String) async {
         stopObserving()
+        await registerPushIfNeeded(jobId: jobId)
         observationStarted = Date()
         documentSeen = false
 
@@ -275,6 +286,29 @@ final class YearInReviewService {
             return false
         }
         return true
+    }
+
+    // MARK: - Push
+
+    /// The user granted notification permission: register for the running
+    /// job's push, if a job is already being observed.
+    func enablePushNotification() async {
+        pushRequested = true
+        guard let pushJobId, state == .loading else {
+            return
+        }
+        await pushTokenService.registerIfAuthorized(jobId: pushJobId)
+    }
+
+    /// A job is now being observed: register for its push if permission is
+    /// already granted. Called with the effective id, so a cached submit
+    /// registers against the job that will actually complete.
+    private func registerPushIfNeeded(jobId: String) async {
+        pushJobId = jobId
+        guard pushRequested else {
+            return
+        }
+        await pushTokenService.registerIfAuthorized(jobId: jobId)
     }
 
     private func finish(report: YearInReviewReport) {

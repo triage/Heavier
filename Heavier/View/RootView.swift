@@ -425,6 +425,16 @@ struct RootView: View {
             // report is on screen without the id having to be threaded through.
             notificationCoordinator.pendingAnalysisJobId = nil
         }
+        .onReceive(notificationCoordinator.$pendingYearReviewYear) { year in
+            guard let year else {
+                return
+            }
+            // Opens that year's review whether or not it was auto-presented
+            // already. The service reattaches to the job it left running, so
+            // the finished review is on screen as soon as the listener fires.
+            presentYearInReview(year: year)
+            notificationCoordinator.pendingYearReviewYear = nil
+        }
 #endif
     }
 

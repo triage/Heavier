@@ -25,6 +25,10 @@ class NotificationCoordinator: ObservableObject {
     /// `RootView`, which switches to the analysis tab.
     @Published var pendingAnalysisJobId: String?
 
+    /// The year named by a Year-in-Review-ready push the user tapped. Consumed
+    /// by `RootView`, which opens that year's review.
+    @Published var pendingYearReviewYear: Int?
+
     private init() {}
 
     func handleWorkoutSummaryNotification() {
@@ -33,6 +37,10 @@ class NotificationCoordinator: ObservableObject {
 
     func handleAnalysisCompleteNotification(jobId: String) {
         pendingAnalysisJobId = jobId
+    }
+
+    func handleYearReviewCompleteNotification(year: Int) {
+        pendingYearReviewYear = year
     }
 }
 
@@ -118,6 +126,17 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
            let jobId = userInfo["jobId"] as? String {
             Task { @MainActor in
                 NotificationCoordinator.shared.handleAnalysisCompleteNotification(jobId: jobId)
+            }
+        }
+
+        // The Year-in-Review-ready push, sent by `year_review_worker.py`. FCM
+        // data values are strings, so the year arrives as one.
+        if let notificationType = userInfo["type"] as? String,
+           notificationType == "year_review_complete",
+           let yearString = userInfo["year"] as? String,
+           let year = Int(yearString) {
+            Task { @MainActor in
+                NotificationCoordinator.shared.handleYearReviewCompleteNotification(year: year)
             }
         }
 #endif

@@ -7049,6 +7049,124 @@
         }
       }
     },
+    "Feel free to close the app. We'll send you a notification when your year is ready." : {
+      "comment" : "Year in Review - building screen, notifications allowed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst die App ruhig schließen. Wir benachrichtigen dich, sobald dein Jahr fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cerrar la app. Te enviaremos una notificación cuando tu año esté listo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux fermer l'app. On t'enverra une notification quand ton année sera prête."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi chiudere l'app. Ti invieremo una notifica quando il tuo anno sarà pronto."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを閉じても大丈夫です。準備ができたら通知でお知らせします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱을 닫아도 괜찮아요. 한 해가 준비되면 알림을 보내 드릴게요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode fechar o app. Enviaremos uma notificação quando seu ano estiver pronto."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poți închide aplicația. Îți trimitem o notificare când anul tău e gata."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kan stänga appen. Vi skickar en notis när ditt år är klart."
+          }
+        }
+      }
+    },
+    "Feel free to close the app. Your year will be waiting when you come back." : {
+      "comment" : "Year in Review - building screen, notifications not allowed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst die App ruhig schließen. Dein Jahr wartet auf dich, wenn du zurückkommst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puedes cerrar la app. Tu año te estará esperando cuando vuelvas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu peux fermer l'app. Ton année t'attendra à ton retour."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puoi chiudere l'app. Il tuo anno ti aspetterà al tuo ritorno."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリを閉じても大丈夫です。戻ってきたときに準備ができています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱을 닫아도 괜찮아요. 다시 돌아오면 한 해가 기다리고 있을 거예요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pode fechar o app. Seu ano estará esperando quando você voltar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poți închide aplicația. Anul tău te va aștepta când revii."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kan stänga appen. Ditt år väntar på dig när du kommer tillbaka."
+          }
+        }
+      }
+    },
     "Finding plateaus" : {
       "comment" : "Analysis - progress - detect_plateaus",
       "localizations" : {
@@ -16034,6 +16152,138 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Årssammanfattning"
+          }
+        }
+      }
+    },
+    "yearReview.push.body" : {
+      "comment" : "Body of the push sent when a Year in Review is ready. Named by APNs loc-key from history_analysis_push.py (YEAR_REVIEW_PUSH).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe, um dein Trainingsjahr noch einmal zu erleben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to relive your year of lifting."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para revivir tu año de entrenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche pour revivre ton année d'entraînement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca per rivivere il tuo anno di allenamento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップして1年間のトレーニングを振り返りましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭해서 한 해의 운동을 다시 돌아보세요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para reviver seu ano de treinos."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atinge pentru a retrăi anul tău de antrenament."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tryck för att uppleva ditt träningsår igen."
+          }
+        }
+      }
+    },
+    "yearReview.push.title" : {
+      "comment" : "Title of the push sent when a Year in Review is ready. Named by APNs title-loc-key from history_analysis_push.py (YEAR_REVIEW_PUSH).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Jahresrückblick ist fertig"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Year in Review is ready"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu resumen del año está listo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton bilan de l'année est prêt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo anno in rassegna è pronto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年間の振り返りの準備ができました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "올해 리뷰가 준비됐어요"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua retrospectiva do ano está pronta"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rezumatul anului tău e gata"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Din årssammanfattning är klar"
           }
         }
       }

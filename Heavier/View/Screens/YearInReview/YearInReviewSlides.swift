@@ -21,6 +21,9 @@ import SwiftUI
 struct YearInReviewBuildingSlide: View {
 
     let errorMessage: String?
+    /// Whether a push will announce the finished review — notifications are
+    /// allowed — so the copy can promise one rather than just a return visit.
+    let willNotify: Bool
     let onRetry: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -79,6 +82,30 @@ struct YearInReviewBuildingSlide: View {
 
             Text("Crunching a whole year of lifts…", comment: "Year in Review - shown while the review is being built")
                 .yearInReviewEyebrow()
+
+            closeTheAppHint
+                .yearInReviewBody()
+        }
+    }
+
+    /// Like the analysis's progress screen: there's no need to wait here.
+    @ViewBuilder
+    private var closeTheAppHint: some View {
+        if willNotify {
+            Label {
+                Text(
+                    "Feel free to close the app. We'll send you a notification when your year is ready.",
+                    comment: "Year in Review - building screen, notifications allowed"
+                )
+            } icon: {
+                Image(systemName: "bell.badge.fill")
+            }
+            .labelStyle(.titleAndIcon)
+        } else {
+            Text(
+                "Feel free to close the app. Your year will be waiting when you come back.",
+                comment: "Year in Review - building screen, notifications not allowed"
+            )
         }
     }
 

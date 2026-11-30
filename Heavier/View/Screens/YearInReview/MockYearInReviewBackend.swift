@@ -102,6 +102,7 @@ extension YearInReviewService {
             container: MockAnalysisStore.container(seeded: true),
             exporter: MockHistoryExporter(),
             backend: MockYearInReviewBackend(scenario: scenario),
+            pushTokenService: MockPushTokenRegistrar(),
             defaults: defaults
         )
     }

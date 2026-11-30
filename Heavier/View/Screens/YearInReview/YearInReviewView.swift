@@ -63,6 +63,8 @@ struct YearInReviewView: View {
 
     @State private var service: YearInReviewService
     @State private var currentPage: YearInReviewPage? = .titleCard
+    /// Whether the building page can promise a push when the review is ready.
+    @ObservedObject private var notificationManager = NotificationManager.shared
 
     private let formatter = YearInReviewFormatter()
 
@@ -104,12 +106,11 @@ struct YearInReviewView: View {
         .preferredColorScheme(.dark)
         .sensoryFeedback(.selection, trigger: currentPage)
         .onChange(of: currentPage) { _, page in
-            // Leaving the title card is the consent. `start()` ignores the
-            // call once a build is under way or finished.
+            // Leaving the title card is the consent.
             guard let page, page != .titleCard else {
                 return
             }
-            Task { await service.start() }
+            beginBuilding()
         }
         .task {
             await service.restore()
@@ -133,9 +134,38 @@ struct YearInReviewView: View {
         } else if let report = service.report {
             slide(page, report: report, isActive: isActive)
         } else {
-            YearInReviewBuildingSlide(errorMessage: failureMessage) {
+            YearInReviewBuildingSlide(
+                errorMessage: failureMessage,
+                willNotify: notificationManager.authorizationStatus == .authorized
+            ) {
                 Task { await service.retry() }
             }
+        }
+    }
+
+    /// Starts the build and, alongside it, offers the notification prompt, as
+    /// the analysis does. Neither waits on the other: a slow permission dialog
+    /// must not delay the submit, nor a slow submit the dialog.
+    private func beginBuilding() {
+        switch service.state {
+        case .loading, .complete:
+            // Already under way, or already built: nothing to ask for.
+            return
+        case .idle, .failed:
+            break
+        }
+        Task { await service.start() }
+        Task {
+            // `optIn: false`: permission for the one push this build sends,
+            // not a subscription to workout summaries.
+            await notificationManager.requestPermission(optIn: false)
+            await notificationManager.refreshAuthorizationStatus()
+            // The status rather than the call's result: a user who allowed
+            // notifications earlier sees no dialog at all.
+            guard notificationManager.authorizationStatus == .authorized else {
+                return
+            }
+            await service.enablePushNotification()
         }
     }
 

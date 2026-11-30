@@ -26,7 +26,8 @@ struct YearInReviewServiceTests {
 
     private func makeService(
         _ scenario: MockYearInReviewBackend.Scenario,
-        defaults: UserDefaults? = nil
+        defaults: UserDefaults? = nil,
+        pushRegistrar: MockPushTokenRegistrar = MockPushTokenRegistrar()
     ) -> (YearInReviewService, MockYearInReviewBackend) {
         let backend = MockYearInReviewBackend(scenario: scenario, submitDelay: 0, buildDelay: 0.01)
         let service = YearInReviewService(
@@ -35,6 +36,7 @@ struct YearInReviewServiceTests {
             container: MockAnalysisStore.container(seeded: false),
             exporter: MockHistoryExporter(),
             backend: backend,
+            pushTokenService: pushRegistrar,
             defaults: defaults ?? freshDefaults()
         )
         return (service, backend)
@@ -96,6 +98,32 @@ struct YearInReviewServiceTests {
 
         #expect(backend.submissions.count == 2)
         #expect(backend.submissions[0].jobId != backend.submissions[1].jobId)
+    }
+
+    // MARK: - Push
+
+    @Test func registersForThePushOnceAllowed() async {
+        let registrar = MockPushTokenRegistrar()
+        let (service, backend) = makeService(.success(.sample), pushRegistrar: registrar)
+
+        // Permission answered before the job exists: registration waits for it.
+        await service.enablePushNotification()
+        #expect(registrar.registeredJobIds.isEmpty)
+
+        await service.start()
+        await settle(service)
+
+        #expect(registrar.registeredJobIds == backend.submissions.map(\.jobId))
+    }
+
+    @Test func noPushRegistrationWithoutPermission() async {
+        let registrar = MockPushTokenRegistrar()
+        let (service, _) = makeService(.success(.sample), pushRegistrar: registrar)
+
+        await service.start()
+        await settle(service)
+
+        #expect(registrar.registeredJobIds.isEmpty)
     }
 
     @Test func autoPresentationIsRememberedPerYear() {
