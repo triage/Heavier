@@ -128,6 +128,20 @@ struct YearInReviewServiceTests {
         #expect(registrar.registeredJobIds.isEmpty)
     }
 
+    @Test func resetForgetsTheSavedReviewAndThePresentation() async {
+        let defaults = freshDefaults()
+        let (service, _) = makeService(.success(.sample), defaults: defaults)
+        await service.start()
+        await settle(service)
+        YearInReviewService.markPresented(year: 2026, defaults: defaults)
+
+        YearInReviewService.resetSavedState(year: 2026, defaults: defaults)
+
+        let (reopened, _) = makeService(.success(.sample), defaults: defaults)
+        #expect(reopened.state == .idle)
+        #expect(!YearInReviewService.hasBeenPresented(year: 2026, defaults: defaults))
+    }
+
     @Test func autoPresentationIsRememberedPerYear() {
         let defaults = freshDefaults()
 

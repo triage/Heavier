@@ -52,6 +52,12 @@ class NotificationCoordinator: ObservableObject {
     func requestYearInReview(year: Int) {
         pendingYearInReview = YearInReviewRequest(year: year, opensOnContent: false)
     }
+
+    /// The TestFlight override: open it whatever the season, without using up
+    /// the real automatic presentation.
+    func requestYearInReviewForTesting(year: Int) {
+        pendingYearInReview = YearInReviewRequest(year: year, opensOnContent: false, countsAsPresentation: false)
+    }
 }
 
 /// Which year's review to open, and whether to skip straight past the title
@@ -59,6 +65,9 @@ class NotificationCoordinator: ObservableObject {
 struct YearInReviewRequest: Equatable {
     let year: Int
     let opensOnContent: Bool
+    /// Whether opening it counts as the year's one automatic presentation.
+    /// False only for the TestFlight override.
+    var countsAsPresentation = true
 }
 
 class AppDelegate: NSObject, UIApplicationDelegate {

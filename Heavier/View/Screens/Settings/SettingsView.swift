@@ -16,6 +16,10 @@ struct SettingsView<Manager: NotificationManaging>: View {
 
     @State private var showToast = false
     @State private var toastMessage: String?
+#if !APPCLIP
+    /// TestFlight and Xcode builds only: see `YearInReviewTesterOverride`.
+    @State private var isYearInReviewTestingAvailable = false
+#endif
 
     @ObservedObject private var notificationManager: Manager
     
@@ -138,6 +142,54 @@ struct SettingsView<Manager: NotificationManaging>: View {
         }
     }
 
+#if !APPCLIP
+    /// The year the override opens: the one a review opened today would cover.
+    private var yearInReviewTestingYear: Int {
+        YearInReviewEligibilityService.reviewYear(at: Date())
+    }
+
+    /// Lets a tester open the Year in Review outside December and January, on
+    /// their real lifts, and wipe what that left on the phone afterwards.
+    private var yearInReviewTestingSection: some View {
+        Section {
+            Button {
+                // `RootView` presents it once this sheet has closed.
+                NotificationCoordinator.shared.requestYearInReviewForTesting(year: yearInReviewTestingYear)
+            } label: {
+                Label {
+                    Text("Show Year in Review now", comment: "Settings - TestFlight only - opens the Year in Review out of season")
+                } icon: {
+                    Image(systemName: "gift")
+                }
+            }
+
+            Button(role: .destructive) {
+                YearInReviewService.resetSavedState(year: yearInReviewTestingYear)
+                toastMessage = String(
+                    localized: "Year in Review reset",
+                    comment: "Settings - TestFlight only - toast after clearing the saved Year in Review"
+                )
+                showToast = true
+            } label: {
+                Label {
+                    Text("Reset Year in Review", comment: "Settings - TestFlight only - clears the saved Year in Review")
+                } icon: {
+                    Image(systemName: "arrow.counterclockwise")
+                }
+            }
+        } header: {
+            // A product name: the same in every language.
+            Text(verbatim: "TestFlight")
+        } footer: {
+            Text(
+                // swiftlint:disable:next line_length
+                "Only in test builds. Opens your Year in Review outside December and January, using your real lifts. Reset clears what it saved, so the real one appears in December.",
+                comment: "Settings - TestFlight only - explains the Year in Review testing controls"
+            )
+        }
+    }
+#endif
+
     var body: some View {
         NavigationView {
             Form {
@@ -234,8 +286,18 @@ struct SettingsView<Manager: NotificationManaging>: View {
                         }
                     }
                 }
+#if !APPCLIP
+                if isYearInReviewTestingAvailable {
+                    yearInReviewTestingSection
+                }
+#endif
             }
             .navigationTitle(String(localized: "Settings", comment: "Settings"))
+#if !APPCLIP
+            .task {
+                isYearInReviewTestingAvailable = await YearInReviewTesterOverride.isAvailable()
+            }
+#endif
         }
         .toast(
             isPresenting: $showToast,

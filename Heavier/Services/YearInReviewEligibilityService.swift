@@ -48,15 +48,20 @@ public final class YearInReviewEligibilityService {
     /// The year on offer right now, or `nil` outside review season.
     public func seasonYear() -> Int? {
         let now = dateProvider()
-        let year = calendar.component(.year, from: now)
         switch calendar.component(.month, from: now) {
-        case Constants.seasonOpeningMonth:
-            return year
-        case Constants.seasonClosingMonth:
-            return year - 1
+        case Constants.seasonOpeningMonth, Constants.seasonClosingMonth:
+            return Self.reviewYear(at: now, calendar: calendar)
         default:
             return nil
         }
+    }
+
+    /// The year a review opened at `date` would cover, season or not: the
+    /// year just ended in January, otherwise the current one. The TestFlight
+    /// override uses it to open a review outside the season.
+    public static func reviewYear(at date: Date, calendar: Calendar = .current) -> Int {
+        let year = calendar.component(.year, from: date)
+        return calendar.component(.month, from: date) == Constants.seasonClosingMonth ? year - 1 : year
     }
 
     /// The year to review right now, if it's review season *and* the user

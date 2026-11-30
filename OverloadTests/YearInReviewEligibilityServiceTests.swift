@@ -77,6 +77,14 @@ struct YearInReviewEligibilityServiceTests {
         #expect(service(now: date(2026, 7, 4)).seasonYear() == nil)
     }
 
+    @Test func reviewYearIgnoresTheSeasonForTheTesterOverride() {
+        // November: out of season, but an override reviews the year so far.
+        #expect(YearInReviewEligibilityService.reviewYear(at: date(2026, 11, 30), calendar: calendar) == 2026)
+        #expect(YearInReviewEligibilityService.reviewYear(at: date(2026, 12, 5), calendar: calendar) == 2026)
+        // January still means the year just ended.
+        #expect(YearInReviewEligibilityService.reviewYear(at: date(2027, 1, 5), calendar: calendar) == 2026)
+    }
+
     // MARK: - Interval
 
     @Test func intervalRunsToNowDuringTheYear() {

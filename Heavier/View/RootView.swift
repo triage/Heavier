@@ -167,7 +167,7 @@ struct RootView: View {
     /// sheet's `onDismiss`, once it is really gone.
     private func openYearInReview(_ request: YearInReviewRequest) {
         guard isAnotherModalPresented else {
-            presentYearInReview(year: request.year, opensOnContent: request.opensOnContent)
+            present(request)
             return
         }
         queuedYearInReview = request
@@ -182,10 +182,18 @@ struct RootView: View {
             return
         }
         queuedYearInReview = nil
-        presentYearInReview(year: request.year, opensOnContent: request.opensOnContent)
+        present(request)
     }
 
-    private func presentYearInReview(year: Int, opensOnContent: Bool = false) {
+    private func present(_ request: YearInReviewRequest) {
+        presentYearInReview(
+            year: request.year,
+            opensOnContent: request.opensOnContent,
+            marksPresented: request.countsAsPresentation
+        )
+    }
+
+    private func presentYearInReview(year: Int, opensOnContent: Bool = false, marksPresented: Bool = true) {
         if yearInReviewService != nil {
             if notificationCoordinator.isYearInReviewOnScreen {
                 return
@@ -205,7 +213,9 @@ struct RootView: View {
         guard let service = YearInReviewService.live(year: year, eligibility: yearInReviewEligibilityService) else {
             return
         }
-        YearInReviewService.markPresented(year: year)
+        if marksPresented {
+            YearInReviewService.markPresented(year: year)
+        }
         yearInReviewService = service
     }
 

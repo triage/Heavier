@@ -127,6 +127,15 @@ final class YearInReviewService {
         defaults.set(true, forKey: Constants.presentedKeyPrefix + String(year))
     }
 
+    /// Forgets everything kept on the phone for `year`: the saved review, a
+    /// job in flight, and the auto-presentation. For testers, so a review built
+    /// early doesn't stand in for the real one in December.
+    static func resetSavedState(year: Int, defaults: UserDefaults = .standard) {
+        for prefix in [Constants.reportKeyPrefix, Constants.inFlightJobIdKeyPrefix, Constants.presentedKeyPrefix] {
+            defaults.removeObject(forKey: prefix + String(year))
+        }
+    }
+
     // MARK: - Running
 
     /// Reattaches to a job still running from an earlier launch.
