@@ -16,6 +16,7 @@ import hashlib
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+from utils import unwrap_protobuf_wrappers
 from history_analysis_jobs import (  # noqa: F401 — re-exported for the callable/worker
     MAX_PAYLOAD_BYTES,
     PAYLOAD_DOC,
@@ -63,6 +64,12 @@ def validate_year(year: Any, *, today: date | None = None) -> int:
     `EARLIEST_YEAR` are accepted.
     """
     today = today or datetime.now(timezone.utc).date()
+    # The iOS Firebase SDK sends a Swift `Int` as a protobuf wrapper,
+    # `{"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": "2026"}`,
+    # and the Python SDK passes it through as-is. Unwrap only that shape: a
+    # bare string is still not a year.
+    if isinstance(year, dict) and "@type" in year and "value" in year:
+        year = unwrap_protobuf_wrappers(year)
     # bool is an int subclass; `True` is not a year.
     if isinstance(year, bool) or not isinstance(year, int):
         raise SubmitError("year must be an integer")

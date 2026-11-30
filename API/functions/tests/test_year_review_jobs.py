@@ -40,6 +40,21 @@ def test_validate_year_rejects_future_and_non_integers(year):
         validate_year(year, today=TODAY)
 
 
+def test_validate_year_accepts_the_ios_int64_wrapper():
+    # Exactly what the iOS Firebase SDK sends for a Swift Int.
+    wrapped = {"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": "2026"}
+    assert validate_year(wrapped, today=TODAY) == 2026
+
+
+@pytest.mark.parametrize("wrapped", [
+    {"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": "2030"},
+    {"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": "twenty"},
+])
+def test_validate_year_still_checks_a_wrapped_year(wrapped):
+    with pytest.raises(SubmitError):
+        validate_year(wrapped, today=TODAY)
+
+
 def test_validate_year_allows_new_year_east_of_utc():
     # 31 December in UTC is already 1 January in Tokyo.
     assert validate_year(2027, today=date(2026, 12, 31)) == 2027
