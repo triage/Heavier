@@ -80,7 +80,11 @@ final class FirebaseYearInReviewBackend: YearInReviewBackend {
 
         let params: [String: Any] = [
             "jobId": submission.jobId,
-            "year": submission.year,
+            // As an Int32: the Functions SDK sends a 64-bit Int as a protobuf
+            // `Int64Value` wrapper object, which servers before the fix that
+            // unwraps it refuse as "year must be an integer". A 32-bit
+            // number goes as a plain JSON number, and a year fits easily.
+            "year": Int32(submission.year),
             "through": submission.through,
             "history": submission.history,
             "language": submission.language
