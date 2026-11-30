@@ -138,6 +138,20 @@ Use Swift Testing framework (`@Test` and `#expect`):
 }
 ```
 
+## Calling Cloud Functions from iOS
+
+**The iOS Firebase SDK does not send a Swift `Int` as a JSON number.** A 64-bit integer (`Int`, `Int64`) arrives at a Python callable as a protobuf wrapper object, and the Python SDK passes it through unchanged:
+
+```json
+{"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": "2026"}
+```
+
+So a check like `isinstance(data["year"], int)` rejects every request from the app while passing every unit test that sends a plain `2026`. This has shipped broken twice (`lift_count` in `exercise_name_correction_check`, `year` in `year_review_submit`).
+
+- **Server (always):** unwrap integer fields before validating them, with `utils.unwrap_protobuf_wrappers`. Unwrap only the wrapper shape (a dict with `@type` and `value`); don't coerce free-text fields such as names, even when they look numeric.
+- **Server tests:** for every integer field a callable accepts, include a test that sends the wrapped form above, not just a bare number.
+- **iOS (where it helps):** a value that fits in 32 bits can be sent as `Int32(value)`, which goes as a plain number and works with servers deployed before a fix. Doubles and strings are unaffected.
+
 ## Project Structure
 
 ```
