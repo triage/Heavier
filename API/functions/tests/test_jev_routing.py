@@ -379,3 +379,20 @@ def test_recommendation_falls_back_to_claude_when_jev_fails():
             patch.object(mtr, "_recommend_with_claude", return_value=["pull"]):
         assert mtr.get_movement_type_recommendation([]) == ["pull"]
     log.assert_called_once()
+
+
+def test_both_models_see_the_workout_order_oldest_first():
+    history = [_entry(1, ["pull", "core"]), _entry(2, ["push"]), _entry(3, ["legs"])]
+    response = _recommendation_response(push=0.9, pull=0.1, legs=0.1, core=0.1)
+    with patch.object(mtr, "use_jev", return_value=True), \
+            _jev(return_value=response) as ask:
+        mtr.get_movement_type_recommendation(history, today=TODAY)
+    judged = json.loads(ask.await_args.args[0])
+    assert judged["workout_order"] == [["legs"], ["push"], ["pull", "core"]]
+
+    transformed = mtr._transform_to_day_index(history, TODAY)
+    with patch.object(mtr, "track"), patch.object(mtr, "_AGENT") as agent:
+        agent.return_value.run_sync.return_value.output = mtr.MovementRecommendation(movement_types=["legs"])
+        assert mtr._recommend_with_claude(transformed, None) == ["legs"]
+    prompt = agent.return_value.run_sync.call_args.args[0]
+    assert "legs → push → pull+core" in prompt

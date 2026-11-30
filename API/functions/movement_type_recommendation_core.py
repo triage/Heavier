@@ -61,6 +61,7 @@ class Constants:
 # Mirrors the considerations in the Claude prompt.
 _JEV_RULES = [
     "`training_history` lists past workouts; `daysAgo` is how many days ago each happened (0 = today).",
+    "`workout_order` lists each workout's movement types, oldest first: the user's split as a plain sequence.",
     "Each workout's `movementTypes` lists only the types that were meaningfully trained that day; "
     "`volumeShare` is each of push/pull/legs's share of that day's push/pull/legs sets. "
     "A type with a small share was only lightly worked and is not listed in `movementTypes`.",
@@ -109,8 +110,8 @@ class JevRecommendationQuestions(BaseModel):
 
     next_in_split: JevSplitNext = Field(
         description=(
-            "Looking at the order of the user's past workouts in `training_history` "
-            "(oldest first), which primary movement type comes next in their own "
+            "Looking at `workout_order` (the user's past workouts, oldest first), "
+            "which primary movement type comes next in their own "
             "repeating split? Ignore recovery and the user's notes for this question."
         ),
     )
@@ -121,7 +122,24 @@ class JevRecommendationQuestions(BaseModel):
 
 
 class MovementRecommendation(BaseModel):
-    """Recommended movement types for today's workout."""
+    """Recommended movement types for today's workout.
+
+    The model fills the fields in order, so `split_order` and `next_in_split`
+    come first: stating the user's pattern before choosing keeps Haiku from
+    answering on a hunch. Only `movement_types` is returned to the app.
+    """
+    split_order: str = Field(
+        default="",
+        description=(
+            "The user's repeating order of primary types read from Workout Order, "
+            "e.g. 'push, legs, pull, legs', or 'none' if there is no clear pattern. "
+            "Fixed codes only, no prose."
+        ),
+    )
+    next_in_split: Literal["push", "pull", "legs", "none"] = Field(
+        default="none",
+        description="The primary type that comes next in split_order, or 'none' if there is no clear pattern.",
+    )
     movement_types: list[MovementType] = Field(default_factory=list)
 
 
@@ -221,6 +239,7 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
     days_since = _days_since_last_trained(transformed_training_split)
     state = {
         "training_history": _history_for_model(transformed_training_split),
+        "workout_order": _workout_order(transformed_training_split),
         "days_since_last_trained": days_since,
         "user_notes": _sanitize_user_notes(user_notes),
     }
@@ -297,9 +316,12 @@ def _recommend_with_claude(transformed_training_split: list[dict], user_notes: O
         _history_for_model(transformed_training_split), ensure_ascii=False, indent=2
     )
     recency_summary = _compute_recency_summary(transformed_training_split)
+    workout_order = " → ".join(
+        "+".join(types) for types in _workout_order(transformed_training_split)
+    ) or "No workouts yet."
     user_notes_section = _build_user_notes_section(user_notes)
 
-    prompt = _build_prompt(training_split_for_prompt, recency_summary, user_notes_section)
+    prompt = _build_prompt(training_split_for_prompt, recency_summary, user_notes_section, workout_order)
 
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
@@ -308,7 +330,12 @@ def _recommend_with_claude(transformed_training_split: list[dict], user_notes: O
     return list(result.output.movement_types)
 
 
-def _build_prompt(training_split_json: str, recency_summary: str, user_notes_section: str) -> str:
+def _build_prompt(
+    training_split_json: str,
+    recency_summary: str,
+    user_notes_section: str,
+    workout_order: str,
+) -> str:
     """Build the complete prompt for the model."""
     return f"""
 
@@ -333,8 +360,8 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
     HOW TO DECIDE (in this order):
     1. Never recommend a movement type trained today (daysAgo 0).
     2. If the User Context below states a goal, plan, injury or soreness, follow it.
-    3. Work out the user's own training split from the history: the order they
-       cycle through movement types and how often each one comes up. Splits are
+    3. Work out the user's own training split from Workout Order (below): the
+       order they cycle through movement types and how often each one comes up. Splits are
        often not an even rotation. A user who prioritizes legs may run
        push, legs, pull, legs, training legs twice per cycle. Recommend what comes
        next in THEIR pattern. Do not override their pattern just because another
@@ -342,7 +369,8 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
     4. Check recovery for that choice. Similar movements typically need 48-72 hours
        (2-3 days); a type trained 1 day ago is usually not recovered. If the
        next type in their pattern is not recovered, pick the next one in the
-       pattern that is.
+       pattern that is. Recovery applies to "core" too: do not add core the day
+       after it was trained.
     5. Only when the history is too short or irregular to show a pattern, prefer
        the type trained longest ago. A type absent from the history is fully
        recovered and safe to recommend.
@@ -359,7 +387,8 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
             {{ dayIndex: 1, daysAgo: 3, movementTypes: ["pull"] }},
             {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}
     ]
-    Output: ["legs"]
+    Workout Order: legs → pull → push+core
+    Output: split_order "none", next_in_split "none", movement_types ["legs"]
     Reasoning: push was trained yesterday and is not recovered; legs has rested longer than pull.
 
     Example 2 (a legs-priority split: push, legs, pull, legs):
@@ -372,22 +401,32 @@ def _build_prompt(training_split_json: str, recency_summary: str, user_notes_sec
             {{ dayIndex: 5, daysAgo: 3, movementTypes: ["legs"] }},
             {{ dayIndex: 6, daysAgo: 2, movementTypes: ["pull", "core"] }}
     ]
-    Output: ["legs"]
+    Workout Order: push → legs → pull+core → legs → push → legs → pull+core
+    Output: split_order "push, legs, pull, legs", next_in_split "legs", movement_types ["legs"]
     Reasoning: the user alternates legs with push or pull, so legs comes next and it
     has had 3 days of rest. push has rested longer (4 days), but recommending it would
     break the user's split.
 
-    Return ONLY a JSON array of recommended movement types for today.
-    Example output: ["legs"]
-    Example output: ["pull", "core"]
-
-    Do not include any explanation or additional text. Return only the JSON array.
+    First fill split_order and next_in_split, then movement_types: the movement
+    types recommended for today, e.g. ["legs"] or ["pull", "core"].
 {user_notes_section}
+Workout Order (oldest → newest; "+" joins types trained the same day):
+{workout_order}
+
 Historical Training Split:
 {training_split_json}
 
 {recency_summary}
 """
+
+
+def _workout_order(transformed_training_split: list[dict]) -> list[list[str]]:
+    """Each day's trained types, oldest first: the split laid out as a plain sequence.
+
+    The full history is nested JSON keyed by `dayIndex`; reading a split's
+    order out of it is error-prone for both models, so it is given directly.
+    """
+    return [list(entry["movementTypes"]) for entry in transformed_training_split]
 
 
 def _compute_recency_summary(transformed: list[dict]) -> str:
