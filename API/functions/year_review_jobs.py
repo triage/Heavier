@@ -130,12 +130,20 @@ def check_year_is_reviewable(payload: dict) -> None:
         )
 
 
+# Bump when a change to how reviews are built should replace reviews already
+# built from unchanged data: it is part of the cache key, so the next request
+# runs fresh instead of being handed the old review.
+# 2: exercises are classified by number, not by echoed id (all-`other` bug),
+#    and the persona is written separately from computed facts.
+REVIEW_LOGIC_VERSION = 2
+
+
 def review_fingerprint(payload: dict, year: int, through: str) -> str:
     """Identify a review request by its content, so an unchanged year is not
     paid for twice. `through` is part of the key because it changes the
     per-week average even when no lift has been added.
     """
-    basis = f"{history_fingerprint(payload)}:{year}:{through}"
+    basis = f"{history_fingerprint(payload)}:{year}:{through}:v{REVIEW_LOGIC_VERSION}"
     return hashlib.sha256(basis.encode()).hexdigest()[:32]
 
 
