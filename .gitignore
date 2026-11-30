@@ -22,3 +22,13 @@ Overload.sqlite-shm
 fastlane/README.md
 fastlane/report.xml
 *.pyc
+
+# Machine-local files that tools rewrite on every run. Keep them out of git so
+# the working tree stays clean.
+# - CLAUDE.local.md: personal Claude Code instructions (OpenRig and headroom write here)
+# - AGENTS.md: written entirely by OpenRig when a team launches
+# - openrig-core plugins: copied in by the OpenRig daemon at startup
+CLAUDE.local.md
+AGENTS.md
+.claude/plugins/*openrig-core/
+.codex/plugins/*openrig-core/
