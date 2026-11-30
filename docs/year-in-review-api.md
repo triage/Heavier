@@ -55,9 +55,36 @@ try await Functions.functions()
 ## Observe
 
 `users/{uid}/yearReviews/{jobId}` — same `status` lifecycle as analyses
-(`queued` → `running` → `complete` | `failed`). There is no `progress` array
-and no push notification: a run takes 10–30 seconds. Documents and payloads
-expire after 30 days (TTL on `expiresAt`).
+(`queued` → `running` → `complete` | `failed`). There is no `progress` array:
+a run takes 10–30 seconds. Documents and payloads expire after 30 days (TTL on
+`expiresAt`).
+
+## Push when it's ready
+
+Same mechanism as the analysis (`docs/history-analysis-api.md`), so a user can
+close the app while the review builds:
+
+1. Once notification permission is granted, register the FCM token against the
+   job with **`push_token_register`**, passing `kind: "yearReview"`:
+   `{jobId, token, kind: "yearReview"}`. Without `kind` the token is looked up
+   among analyses, which is what older clients send.
+2. When the review completes, `year_review_worker` sends the push to that token.
+   A failed review sends nothing; the app shows the failure when it is opened.
+
+The payload:
+
+| Field | Value |
+|---|---|
+| `aps.alert.title-loc-key` | `yearReview.push.title` |
+| `aps.alert.loc-key` | `yearReview.push.body` |
+| `aps.category` | `YEAR_REVIEW_COMPLETE` |
+| `data.type` | `year_review_complete` |
+| `data.jobId` | the job id |
+| `data.year` | the reviewed year, as a string |
+
+The two loc keys must exist in the app's string catalog. A token registered after
+the job has already finished gets no push. That's harmless: the app is open, and
+it is watching the job.
 
 ## The `review` object
 

@@ -81,7 +81,20 @@ def year_review_worker(event: firestore_fn.Event[firestore_fn.DocumentSnapshot |
         "finishedAt": datetime.now(timezone.utc),
     })
     _delete_payload(job_ref)
+    _notify(job_ref, year=review["year"])
     logger.info(f"{FUNCTION_NAME}: {job_id} complete")
+
+
+def _notify(job_ref, *, year: int) -> None:
+    """Tell the user their review is ready, if they registered a token.
+
+    Best-effort, like the analysis's: `notify_complete` never raises. The year
+    rides along so a tap can open that year's review even after January has
+    moved the app on to offering a different one.
+    """
+    from history_analysis_push import YEAR_REVIEW_PUSH, notify_complete
+
+    notify_complete(job_ref, kind=YEAR_REVIEW_PUSH, extra_data={"year": str(year)})
 
 
 def _claim(job_ref) -> bool:

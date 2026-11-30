@@ -12,7 +12,12 @@ from conftest import use_real_firebase_modules
 use_real_firebase_modules()
 from firebase_admin import messaging
 
-from history_analysis_push import build_message, notify_complete, send_completion_push
+from history_analysis_push import (
+    YEAR_REVIEW_PUSH,
+    build_message,
+    notify_complete,
+    send_completion_push,
+)
 from push_token_register import PUSH_TOKEN_FIELD
 
 
@@ -145,3 +150,25 @@ def test_notify_swallows_a_failed_read():
             raise RuntimeError("Firestore unavailable")
 
     notify_complete(_ExplodingRef(), send=lambda _m: None)
+
+
+# --------------------------------------------------------------------------
+# Year in Review — same mechanism, its own keys, category, type, and the year
+# --------------------------------------------------------------------------
+
+def test_year_review_push_is_typed_and_carries_the_year():
+    message = build_message(token=TOKEN, job_id=JOB_ID, kind=YEAR_REVIEW_PUSH, extra_data={"year": "2026"})
+
+    assert message.data == {"type": "year_review_complete", "jobId": JOB_ID, "year": "2026"}
+    aps = message.apns.payload.aps
+    assert aps.category == "YEAR_REVIEW_COMPLETE"
+    assert aps.alert.title_loc_key == "yearReview.push.title"
+    assert aps.alert.loc_key == "yearReview.push.body"
+
+
+def test_extra_data_cannot_overwrite_the_routing_fields():
+    message = build_message(token=TOKEN, job_id=JOB_ID, kind=YEAR_REVIEW_PUSH,
+                            extra_data={"type": "analysis_complete", "jobId": "other"})
+
+    assert message.data["type"] == "year_review_complete"
+    assert message.data["jobId"] == JOB_ID

@@ -10,7 +10,7 @@ is called, so no failure in this module may be allowed to reach the worker.
 """
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 from firebase_admin import messaging
 
@@ -33,24 +33,51 @@ CATEGORY = "ANALYSIS_COMPLETE"
 NOTIFICATION_TYPE = "analysis_complete"
 
 
-def build_message(*, token: str, job_id: str) -> messaging.Message:
+class PushKind(NamedTuple):
+    """Everything that differs between the jobs that notify on completion."""
+    title_loc_key: str
+    body_loc_key: str
+    category: str
+    notification_type: str
+
+
+ANALYSIS_PUSH = PushKind(TITLE_LOC_KEY, BODY_LOC_KEY, CATEGORY, NOTIFICATION_TYPE)
+
+# The Year in Review's push, sent by `year_review_worker`. The keys and the
+# category name entries the iOS app registers, exactly as above.
+YEAR_REVIEW_PUSH = PushKind(
+    title_loc_key="yearReview.push.title",
+    body_loc_key="yearReview.push.body",
+    category="YEAR_REVIEW_COMPLETE",
+    notification_type="year_review_complete",
+)
+
+
+def build_message(
+    *,
+    token: str,
+    job_id: str,
+    kind: PushKind = ANALYSIS_PUSH,
+    extra_data: dict[str, str] | None = None,
+) -> messaging.Message:
     """The payload the client's deep link depends on.
 
     `data` carries the routing; the alert carries only keys, so the text is
     resolved on the device against the same catalog the rest of the UI uses.
+    `extra_data` adds routing fields a kind needs (FCM data values are strings).
     """
     return messaging.Message(
         token=token,
-        data={"type": NOTIFICATION_TYPE, "jobId": job_id},
+        data={**(extra_data or {}), "type": kind.notification_type, "jobId": job_id},
         apns=messaging.APNSConfig(
             payload=messaging.APNSPayload(
                 aps=messaging.Aps(
                     alert=messaging.ApsAlert(
-                        title_loc_key=TITLE_LOC_KEY,
-                        loc_key=BODY_LOC_KEY,
+                        title_loc_key=kind.title_loc_key,
+                        loc_key=kind.body_loc_key,
                     ),
                     sound="default",
-                    category=CATEGORY,
+                    category=kind.category,
                 )
             )
         ),
@@ -61,6 +88,8 @@ def send_completion_push(
     job_ref,
     job: dict[str, Any],
     send: Callable[[messaging.Message], Any] = messaging.send,
+    kind: PushKind = ANALYSIS_PUSH,
+    extra_data: dict[str, str] | None = None,
 ) -> None:
     """Notify the owner that this job's report is ready. Never raises.
 
@@ -74,7 +103,7 @@ def send_completion_push(
 
     job_id = job.get("jobId") or getattr(job_ref, "id", "")
     try:
-        send(build_message(token=token, job_id=job_id))
+        send(build_message(token=token, job_id=job_id, kind=kind, extra_data=extra_data))
     except messaging.UnregisteredError:
         # The app was deleted or the token rotated. Keeping it means retrying a
         # token that can never work again.
@@ -104,6 +133,8 @@ def _clear_token(job_ref) -> None:
 def notify_complete(
     job_ref,
     send: Callable[[messaging.Message], Any] = messaging.send,
+    kind: PushKind = ANALYSIS_PUSH,
+    extra_data: dict[str, str] | None = None,
 ) -> None:
     """The worker's entry point, called once the report is stored. Never raises.
 
@@ -115,7 +146,7 @@ def notify_complete(
         snapshot = job_ref.get()
         if not snapshot.exists:
             return
-        send_completion_push(job_ref, snapshot.to_dict() or {}, send=send)
+        send_completion_push(job_ref, snapshot.to_dict() or {}, send=send, kind=kind, extra_data=extra_data)
     except Exception as exc:  # noqa: BLE001 — the report is already stored and paid for
         log_exception(
             FUNCTION_NAME,
