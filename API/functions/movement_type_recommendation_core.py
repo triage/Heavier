@@ -52,6 +52,15 @@ class Constants:
     # starting point as exercise_resolve_movement_type's MIN_CONFIDENCE: tune
     # against the integration cases.
     SPLIT_MIN_CONFIDENCE = 0.5
+    # Fewest consecutive workouts, ending with the latest, that must alternate
+    # between one primary type and others before code treats it as the
+    # user's split (see `_alternating_split_next`). 6 shows the type three
+    # times, each followed by something else, e.g. legs, push, legs, pull,
+    # legs, push. 4 or 5 is too often a coincidence: a push, legs, pull, legs
+    # user who swaps a day can end on legs, push, legs, push, pull, which reads
+    # as "push every other workout". The app sends 14 days of history, so 6
+    # still fits for anyone training 3+ times a week.
+    MIN_ALTERNATING_WORKOUTS = 6
 
 
 # Context for every Jev question, sent as the agent's instructions. The fixed
@@ -226,11 +235,12 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
     """Rank movement types in code from Jev's judgements of split and suitability.
 
     - A type trained today is never recommended.
-    - When Jev confidently reads a repeating split from the history, the
-      suitable primary type (push/pull/legs) likeliest to come next in it
-      anchors the workout, so an uneven split (e.g. push, legs, pull, legs)
-      isn't pushed back into an even rotation. Otherwise the longest-rested
-      suitable primary type does.
+    - When the code detects an alternating split (`_alternating_split_next`),
+      or failing that Jev confidently reads a repeating split from the
+      history, the suitable primary type (push/pull/legs) likeliest to come
+      next in it anchors the workout, so an uneven split (e.g. push, legs,
+      pull, legs) isn't pushed back into an even rotation. Otherwise the
+      longest-rested suitable primary type does.
     - Core is added alongside it when Jev judges core suitable too.
     - When Jev judges nothing suitable, the type Jev scored highest (a
       primary type if any remains) is returned anyway, so the app always gets
@@ -248,6 +258,9 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
         movement_type: getattr(result.output, movement_type) for movement_type in MOVEMENT_TYPES
     }
     split_next = _split_next_probabilities(result)
+    # A split the code detects leads; Jev's read of the split still orders the
+    # rest, and covers patterns the code doesn't recognise.
+    detected_next = _alternating_split_next(transformed_training_split)
 
     def suitable(movement_type: str) -> bool:
         return probabilities[movement_type] >= Constants.SUITABLE_THRESHOLD
@@ -271,7 +284,11 @@ def _recommend_with_jev(transformed_training_split: list[dict], user_notes: Opti
 
     # When the split is clear, likeliest-next first; the sort is stable, so
     # rest still breaks ties.
-    by_preference = sorted(by_rest, key=lambda t: split_next.get(t, 0.0), reverse=True)
+    by_preference = sorted(
+        by_rest,
+        key=lambda t: (t == detected_next, split_next.get(t, 0.0)),
+        reverse=True,
+    )
 
     primary = next(
         (t for t in by_preference if t in PRIMARY_MOVEMENT_TYPES and suitable(t)),
@@ -319,9 +336,12 @@ def _recommend_with_claude(transformed_training_split: list[dict], user_notes: O
     workout_order = " → ".join(
         "+".join(types) for types in _workout_order(transformed_training_split)
     ) or "No workouts yet."
+    next_in_split = _alternating_split_next(transformed_training_split) or "not detected"
     user_notes_section = _build_user_notes_section(user_notes)
 
-    prompt = _build_prompt(training_split_for_prompt, recency_summary, user_notes_section, workout_order)
+    prompt = _build_prompt(
+        training_split_for_prompt, recency_summary, user_notes_section, workout_order, next_in_split
+    )
 
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
         result = _AGENT().run_sync(prompt)
@@ -335,8 +355,13 @@ def _build_prompt(
     recency_summary: str,
     user_notes_section: str,
     workout_order: str,
+    next_in_split: str,
 ) -> str:
-    """Build the complete prompt for the model."""
+    """Build the complete prompt for the model.
+
+    `next_in_split` is the primary type the code found comes next in the
+    user's split, or "not detected".
+    """
     return f"""
 
     You are a strength coach and workout planner.
@@ -360,8 +385,11 @@ def _build_prompt(
     HOW TO DECIDE (in this order):
     1. Never recommend a movement type trained today (daysAgo 0).
     2. If the User Context below states a goal, plan, injury or soreness, follow it.
-    3. Work out the user's own training split from Workout Order (below): the
-       order they cycle through movement types and how often each one comes up. Splits are
+    3. If Next in Split (below) names a type, it has already been worked out from
+       Workout Order: that type comes next in the user's split, so use it as
+       next_in_split. Otherwise, work out the user's own training split from
+       Workout Order: the order they cycle through movement types and how often
+       each one comes up. Splits are
        often not an even rotation. A user who prioritizes legs may run
        push, legs, pull, legs, training legs twice per cycle. Recommend what comes
        next in THEIR pattern. Do not override their pattern just because another
@@ -388,6 +416,7 @@ def _build_prompt(
             {{ dayIndex: 2, daysAgo: 1, movementTypes: ["push", "core"] }}
     ]
     Workout Order: legs → pull → push+core
+    Next in Split: not detected
     Output: split_order "none", next_in_split "none", movement_types ["legs"]
     Reasoning: push was trained yesterday and is not recovered; legs has rested longer than pull.
 
@@ -402,6 +431,7 @@ def _build_prompt(
             {{ dayIndex: 6, daysAgo: 2, movementTypes: ["pull", "core"] }}
     ]
     Workout Order: push → legs → pull+core → legs → push → legs → pull+core
+    Next in Split: legs
     Output: split_order "push, legs, pull, legs", next_in_split "legs", movement_types ["legs"]
     Reasoning: the user alternates legs with push or pull, so legs comes next and it
     has had 3 days of rest. push has rested longer (4 days), but recommending it would
@@ -412,6 +442,8 @@ def _build_prompt(
 {user_notes_section}
 Workout Order (oldest → newest; "+" joins types trained the same day):
 {workout_order}
+
+Next in Split: {next_in_split}
 
 Historical Training Split:
 {training_split_json}
@@ -427,6 +459,51 @@ def _workout_order(transformed_training_split: list[dict]) -> list[list[str]]:
     order out of it is error-prone for both models, so it is given directly.
     """
     return [list(entry["movementTypes"]) for entry in transformed_training_split]
+
+
+def _alternating_split_next(transformed_training_split: list[dict]) -> Optional[str]:
+    """The primary type that comes next when the user trains it every other workout.
+
+    Covers splits like push, legs, pull, legs ("[push|pull], legs"), where a
+    prioritized type is trained twice per cycle. Neither model reliably reads
+    that from the history: both tend to treat it as an even rotation and pick
+    whichever type rested longest. So it is detected here, from fixed codes.
+
+    Each workout is reduced to its primary types (core is an add-on and
+    core-only workouts are skipped). If the second-latest workout was a
+    single type X, the latest didn't include X, and the most recent
+    `Constants.MIN_ALTERNATING_WORKOUTS` or more workouts alternate X / not-X, X comes
+    next. Returns None otherwise, including when the latest workout was X
+    itself: then the next is one of the others, and ranking by rest already
+    picks the one done longest ago.
+    """
+    workouts = [
+        frozenset(t for t in entry["movementTypes"] if t in PRIMARY_MOVEMENT_TYPES)
+        for entry in transformed_training_split
+    ]
+    workouts = [w for w in workouts if w]
+    if len(workouts) < Constants.MIN_ALTERNATING_WORKOUTS:
+        return None
+
+    anchor = workouts[-2]
+    if len(anchor) != 1 or anchor & workouts[-1]:
+        return None
+
+    # Walk back from the latest workout while the alternation holds: the
+    # latest and every other one before it lack the anchor, the ones between
+    # are exactly the anchor.
+    alternating = 0
+    for steps_back, workout in enumerate(reversed(workouts)):
+        is_anchor_slot = steps_back % 2 == 1
+        fits = workout == anchor if is_anchor_slot else not anchor & workout
+        if not fits:
+            break
+        alternating += 1
+
+    if alternating < Constants.MIN_ALTERNATING_WORKOUTS:
+        return None
+    (next_type,) = anchor
+    return next_type
 
 
 def _compute_recency_summary(transformed: list[dict]) -> str:
