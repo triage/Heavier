@@ -8,11 +8,26 @@
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "language", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "yearReviews",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "historyFingerprint", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "language", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [
     {
       "collectionGroup": "analyses",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "yearReviews",
       "fieldPath": "expiresAt",
       "ttl": true,
       "indexes": []

@@ -118,11 +118,15 @@ def _register(request, job_ref):
     import push_token_register as module
 
     original = module.job_document
-    module.job_document = lambda uid, job_id: job_ref
+    module.job_document = lambda uid, job_id, collection: (lookups.append(collection), job_ref)[1]
     try:
         return module.register_token(request)
     finally:
         module.job_document = original
+
+
+# Collections the callable looked jobs up in, most recent last.
+lookups: list[str] = []
 
 
 def test_callable_rejects_an_unauthenticated_caller():
@@ -153,3 +157,36 @@ def test_callable_reports_an_unknown_job_as_not_found():
         _register(_FakeRequest({"jobId": VALID_UUID, "token": VALID_TOKEN}), _FakeJobRef(exists=False))
 
     assert raised.value.code == https_fn.FunctionsErrorCode.NOT_FOUND
+
+
+# --------------------------------------------------------------------------
+# Kind — which collection the job lives in. A fixed code, never a path.
+# --------------------------------------------------------------------------
+
+def test_kind_defaults_to_an_analysis_for_older_clients():
+    _register(_FakeRequest({"jobId": VALID_UUID, "token": VALID_TOKEN}), _FakeJobRef(exists=True))
+
+    assert lookups[-1] == "analyses"
+
+
+def test_year_review_kind_registers_against_the_year_review_job():
+    job_ref = _FakeJobRef(exists=True)
+
+    result = _register(
+        _FakeRequest({"jobId": VALID_UUID, "token": VALID_TOKEN, "kind": "yearReview"}), job_ref
+    )
+
+    assert result == {"ok": True}
+    assert lookups[-1] == "yearReviews"
+    assert job_ref.updates[0][PUSH_TOKEN_FIELD] == VALID_TOKEN
+
+
+@pytest.mark.parametrize("kind", ["payload", "../analyses", "", 7])
+def test_unknown_kind_is_invalid_argument(kind):
+    with pytest.raises(https_fn.HttpsError) as raised:
+        _register(
+            _FakeRequest({"jobId": VALID_UUID, "token": VALID_TOKEN, "kind": kind}),
+            _FakeJobRef(exists=True),
+        )
+
+    assert raised.value.code == https_fn.FunctionsErrorCode.INVALID_ARGUMENT
