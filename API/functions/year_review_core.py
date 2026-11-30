@@ -76,7 +76,7 @@ def judge_with_model(prompt: str) -> tuple[YearReviewJudgement, Any]:
     with track(FUNCTION_NAME, CLAUDE_SONNET_MODEL) as t:
         result = _AGENT().run_sync(prompt)
         t.record(result.usage)
-    usage = result.usage() if callable(result.usage) else result.usage
+    usage = result.usage
     return result.output, usage
 
 
