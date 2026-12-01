@@ -82,6 +82,25 @@ struct RecordLiftIntent: AppIntent {
     
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<LiftEntity?> & ProvidesDialog {
+        // Every way this run can fail is logged (RecordLiftFailureLog), tagged with the
+        // stage it failed in.
+        let tracker = RecordLiftStageTracker()
+        let attemptID = UUID()
+        do {
+            return try await performRecording(tracker: tracker, attemptID: attemptID)
+        } catch {
+            if !tracker.failureLogged {
+                RecordLiftFailureLog.logThrown(error, stage: tracker.stage, attemptID: attemptID, heard: String(message.characters))
+            }
+            throw error
+        }
+    }
+
+    @MainActor
+    private func performRecording(
+        tracker: RecordLiftStageTracker,
+        attemptID: UUID
+    ) async throws -> some IntentResult & ReturnsValue<LiftEntity?> & ProvidesDialog {
         self.reps = nil
         self.sets = nil
         self.weight = nil
@@ -97,7 +116,6 @@ struct RecordLiftIntent: AppIntent {
         // Learns from mis-heard exercise names: this run is recorded as an attempt, and
         // only becomes "successful" once a lift is saved below.
         let corrections = SiriExerciseCorrectionService(context: context)
-        let attemptID = UUID()
         // Send any mishearing checks an earlier run queued but couldn't finish.
         Task { await corrections.sendPendingChecks() }
         // The user's learned mishearings, so the cloud parser can map them.
@@ -107,12 +125,13 @@ struct RecordLiftIntent: AppIntent {
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
-            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed) {
+            if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed, attemptID: attemptID) {
                 // If the voice input was too garbled to understand, re-prompt the user
                 if parsed.inputUnclear == true {
+                    tracker.stage = .reprompt
                     self.message = try await $message.requestValue(.init(stringLiteral: String(localized: "I didn't quite catch that. Could you try again?")))
                     // Re-parse with the new input
-                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed),
+                    if let reparsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed, attemptID: attemptID),
                        reparsed.inputUnclear != true {
                         self.reps = reparsed.reps
                         self.sets = reparsed.sets ?? 1
@@ -123,6 +142,9 @@ struct RecordLiftIntent: AppIntent {
                         nameSource = reparsed.nameSource
                         corrections.notePooled(source: reparsed.nameSource, reparsed.pooledCorrection)
                         spokenUnits = reparsed.spokenUnits
+                    } else {
+                        // Carries on with the raw message as the exercise name.
+                        RecordLiftFailureLog.log(stage: .reprompt, reason: .stillUnclear, outcome: .recovered, attemptID: attemptID, heard: String(message.characters))
                     }
                 } else {
                     self.reps = parsed.reps
@@ -142,6 +164,7 @@ struct RecordLiftIntent: AppIntent {
                 // still counts as an unsuccessful attempt.
                 corrections.recordAttempt(id: attemptID, heardName: nameOriginal ?? self.name)
 
+                tracker.stage = .resolveExercise
                 if let name = self.name {
                     exercise = try await RecordLiftIntent.resolveExercise(
                         name: name,
@@ -172,8 +195,11 @@ struct RecordLiftIntent: AppIntent {
                 HeavierAnalytics.sendEvent("Siri", properties: ["action": "complete", "created": false, "reason": "Will not create"])
                 throw error
             }
+            // Swallowed: the run falls back to resolving the raw message below.
+            RecordLiftFailureLog.logThrown(error, stage: tracker.stage, outcome: .recovered, attemptID: attemptID, heard: String(message.characters))
         }
 
+        tracker.stage = .resolveExercise
         if let exercise = exercise {
             name = exercise.name
         } else {
@@ -192,6 +218,13 @@ struct RecordLiftIntent: AppIntent {
             }
         }
 
+        // `exercise` is implicitly unwrapped; without one the code below would crash.
+        guard exercise != nil else {
+            tracker.fail(.noExercise, attemptID: attemptID, heard: String(message.characters))
+            throw AppIntentError.Unrecoverable.entityNotFound
+        }
+
+        tracker.stage = .requestValues
         if reps == nil {
             self.reps = try await $reps.requestValue(.init(stringLiteral: String(localized: "How many reps?")))
         }
@@ -214,6 +247,7 @@ struct RecordLiftIntent: AppIntent {
 
         let recordedUnits = spokenUnits ?? Settings().units
 
+        tracker.stage = .buildConfirmation
         guard let sets = sets,
               let reps = reps,
               let weight = weight,
@@ -225,6 +259,18 @@ struct RecordLiftIntent: AppIntent {
                 sets: sets,
                 weight: weight
               ) else {
+            let missing = [
+                sets == nil ? "sets" : nil,
+                reps == nil ? "reps" : nil,
+                weight == nil ? "weight" : nil,
+                name == nil ? "name" : nil,
+                exercise.name == nil ? "exercise_name" : nil,
+            ].compactMap { $0 }
+            if missing.isEmpty {
+                tracker.fail(.formatFailed, attemptID: attemptID, detail: weight.map { String($0) })
+            } else {
+                tracker.fail(.missingValue, attemptID: attemptID, detail: missing.joined(separator: ","))
+            }
             throw AppIntentError.Unrecoverable.unknown
         }
         
@@ -241,6 +287,7 @@ struct RecordLiftIntent: AppIntent {
                 corrections.removeCorrection(heardName: nameOriginal)
             }
         }
+        tracker.stage = .confirm
         let confirm: Bool
         do {
             confirm = try await $name.requestConfirmation(for: name, dialog: IntentDialog(stringLiteral: confirmationDialog))
@@ -273,9 +320,12 @@ struct RecordLiftIntent: AppIntent {
         do {
             recommended = try await recommendedLiftService.fetchRecommendation(todayLifts: todayLifts)
         } catch {
-            /* noop */
+            // The lift is still recorded, just without a recommendation.
+            RecordLiftFailureLog.log(stage: .recommendation, reason: .cloudError, outcome: .recovered, error: error, attemptID: attemptID)
         }
-        
+
+        tracker.stage = .save
+
         let lift = Lift(context: context)
         lift.id = UUID()
         lift.timestamp = liftTimestamp
@@ -284,6 +334,7 @@ struct RecordLiftIntent: AppIntent {
         lift.weight = storedWeight
         lift.exercise = exercise
         try context.save() // Save changes on the background context
+        tracker.stage = .result
 
         // Ask whether this run's earlier, failed attempts were Siri mishearing this
         // exercise. Queued first, so a check cut short by Siri suspending the process is
@@ -316,6 +367,8 @@ struct RecordLiftIntent: AppIntent {
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "Siri"])
             return .result(value: entity, dialog: IntentDialog(entity.displayRepresentation.title))
         } else {
+            // The lift was saved; only Siri's response failed.
+            tracker.fail(.entityBuildFailed, attemptID: attemptID)
             throw AppIntentError.Unrecoverable.unknown
         }
     }

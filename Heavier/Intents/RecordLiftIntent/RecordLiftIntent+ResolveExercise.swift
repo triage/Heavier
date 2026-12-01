@@ -87,6 +87,7 @@ extension RecordLiftIntent {
         }
 
         // 5. Disambiguate among partial matches.
+        // A thrown error is logged by the caller (RecordLiftFailureLog), tagged resolve_exercise.
         guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(originalName)) else {
             throw AppIntentError.Unrecoverable.entityNotFound
         }
@@ -99,6 +100,7 @@ extension RecordLiftIntent {
             if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.characters), caseSensitive: true, context: context) {
                 return found
             }
+            RecordLiftFailureLog.log(stage: .resolveExercise, reason: .disambiguationNoMatch, outcome: .recovered, heard: originalName)
             return nil
         }
 
@@ -113,13 +115,14 @@ extension RecordLiftIntent {
             exercise.name = originalName.capitalized
             exercise.id = UUID()
             Task {
+                guard let functions = await HeavierApp.functions else {
+                    RecordLiftFailureLog.log(stage: .addExerciseName, reason: .functionsUnavailable, outcome: .recovered)
+                    return
+                }
                 do {
-                    guard let functions = await HeavierApp.functions else {
-                        throw AppIntentError.Unrecoverable.unknown
-                    }
                     let _ = try await functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
                 } catch {
-                    /* noop */
+                    RecordLiftFailureLog.log(stage: .addExerciseName, reason: .cloudError, outcome: .recovered, error: error)
                 }
             }
             return exercise
@@ -190,8 +193,11 @@ extension RecordLiftIntent {
         // A learned correction can resolve a query that shares no words with any local name.
         guard !candidates.isEmpty || !nameCorrections.isEmpty else { return nil }
 
+        guard let functions = await HeavierApp.functions else {
+            RecordLiftFailureLog.log(stage: .resolveNameCloud, reason: .functionsUnavailable, outcome: .recovered)
+            return nil
+        }
         do {
-            guard let functions = await HeavierApp.functions else { return nil }
             var payload: [String: Any] = [
                 "query": query,
                 "recent_exercises": candidates
@@ -227,6 +233,7 @@ extension RecordLiftIntent {
             }
             return found
         } catch {
+            RecordLiftFailureLog.log(stage: .resolveNameCloud, reason: .cloudError, outcome: .recovered, error: error)
             return nil
         }
     }

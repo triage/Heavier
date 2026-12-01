@@ -18,16 +18,23 @@ extension RecordLiftIntent {
     /// - Parameter pooledSuppressed: Heard names whose pooled correction the user rejected
     ///   (`SiriExerciseCorrectionService.suppressedPooledNames()`). Always sent, even empty: it also
     ///   tells the server this app handles `pooled_correction`.
+    /// - Parameter attemptID: The Siri run this parse belongs to, for failure logging.
+    ///
+    /// Returns nil (and logs why with `RecordLiftFailureLog`) when the cloud parse fails;
+    /// the intent then falls back to treating the message as an exercise name.
     static func resolveParamsFromInput(
         _ message: String,
         context: NSManagedObjectContext? = nil,
         nameCorrections: [[String: String]] = [],
-        pooledSuppressed: [String] = []
+        pooledSuppressed: [String] = [],
+        attemptID: UUID? = nil
     ) async -> ParamsResolved? {
+        guard let functions = await HeavierApp.functions else {
+            RecordLiftFailureLog.log(stage: .parse, reason: .functionsUnavailable, outcome: .recovered, attemptID: attemptID)
+            return nil
+        }
+        let exerciseDict: [String: Any]
         do {
-            guard let functions = await HeavierApp.functions else {
-                return nil
-            }
 
             // Build request payload
             var payload: [String: Any] = ["query": message]
@@ -51,16 +58,28 @@ extension RecordLiftIntent {
             payload["preferredLanguage"] = preferredLanguage
 
             let response = try await functions.httpsCallable("lift_resolve_params").call(payload)
-            guard let exerciseDict = response.data as? [String: Any] else {
+            guard let dict = response.data as? [String: Any] else {
+                RecordLiftFailureLog.log(
+                    stage: .parse,
+                    reason: .badResponseShape,
+                    outcome: .recovered,
+                    attemptID: attemptID,
+                    detail: String(describing: type(of: response.data))
+                )
                 return nil
             }
-            let data = try JSONSerialization.data(withJSONObject: exerciseDict, options: [])
-            let resolved = try JSONDecoder().decode(ParamsResolved.self, from: data)
-            return resolved
+            exerciseDict = dict
         } catch {
-            /* noop */
+            RecordLiftFailureLog.log(stage: .parse, reason: .cloudError, outcome: .recovered, error: error, attemptID: attemptID)
+            return nil
         }
-        return nil
+        do {
+            let data = try JSONSerialization.data(withJSONObject: exerciseDict, options: [])
+            return try JSONDecoder().decode(ParamsResolved.self, from: data)
+        } catch {
+            RecordLiftFailureLog.log(stage: .parse, reason: .decodeError, outcome: .recovered, error: error, attemptID: attemptID)
+            return nil
+        }
     }
 }
 

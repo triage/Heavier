@@ -76,6 +76,7 @@
 		077C81602D1FB580006427A0 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 077C815F2D1FB580006427A0 /* FirebaseCore */; };
 		077C81622D1FB738006427A0 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = 077C81612D1FB738006427A0 /* FirebaseFunctions */; };
 		077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */; };
+		07F1A0D20000000000000001 /* RecordLiftFailureLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07F1A0D10000000000000001 /* RecordLiftFailureLog.swift */; };
 		07E0A1B20000000000000002 /* GoalProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B20000000000000001 /* GoalProgress.swift */; };
 		07E0A1B40000000000000002 /* GoalProgressService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B40000000000000001 /* GoalProgressService.swift */; };
 		07E0A1B30000000000000002 /* Settings.Units+Spoken.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E0A1B30000000000000001 /* Settings.Units+Spoken.swift */; };
@@ -442,6 +443,7 @@
 		076053DE2F390AB10039B72A /* ExerciseLookupShortcutPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseLookupShortcutPhrases.swift; sourceTree = "<group>"; };
 		076053E02F390BB90039B72A /* RecordLiftShortcutPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftShortcutPhrases.swift; sourceTree = "<group>"; };
 		077C1FBB2CEA6DFE00A3EBEE /* RecordLiftIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftIntent.swift; sourceTree = "<group>"; };
+		07F1A0D10000000000000001 /* RecordLiftFailureLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordLiftFailureLog.swift; sourceTree = "<group>"; };
 		07E0A1B20000000000000001 /* GoalProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalProgress.swift; sourceTree = "<group>"; };
 		07E0A1B40000000000000001 /* GoalProgressService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoalProgressService.swift; sourceTree = "<group>"; };
 		07E0A1B30000000000000001 /* Settings.Units+Spoken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Settings.Units+Spoken.swift"; sourceTree = "<group>"; };
@@ -1117,6 +1119,7 @@
 				07E0A1B30000000000000001 /* Settings.Units+Spoken.swift */,
 				07E3EA1F2CF9703B00E02286 /* RecordLiftIntent+ResolveParamsFromInput.swift */,
 				07E3EA1B2CF96F8F00E02286 /* RecordLiftIntentError.swift */,
+				07F1A0D10000000000000001 /* RecordLiftFailureLog.swift */,
 				07E3EA1D2CF96FF400E02286 /* RecordLiftIntent+ResolveExercise.swift */,
 				073150D92CFDFD080090F729 /* Lift+MostRecent.swift */,
 				076053E02F390BB90039B72A /* RecordLiftShortcutPhrases.swift */,
@@ -1611,6 +1614,7 @@
 				4D96B9B319FF303CBDBD1D24 /* FlowLayout.swift in Sources */,
 				074A50732D1522E20094A8E8 /* Lift+ToastRepresentation.swift in Sources */,
 				077DE8732CED9389006C5663 /* RecordLiftIntent.swift in Sources */,
+				07F1A0D20000000000000001 /* RecordLiftFailureLog.swift in Sources */,
 				07E0A1B20000000000000002 /* GoalProgress.swift in Sources */,
 				07E0A1B40000000000000002 /* GoalProgressService.swift in Sources */,
 				07E0A1B30000000000000002 /* Settings.Units+Spoken.swift in Sources */,
