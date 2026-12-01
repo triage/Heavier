@@ -43,6 +43,9 @@ extension RecordLiftIntent {
     /// `fuzzyMatchName` is preserved for backwards compatibility with the legacy
     /// fallback call in `perform()` — when true and no high-confidence cloud result
     /// is available, step 4 is exercised.
+    ///
+    /// `tracker`, when given, is moved to `exercisePrompt` while Siri waits on the user, so
+    /// a cancel or an abandoned prompt isn't reported as "Something went wrong".
     static func resolveExercise(
         name _name: String,
         nameOriginal: String? = nil,
@@ -50,7 +53,8 @@ extension RecordLiftIntent {
         fuzzyMatchName: Bool,
         context: NSManagedObjectContext,
         resolve: IntentParameter<AttributedString>,
-        corrections: SiriExerciseCorrectionService? = nil
+        corrections: SiriExerciseCorrectionService? = nil,
+        tracker: RecordLiftStageTracker? = nil
     ) async throws -> Exercise? {
         let cloudName = _name
         let originalName = nameOriginal ?? _name
@@ -94,17 +98,18 @@ extension RecordLiftIntent {
 
         if matches.count > 0 {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "disambiguate", "name": originalName])
+            await tracker?.enter(.exercisePrompt)
             let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
                 AttributedString($0.name!)
             }, dialog: IntentDialog(stringLiteral: String(localized: "We found a few results for \(originalName). Which one do you want to use?")))
             if let found = try? Exercise.CoreData.findExactMatch(name: String(disambiguated.characters), caseSensitive: true, context: context) {
                 return found
             }
-            RecordLiftFailureLog.log(stage: .resolveExercise, reason: .disambiguationNoMatch, outcome: .recovered, heard: originalName)
             return nil
         }
 
         // 6. Offer to create a new exercise under the user's actual words.
+        await tracker?.enter(.exercisePrompt)
         let shouldCreate = try await resolve.requestConfirmation(
             for: AttributedString(originalName),
             dialog: IntentDialog(stringLiteral: String(localized: "Create a new exercise for \(originalName)?"))

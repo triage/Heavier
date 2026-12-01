@@ -1,98 +1,92 @@
-# Daily Siri record-failure triage agent: plan
+# Siri "Something went wrong": logging and daily triage
 
-Status: proposed. The logging it depends on (step 1) ships in this branch; the
-agent itself (steps 2 to 5) is not built yet.
+Status: built in this branch. The workflow is untested until it runs with real secrets
+and real data (see Rollout).
 
 ## Goal
 
-Once every 24 hours, an agent reads every way `RecordLiftIntent` failed over the
-last day, picks the most frequent failure it can fix in code, and opens a draft
-PR that fixes it. A person reviews and merges; the agent never merges.
+Find and fix every cause of Siri saying **"Something went wrong"** when recording a
+lift with `RecordLiftIntent`, on iOS or in the cloud functions. Re-prompts for
+reps/sets/weight and the parser not understanding the user are normal conversation
+and out of scope.
 
-## 1. The data (done)
+## 1. Logging (iOS)
 
-`RecordLiftFailureLog` (`Heavier/Intents/RecordLiftIntent/RecordLiftFailureLog.swift`)
-logs every failure exit of the intent to two places:
+`RecordLiftFailureLog` + `RecordLiftStageTracker` (`Heavier/Intents/RecordLiftIntent/`).
 
-| Sink | Shape | Used for |
-|---|---|---|
-| Crashlytics non-fatal | domain `RecordLiftIntent.<stage>`, code = reason (stable ints), userInfo = all fields + underlying error | **The agent's source.** One Crashlytics issue per stage+reason, with event samples. No extra setup. |
-| Analytics event `siri_record_failure` | `stage`, `reason`, `outcome`, `error_type/domain/code/description`, `attempt_id`, `detail`, `heard` (each ≤100 chars) | Rates and trends: failures per invocation (`Siri` / `action=invoke`). Needs the BigQuery export to be read by code. |
+"Something went wrong" has two sources, and both are captured:
 
-`outcome` is `failed` (no lift was recorded) or `recovered` (degraded but kept
-going, e.g. `lift_resolve_params` was down and the raw message was used).
+1. **An error thrown out of `perform()`.** Logged with the stage it happened in and a
+   reason code.
+2. **The run being cut short:** a Siri timeout, or the process being killed or
+   crashing. No `catch` runs then, so the tracker keeps the in-flight run (stage,
+   elapsed time, what Siri heard) in `UserDefaults`, and the **next** invocation logs
+   it as `interrupted`.
 
-Stages: `parse`, `reprompt`, `resolve_exercise`, `resolve_name_cloud`,
-`add_exercise_name`, `request_values`, `build_confirmation`, `confirm`,
-`recommendation`, `save`, `result`.
+| Sink | What goes there |
+|---|---|
+| Crashlytics non-fatal | Only "Something went wrong" candidates: `outcome=failed` at a stage that isn't waiting on the user. Domain `RecordLiftIntent.<stage>`, code = reason. Custom keys: `heard` (Siri's input), `error_*`, `elapsed_ms`, `detail`, `attempt_id`. |
+| Analytics `siri_record_failure` | All of the above, plus prompts that threw (usually a cancel), runs abandoned while Siri waited on the user, and cloud problems the intent worked around (`outcome=recovered`). |
+| Analytics `Siri` / `complete` | Now carries `duration_ms`, to see how close successful runs come to Siri's timeout. |
 
-Caveats:
-- Crashlytics uploads non-fatals on the app's next launch, and keeps at most 8
-  per launch on the device. A 24h window will lag slightly. That's fine for triage.
-- `user_declined` and `prompt_threw` are mostly the user saying no or cancelling.
-  The agent watches their *rate*, and only acts if it jumps.
-- Data starts once a build with this logging is in users' hands.
+Not logged: the user declining, `CancellationError`, re-prompts, "didn't understand".
 
-## 2. Where the agent runs: a GitHub Actions cron (recommended)
+Reason codes are Crashlytics grouping keys. Never renumber them once shipped:
+1 functions_unavailable, 2 cloud_error, 3 bad_response_shape, 4 decode_error,
+5 no_exercise, 6 missing_value, 7 format_failed, 8 entity_build_failed,
+9 prompt_threw, 10 save_failed, 11 unexpected_error, 12 interrupted.
 
-Copy the pattern of `.github/workflows/siri-corrections-review.yml`, which already
-runs a daily Claude review with `FIREBASE_SERVICE_ACCOUNT` and `ANTHROPIC_API_KEY`:
+Known caveat: Crashlytics uploads non-fatals on the next app launch, and keeps at most 8
+per launch on the device.
 
-New workflow `siri-failure-triage.yml`:
-1. `schedule: cron '0 11 * * *'` + `workflow_dispatch` (with `dry_run`).
-2. **Skip if a `siri-failure-triage` PR is already open.** One fix in flight at a time.
-3. Authenticate to Google Cloud with `FIREBASE_SERVICE_ACCOUNT`. The account needs the
-   *Firebase Crashlytics Viewer* role, plus *BigQuery Data Viewer* if the Analytics
-   export is used.
-4. `python API/siri_failures/export.py --since 24h > failures.json`: pulls the
-   `RecordLiftIntent.*` issues and their sample events, grouped by stage/reason,
-   with counts, sample `error_description` / `detail` / `heard`, and app versions.
-   With the BigQuery export it also reports failure rate per invocation.
-5. Run `anthropics/claude-code-action` with a fixed prompt (below), on
-   **`macos-latest`** so it can build and run the `HeavierTests` suite with xcodebuild.
-   An Ubuntu runner can't compile the app, so its fixes would be untested.
-6. The agent opens a **draft** PR labelled `siri-failure-triage`, or, if nothing is
-   actionable, files only the daily summary (as a workflow job summary, or an issue it
-   updates).
+A suspect worth checking first: `perform()` waits for the recommendation fetch
+**before** saving the lift. If that call is slow and Siri times out, the lift is lost.
+This shows up as `interrupted` at stage `recommendation`.
 
-### Agent prompt (outline)
+## 2. Daily agent (GitHub Actions, Ubuntu)
 
-- Read `failures.json` and `API/siri_failures/ledger.json`. The ledger lists groups
-  already fixed or ruled out, with PR links, so nothing is proposed twice.
-- Rank groups by `failed` count first, then `recovered`. Skip user-behaviour reasons
-  unless their rate rose more than 2× against the 7-day baseline.
-- Pick **one** group that has a code-level cause. Reproduce it in a unit test in
-  `OverloadTests/` (or `API/functions/tests/` for a server cause, e.g. `cloud_error`
-  from `lift_resolve_params`). Fix it, run the tests, follow `CLAUDE.md`
-  (internationalization, no magic numbers, services out of views, wrapped Int handling).
-- Open a draft PR: the failure group, counts, sample events, root cause, fix, and test
-  evidence. Add the group to the ledger in the same PR.
-- Never merge, never disable tests, never change the logging codes (they're
-  Crashlytics grouping keys).
-- If there's no safe fix, write up the analysis and stop.
+`.github/workflows/siri-failure-triage.yml`, daily at 11:17 UTC, plus manual dispatch
+with `dry_run`.
 
-## 3. Alternative: Claude Code scheduled task
+- Skips while a `siri-failure-triage` PR is open, so there's one fix in flight at a time.
+- Runs `anthropics/claude-code-action` with the instructions in
+  `API/siri_failures/PROMPT.md`:
+  - **iOS data:** Crashlytics via the Firebase MCP server (`firebase-tools mcp`, with the
+    workflow's Google credentials).
+  - **Server data:** `gcloud logging read` on `jsonPayload.event="function_error"`
+    (from `error_logging.py`), plus slow or failing calls to the functions the intent
+    uses.
+  - Picks the top group not already in `API/siri_failures/ledger.json`, reproduces it in
+    a test, fixes it, runs the backend unit tests, and opens a **draft** PR.
+- It can't build iOS on Linux. Its PRs say so, and the local skill verifies them.
+- Tools are restricted to file edits, git, `gh pr`, `gcloud logging read`, pytest and
+  Firebase MCP. Siri transcripts in the data are untrusted text, and the prompt says so.
 
-A Claude Code cloud scheduled task (fresh session per run, daily) could run the same
-prompt. It needs a cloud environment with network access to the Firebase/Crashlytics
-APIs, a credential for them, and the Claude GitHub App on the repo. It's simpler to
-start, but it can't run xcodebuild (Linux), and its secrets live outside the repo's
-existing CI setup. Use it only if the GitHub Actions route is blocked.
+Note: PRs opened with `GITHUB_TOKEN` don't trigger other workflows, so
+`api-unit-tests.yml` won't run on them. The agent and the local skill run the tests
+instead.
+
+## 3. Local verification (`/siri-triage-prs` skill)
+
+`.claude/skills/siri-triage-prs/SKILL.md`. Run on the Mac, e.g. `/loop 1h /siri-triage-prs`.
+
+For each unverified triage PR, the skill:
+- checks it out in a worktree and reviews it against `CLAUDE.md`;
+- builds and runs `HeavierTests` (and the backend tests, if `API/` changed);
+- fixes breakage on the PR branch (three attempts at most);
+- comments `Verified at <sha>` with the results;
+- labels it `siri-triage-verified` and marks it ready for review, or labels it
+  `siri-triage-needs-human`.
+
+It never merges.
 
 ## 4. Rollout
 
-1. Ship an app build with this logging. Check in the Crashlytics console that
-   `RecordLiftIntent.*` non-fatals arrive.
-2. Optional: turn on the Analytics → BigQuery daily export, for rates.
-3. Write `export.py` with tests, and run the workflow with `dry_run=true` for a few
-   days. Read its summaries.
-4. Turn on the cron. Review cadence: merge or close each PR within a day, because the
-   one-open-PR rule otherwise pauses the agent.
-
-## 5. Open decisions
-
-- macOS runner cost (≈10× Linux minutes) vs. untested iOS fixes.
-- Whether server-side causes (cloud function errors) are in scope for the same
-  agent, or only iOS.
-- Whether `heard` (the Siri transcript) should keep going to Crashlytics. It already
-  goes to Analytics in the existing `Siri`/`invoke` event.
+1. Build and test this branch on a Mac (it was written on Linux and hasn't been
+   compiled). Ship it.
+2. Give the `FIREBASE_SERVICE_ACCOUNT` service account **Firebase Crashlytics Viewer**
+   and **Logs Viewer** on `heavier-9266d`.
+3. Once `RecordLiftIntent.*` non-fatals show up in Crashlytics, run
+   `gh workflow run siri-failure-triage.yml -f dry_run=true` and read the job summary.
+4. Let the cron run, and start `/loop 1h /siri-triage-prs` locally. Merge or close each
+   PR promptly: while one is open, the agent pauses.
