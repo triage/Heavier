@@ -1,0 +1,112 @@
+name: Siri failure triage
+
+# Once a day: an agent reads the last 24h of RecordLiftIntent failures (Crashlytics
+# non-fatals `RecordLiftIntent.*`, plus Cloud Functions error logs), picks the most
+# frequent fixable cause of Siri's "Something went wrong", and opens one draft PR
+# labelled `siri-failure-triage`. It runs on Linux, so it can't build the iOS app: a
+# local Claude Code session verifies those PRs with the /siri-triage-prs skill.
+# The agent's instructions: API/siri_failures/PROMPT.md.
+# See docs/superpowers/specs/2026-12-01-siri-record-failure-triage-plan.md.
+#
+# Run by hand: Actions → "Siri failure triage" → Run workflow, or
+#   gh workflow run siri-failure-triage.yml [-f dry_run=true]
+# A dry run writes its findings to the job summary and opens nothing.
+#
+# Needs: secrets.FIREBASE_SERVICE_ACCOUNT with Firebase Crashlytics Viewer and
+# Logs Viewer roles on heavier-9266d, and secrets.ANTHROPIC_API_KEY.
+
+on:
+  schedule:
+    # 11:17 UTC daily. Change this line to change the cadence.
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Write findings to the job summary instead of opening a PR'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: siri-failure-triage
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DRY_RUN: ${{ inputs.dry_run == true }}
+
+    steps:
+      # One fix in flight at a time: merge or close the open PR to let the next one through.
+      - name: Skip if a triage PR is already open
+        id: open
+        run: |
+          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --label siri-failure-triage --state open --json number -q length)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$count" != "0" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::notice::A siri-failure-triage PR is already open; merge or close it first."
+          fi
+
+      - name: Checkout repository
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install backend dependencies
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        run: |
+          cd API/functions
+          python -m venv venv
+          source venv/bin/activate
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Authenticate to Google Cloud
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Set up Node (Firebase MCP server)
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Configure git
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Triage with Claude
+        if: steps.open.outputs.count == '0' || env.DRY_RUN == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Read API/siri_failures/PROMPT.md and follow it exactly.
+            DRY_RUN=${{ env.DRY_RUN }}. Repository: ${{ github.repository }}.
+          claude_args: |
+            --max-turns 120
+            --mcp-config '{"mcpServers":{"firebase":{"command":"npx","args":["-y","firebase-tools","mcp","--dir","${{ github.workspace }}/API"]}}}'
+            --allowedTools "Read,Write,Edit,Glob,Grep,mcp__firebase__*,Bash(gcloud logging read:*),Bash(git:*),Bash(gh pr list:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(gh label create:*),Bash(cd API/functions:*),Bash(source:*),Bash(pytest:*),Bash(python:*),Bash(date:*),Bash(cat:*),Bash(echo:*)"

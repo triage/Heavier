@@ -43,6 +43,9 @@ extension RecordLiftIntent {
     /// `fuzzyMatchName` is preserved for backwards compatibility with the legacy
     /// fallback call in `perform()` — when true and no high-confidence cloud result
     /// is available, step 4 is exercised.
+    ///
+    /// `tracker`, when given, is moved to `exercisePrompt` while Siri waits on the user, so
+    /// a cancel or an abandoned prompt isn't reported as "Something went wrong".
     static func resolveExercise(
         name _name: String,
         nameOriginal: String? = nil,
@@ -50,7 +53,8 @@ extension RecordLiftIntent {
         fuzzyMatchName: Bool,
         context: NSManagedObjectContext,
         resolve: IntentParameter<AttributedString>,
-        corrections: SiriExerciseCorrectionService? = nil
+        corrections: SiriExerciseCorrectionService? = nil,
+        tracker: RecordLiftStageTracker? = nil
     ) async throws -> Exercise? {
         let cloudName = _name
         let originalName = nameOriginal ?? _name
@@ -87,12 +91,14 @@ extension RecordLiftIntent {
         }
 
         // 5. Disambiguate among partial matches.
+        // A thrown error is logged by the caller (RecordLiftFailureLog), tagged resolve_exercise.
         guard let matches = try? context.fetch(Exercise.CoreData.searchFetchRequest(originalName)) else {
             throw AppIntentError.Unrecoverable.entityNotFound
         }
 
         if matches.count > 0 {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "disambiguate", "name": originalName])
+            await tracker?.enter(.exercisePrompt)
             let disambiguated = try await resolve.requestDisambiguation(among: matches.map {
                 AttributedString($0.name!)
             }, dialog: IntentDialog(stringLiteral: String(localized: "We found a few results for \(originalName). Which one do you want to use?")))
@@ -103,6 +109,7 @@ extension RecordLiftIntent {
         }
 
         // 6. Offer to create a new exercise under the user's actual words.
+        await tracker?.enter(.exercisePrompt)
         let shouldCreate = try await resolve.requestConfirmation(
             for: AttributedString(originalName),
             dialog: IntentDialog(stringLiteral: String(localized: "Create a new exercise for \(originalName)?"))
@@ -113,13 +120,14 @@ extension RecordLiftIntent {
             exercise.name = originalName.capitalized
             exercise.id = UUID()
             Task {
+                guard let functions = await HeavierApp.functions else {
+                    RecordLiftFailureLog.log(stage: .addExerciseName, reason: .functionsUnavailable, outcome: .recovered)
+                    return
+                }
                 do {
-                    guard let functions = await HeavierApp.functions else {
-                        throw AppIntentError.Unrecoverable.unknown
-                    }
                     let _ = try await functions.httpsCallable("exercise_add_name").call(["query": exercise.name!])
                 } catch {
-                    /* noop */
+                    RecordLiftFailureLog.log(stage: .addExerciseName, reason: .cloudError, outcome: .recovered, error: error)
                 }
             }
             return exercise
@@ -190,8 +198,11 @@ extension RecordLiftIntent {
         // A learned correction can resolve a query that shares no words with any local name.
         guard !candidates.isEmpty || !nameCorrections.isEmpty else { return nil }
 
+        guard let functions = await HeavierApp.functions else {
+            RecordLiftFailureLog.log(stage: .resolveNameCloud, reason: .functionsUnavailable, outcome: .recovered)
+            return nil
+        }
         do {
-            guard let functions = await HeavierApp.functions else { return nil }
             var payload: [String: Any] = [
                 "query": query,
                 "recent_exercises": candidates
@@ -227,6 +238,7 @@ extension RecordLiftIntent {
             }
             return found
         } catch {
+            RecordLiftFailureLog.log(stage: .resolveNameCloud, reason: .cloudError, outcome: .recovered, error: error)
             return nil
         }
     }
