@@ -1,0 +1,38 @@
+{
+  "batch": "2026-12-02-0311",
+  "min_users": 1,
+  "model": "claude-sonnet-5-5",
+  "considered": [
+    {
+      "pairId": "bc4333d1def119a6f1d7996754491fb9cb7e2a20856f4b7e0d86f3d95c228cd8",
+      "lang": "en"
+    },
+    {
+      "pairId": "5d3b62942558e51f1f7364ed5231e7417b74016059c9edb50871b49d83984353",
+      "lang": "en"
+    }
+  ],
+  "approve": [],
+  "dropped": [
+    {
+      "pairId": "bc4333d1def119a6f1d7996754491fb9cb7e2a20856f4b7e0d86f3d95c228cd8",
+      "lang": "en",
+      "heard": "Seated cable underhand fly",
+      "exercise": "Underhand cable fly",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.85,
+      "reason": "'Seated' is an added variant word, not a mishearing."
+    },
+    {
+      "pairId": "5d3b62942558e51f1f7364ed5231e7417b74016059c9edb50871b49d83984353",
+      "lang": "en",
+      "heard": "standing leg press",
+      "exercise": "B-stance leg press",
+      "users": 1,
+      "confirmations": 1,
+      "lastScore": 0.76,
+      "reason": "'Standing' is not a sound-alike for 'B-stance'; different variant."
+    }
+  ]
+}
