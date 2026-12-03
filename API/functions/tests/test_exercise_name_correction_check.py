@@ -12,7 +12,7 @@ from typesafe_sdk import AsyncTypeSafeClient, Noul, SystemOneResponse
 
 import exercise_name_correction_check_core as core
 import jev_client
-from exercise_name_correction_check_core import Attempt, RequestError, judge_attempts, parse_request
+from exercise_name_correction_check_core import Attempt, RecordedVia, RequestError, judge_attempts, parse_request
 
 
 @pytest.fixture(autouse=True)
@@ -42,12 +42,24 @@ NO = core.Constants.MISHEARING_THRESHOLD - 0.4
 
 
 def test_parse_request_reads_attempts():
-    name, attempts = parse_request({
+    name, attempts, recorded_via = parse_request({
         "exercise_name": " Leg  Curl ",
         "attempts": [{"heard_name": "drag curl", "lift_count": 0, "seconds_before": 40}],
     })
     assert name == "Leg Curl"
     assert attempts == [Attempt(heard_name="drag curl", lift_count=0, seconds_before=40)]
+    # Apps from before `recorded_via` only ever sent Siri recordings.
+    assert recorded_via is RecordedVia.SIRI
+
+
+@pytest.mark.parametrize("code, expected", [("siri", RecordedVia.SIRI), ("app", RecordedVia.APP)])
+def test_parse_request_reads_recorded_via(code, expected):
+    *_, recorded_via = parse_request({
+        "exercise_name": "Beinbeuger",
+        "recorded_via": code,
+        "attempts": [{"heard_name": "Bein Bäuger"}],
+    })
+    assert recorded_via is expected
 
 
 def test_parse_request_unwraps_ios_int64_wrappers():
@@ -55,7 +67,7 @@ def test_parse_request_unwraps_ios_int64_wrappers():
     def wrapped(n):
         return {"@type": "type.googleapis.com/google.protobuf.Int64Value", "value": str(n)}
 
-    _, attempts = parse_request({
+    _, attempts, _ = parse_request({
         "exercise_name": "Seated Leg Curl",
         "attempts": [{"heard_name": "drag curl", "lift_count": wrapped(0), "seconds_before": 40.5}],
     })
@@ -63,7 +75,7 @@ def test_parse_request_unwraps_ios_int64_wrappers():
 
 
 def test_parse_request_keeps_numeric_looking_names_as_strings():
-    exercise_name, attempts = parse_request({
+    exercise_name, attempts, _ = parse_request({
         "exercise_name": "21s",
         "attempts": [{"heard_name": "21", "lift_count": 0}],
     })
@@ -73,7 +85,7 @@ def test_parse_request_keeps_numeric_looking_names_as_strings():
 
 def test_parse_request_caps_attempts():
     raw = [{"heard_name": f"attempt {i}"} for i in range(core.Constants.MAX_ATTEMPTS + 3)]
-    _, attempts = parse_request({"exercise_name": "Leg Curl", "attempts": raw})
+    _, attempts, _ = parse_request({"exercise_name": "Leg Curl", "attempts": raw})
     assert len(attempts) == core.Constants.MAX_ATTEMPTS
 
 
@@ -88,6 +100,8 @@ def test_parse_request_caps_attempts():
     {"exercise_name": "Leg Curl", "attempts": [{"heard_name": "x", "lift_count": True}]},
     {"exercise_name": "Leg Curl", "attempts": [{"heard_name": "x", "seconds_before": "soon"}]},
     {"exercise_name": "x" * (core.Constants.MAX_NAME_LENGTH + 1), "attempts": []},
+    {"exercise_name": "Leg Curl", "attempts": [], "recorded_via": "voice"},
+    {"exercise_name": "Leg Curl", "attempts": [], "recorded_via": 1},
 ])
 def test_parse_request_rejects_malformed(data):
     with pytest.raises(RequestError):
@@ -114,12 +128,27 @@ def test_jev_is_asked_one_noul_with_the_attempt_as_state():
     state, questions = ask.await_args.args
     assert json.loads(state) == {
         "recorded_exercise": "Beinbeuger",
+        "recorded_via": "siri",
         "heard_name": "Bein Bäuger",
         "seconds_before": 30,
         "times_user_recorded_heard_name": 0,
     }
     assert set(questions) == {"is_mishearing"}
     assert isinstance(questions["is_mishearing"], Noul)
+
+
+def test_jev_is_told_when_the_lift_was_recorded_by_hand():
+    with _jev(return_value=_noul(YES)) as ask:
+        judge_attempts("レッグカール", [Attempt(heard_name="レッグカーブ", seconds_before=90)], RecordedVia.APP)
+    state, _ = ask.await_args.args
+    assert json.loads(state)["recorded_via"] == "app"
+
+
+def test_lifts_rule_applies_to_hand_recorded_lifts_too():
+    with _jev() as ask:
+        result = judge_attempts("Leg Curl", [Attempt(heard_name="Leg Press", lift_count=4)], RecordedVia.APP)
+    assert result[0].is_mishearing is False
+    ask.assert_not_called()
 
 
 def test_attempt_with_lifts_is_never_a_correction():
@@ -162,7 +191,7 @@ def test_falls_back_to_claude_when_jev_fails():
             patch.object(core, "_judge_with_claude", return_value=[True, False]) as claude:
         result = judge_attempts("Leg Curl", attempts)
     assert [j.is_mishearing for j in result] == [True, False]
-    claude.assert_called_once_with("Leg Curl", attempts)
+    claude.assert_called_once_with("Leg Curl", attempts, RecordedVia.SIRI)
     assert log.call_args.kwargs["severity"] == "WARNING"
 
 
@@ -193,3 +222,12 @@ def test_ruled_out_attempt_has_no_score():
     with _jev():
         result = judge_attempts("Leg Curl", [Attempt(heard_name="Leg Press", lift_count=2)])
     assert result[0].score is None
+
+
+@pytest.mark.parametrize("recorded_via, phrase", [
+    (RecordedVia.SIRI, "retried with Siri"),
+    (RecordedVia.APP, "by hand in the app"),
+])
+def test_claude_prompt_says_how_the_lift_was_recorded(recorded_via, phrase):
+    prompt = core._claude_prompt("press de banca", [Attempt(heard_name="pres de manca")], recorded_via)
+    assert phrase in prompt

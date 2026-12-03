@@ -38,7 +38,7 @@ stub_firebase_params()
 import pytest
 
 import exercise_name_correction_check as ncc
-from exercise_name_correction_check_core import AttemptJudgement
+from exercise_name_correction_check_core import AttemptJudgement, RecordedVia
 
 JUDGED = [
     AttemptJudgement(heard_name="drag curl", is_mishearing=True, score=0.9),
@@ -127,3 +127,11 @@ def test_hung_firestore_does_not_hold_the_response(record):
     assert elapsed < 2
     assert [c["is_mishearing"] for c in response["corrections"]] == [True, False]
     log.assert_called_once()
+
+
+def test_hand_recorded_lift_is_judged_as_recorded_via_app(record):
+    req = _req()
+    req.data["recorded_via"] = "app"
+    with patch.object(ncc, "judge_attempts", return_value=JUDGED) as judge:
+        ncc.exercise_name_correction_check(req)
+    assert judge.call_args.args[2] is RecordedVia.APP

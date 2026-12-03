@@ -18,6 +18,9 @@ import CoreData
 ///    `Constants.maxAttemptsPerCheck` unsuccessful attempts from the previous
 ///    `Constants.attemptWindow`. The check is sent to the `exercise_name_correction_check`
 ///    cloud function, which judges (with Jev) which attempts were mishearings.
+///    A lift recorded by hand in the app right after failed Siri attempts (the user gave up
+///    on Siri and logged it themselves, `recordManualLift`) queues the same check, marked
+///    `RecordedVia.app`.
 /// 3. Stores each mishearing as an `ExerciseNameCorrection` in Core Data.
 /// 4. Supplies the stored corrections to the Siri name resolvers (`namePayload`), and swaps
 ///    in the learned exercise when Siri hears a known mishearing that has no lifts
@@ -82,6 +85,15 @@ final class SiriExerciseCorrectionService {
         let date: Date
     }
 
+    /// How the lift that ended a run of unsuccessful Siri attempts was recorded. The raw values
+    /// are the cloud's `recorded_via` codes.
+    enum RecordedVia: String, Codable {
+        /// A later Siri run recorded it.
+        case siri
+        /// The user recorded it by hand in the app.
+        case app
+    }
+
     /// A successful recording waiting to be checked against its unsuccessful attempts.
     struct Check: Codable, Equatable {
         struct CheckedAttempt: Codable, Equatable {
@@ -94,6 +106,25 @@ final class SiriExerciseCorrectionService {
         let exerciseName: String
         let attempts: [CheckedAttempt]
         let date: Date
+        /// Optional so checks queued by an earlier version (always Siri) still decode.
+        private let via: RecordedVia?
+
+        /// How the lift was recorded.
+        var recordedVia: RecordedVia { via ?? .siri }
+
+        init(
+            id: UUID,
+            exerciseName: String,
+            attempts: [CheckedAttempt],
+            date: Date,
+            recordedVia: RecordedVia = .siri
+        ) {
+            self.id = id
+            self.exerciseName = exerciseName
+            self.attempts = attempts
+            self.date = date
+            self.via = recordedVia
+        }
     }
 
     /// A correction applied by `correctedExercise`.
@@ -156,7 +187,7 @@ final class SiriExerciseCorrectionService {
     ///
     /// Returns the queued check, or nil when there was nothing to check.
     @discardableResult
-    func recordSuccess(id attemptID: UUID, exerciseName: String) -> Check? {
+    func recordSuccess(id attemptID: UUID, exerciseName: String, recordedVia: RecordedVia = .siri) -> Check? {
         let now = dateProvider()
         let successKey = Self.key(exerciseName)
         let others = recentAttempts()
@@ -175,10 +206,31 @@ final class SiriExerciseCorrectionService {
                     secondsBefore: now.timeIntervalSince($0.date)
                 )
             },
-            date: now
+            date: now,
+            recordedVia: recordedVia
         )
         save(pendingChecks() + [check], forKey: Constants.pendingChecksKey)
         return check
+    }
+
+    /// The user recorded a lift for `exerciseName`, dated `liftDate`, by hand in the app.
+    ///
+    /// Siri failing a few times and the user then logging the lift themselves (fail, fail,
+    /// record by hand) is the same retry streak as a Siri retry that worked: the exercise they
+    /// logged is most likely what Siri kept mishearing. So this queues the same check as
+    /// `recordSuccess`, marked `RecordedVia.app` so the cloud knows the user may also have
+    /// switched exercise. Unsuccessful attempts are cleared either way, so only the first
+    /// lift after a streak is checked.
+    ///
+    /// A lift dated away from now (backfilled history) isn't a retry and changes nothing.
+    ///
+    /// Returns the queued check, or nil when there was nothing to check.
+    @discardableResult
+    func recordManualLift(exerciseName: String, liftDate: Date) -> Check? {
+        guard abs(dateProvider().timeIntervalSince(liftDate)) <= Constants.attemptWindow else {
+            return nil
+        }
+        return recordSuccess(id: UUID(), exerciseName: exerciseName, recordedVia: .app)
     }
 
     // MARK: - Checks
@@ -298,6 +350,9 @@ final class SiriExerciseCorrectionService {
 
     /// The `exercise_name_correction_check` request for `check`.
     ///
+    /// `recorded_via` says whether Siri or the user, by hand, recorded the lift. Servers from
+    /// before it existed ignore it.
+    ///
     /// `pool` is the user's "Help improve Siri recognition" opt-in: when true, the server files the
     /// pairs it judges mishearings, under `preferredLanguage`, for the daily review.
     static func checkPayload(_ check: Check, pool: Bool, preferredLanguage: String) -> [String: Any] {
@@ -310,6 +365,7 @@ final class SiriExerciseCorrectionService {
                     "seconds_before": $0.secondsBefore
                 ] as [String: Any]
             },
+            "recorded_via": check.recordedVia.rawValue,
             "pool": pool,
             "preferredLanguage": preferredLanguage
         ]
