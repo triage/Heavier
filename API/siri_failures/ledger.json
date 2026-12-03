@@ -5,7 +5,7 @@
       "status": "fixing",
       "last_seen_count": 26,
       "first_seen": "2026-12-02",
-      "pr": null,
+      "pr": 173,
       "note": "Callable returned https_fn.Response -> 'Object of type Response is not JSON serializable' (HTTP 500) on every call. iOS logs this as add_exercise_name/cloud_error with outcome recovered."
     }
   }
