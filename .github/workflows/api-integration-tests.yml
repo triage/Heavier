@@ -7,6 +7,13 @@ on:
     paths:
       - 'API/functions/**'
       - '.github/workflows/api-integration-tests.yml'
+  # Called by deploy-firebase.yml on every merge to main, as a gate before deploying.
+  workflow_call:
+    secrets:
+      ANTHROPIC_API_KEY:
+        required: true
+      TYPESAFE_API_KEY:
+        required: true
 
 jobs:
   integration-tests:

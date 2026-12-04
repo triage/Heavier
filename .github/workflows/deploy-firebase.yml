@@ -12,7 +12,18 @@ on:
       - '.github/workflows/deploy-firebase.yml'
 
 jobs:
+  # Both test suites must pass on the merged code before anything is deployed.
+  unit-tests:
+    uses: ./.github/workflows/api-unit-tests.yml
+
+  integration-tests:
+    uses: ./.github/workflows/api-integration-tests.yml
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+
   deploy:
+    needs: [unit-tests, integration-tests]
     runs-on: ubuntu-latest
 
     steps:
