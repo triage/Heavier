@@ -53,6 +53,8 @@ def exercise_name_correction_check(req: https_fn.CallableRequest) -> dict:
 
     Parameters:
         exercise_name: The exercise the user just recorded a lift for.
+        recorded_via: Optional. "siri" (the default) when a later Siri attempt
+            recorded it, "app" when the user recorded it by hand in the app.
         attempts: Up to 5 failed attempts from the previous 5 minutes, each
             `{heard_name, lift_count, seconds_before}`.
         pool: Optional. True when the user opted in to sharing mishearings;
@@ -64,7 +66,7 @@ def exercise_name_correction_check(req: https_fn.CallableRequest) -> dict:
         per attempt in request order. The app keeps the corrections judged true.
     """
     try:
-        exercise_name, attempts = parse_request(req.data)
+        exercise_name, attempts, recorded_via = parse_request(req.data)
     except RequestError as e:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INVALID_ARGUMENT,
@@ -72,7 +74,7 @@ def exercise_name_correction_check(req: https_fn.CallableRequest) -> dict:
         )
 
     try:
-        judgements = judge_attempts(exercise_name, attempts)
+        judgements = judge_attempts(exercise_name, attempts, recorded_via)
     except Exception as e:
         raise https_fn.HttpsError(
             code=https_fn.FunctionsErrorCode.INTERNAL,

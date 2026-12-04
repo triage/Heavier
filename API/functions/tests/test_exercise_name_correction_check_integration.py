@@ -16,7 +16,7 @@ from unittest.mock import patch
 import pytest
 
 import exercise_name_correction_check_core as core
-from exercise_name_correction_check_core import Attempt, judge_attempts
+from exercise_name_correction_check_core import Attempt, RecordedVia, judge_attempts
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
 TYPESAFE_API_KEY = os.environ.get("TYPESAFE_API_KEY")
@@ -44,8 +44,8 @@ def backend(request):
             yield request.param
 
 
-def _judge(recorded: str, heard: str) -> bool:
-    [judgement] = judge_attempts(recorded, [Attempt(heard_name=heard, seconds_before=45)])
+def _judge(recorded: str, heard: str, recorded_via: RecordedVia = RecordedVia.SIRI) -> bool:
+    [judgement] = judge_attempts(recorded, [Attempt(heard_name=heard, seconds_before=45)], recorded_via)
     return judgement.is_mishearing
 
 
@@ -98,3 +98,39 @@ def test_mishearings_are_learned(backend, recorded, heard):
 )
 def test_different_exercises_are_not_learned(backend, recorded, heard):
     assert _judge(recorded, heard) is False, _explain(backend, recorded, heard)
+
+
+# Siri failed, then the user recorded the lift by hand in the app.
+
+
+@pytest.mark.parametrize(
+    "recorded, heard",
+    [
+        ("leg curl", "drag curl"),
+        ("lat pulldown", "let pull down"),
+        # German
+        ("Beinbeuger", "Bein Bäuger"),
+        # Spanish
+        ("press de banca", "pres de manca"),
+        # Japanese
+        ("レッグカール", "レッグカーブ"),
+    ],
+)
+def test_mishearings_are_learned_from_hand_recorded_lifts(backend, recorded, heard):
+    assert _judge(recorded, heard, RecordedVia.APP) is True, _explain(backend, recorded, heard)
+
+
+@pytest.mark.parametrize(
+    "recorded, heard",
+    [
+        # Gave up on Siri and logged something else.
+        ("bench press", "deadlift"),
+        ("leg curl", "bicep curl"),
+        # German
+        ("Kreuzheben", "Bankdrücken"),
+        # Russian
+        ("становая тяга", "жим лёжа"),
+    ],
+)
+def test_switching_exercise_after_siri_fails_is_not_learned(backend, recorded, heard):
+    assert _judge(recorded, heard, RecordedVia.APP) is False, _explain(backend, recorded, heard)

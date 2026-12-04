@@ -20,6 +20,10 @@ struct SiriExerciseCorrectionServiceTests {
         static let tooManyAttempts = 8
         /// The most attempts one check carries.
         static let maxAttemptsPerCheck = 5
+        /// Time between the last failed Siri attempt and the user saving the lift by hand.
+        static let manualEntryGap: TimeInterval = 90
+        /// How far back a backfilled lift is dated: yesterday's workout.
+        static let backfillAge: TimeInterval = 24 * 60 * 60
     }
 
     /// Mutable clock so a test can move "now" between calls.
@@ -152,6 +156,93 @@ struct SiriExerciseCorrectionServiceTests {
 
         #expect(check?.attempts.count == Constants.maxAttemptsPerCheck)
         #expect(check?.attempts.last?.heardName == "attempt \(Constants.tooManyAttempts - 1)")
+    }
+
+    // MARK: - Recorded by hand after failed Siri attempts
+
+    @Test func manualLiftAfterFailedSiriAttemptsQueuesAppCheck() throws {
+        let clock = Clock()
+        let service = makeService(context: createContext(), clock: clock)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+        clock.now += Constants.shortGap
+        service.recordAttempt(id: UUID(), heardName: "drag curls")
+        clock.now += Constants.manualEntryGap
+
+        let check = try #require(service.recordManualLift(exerciseName: "Leg Curl", liftDate: clock.now))
+
+        typealias CheckedAttempt = SiriExerciseCorrectionService.Check.CheckedAttempt
+        #expect(check.recordedVia == .app)
+        #expect(check.exerciseName == "Leg Curl")
+        #expect(check.attempts == [
+            CheckedAttempt(heardName: "drag curl", liftCount: 0, secondsBefore: Constants.shortGap + Constants.manualEntryGap),
+            CheckedAttempt(heardName: "drag curls", liftCount: 0, secondsBefore: Constants.manualEntryGap),
+        ])
+        #expect(service.pendingChecks() == [check])
+        #expect(service.recentAttempts().isEmpty)
+    }
+
+    @Test func onlyTheFirstManualLiftAfterAStreakIsChecked() {
+        let service = makeService(context: createContext())
+        service.recordAttempt(id: UUID(), heardName: "Bein Bäuger")
+
+        #expect(service.recordManualLift(exerciseName: "Beinbeuger", liftDate: Constants.start) != nil)
+        #expect(service.recordManualLift(exerciseName: "Beinbeuger", liftDate: Constants.start) == nil)
+        #expect(service.pendingChecks().count == 1)
+    }
+
+    @Test func manualLiftWithoutFailedAttemptsQueuesNothing() {
+        let service = makeService(context: createContext())
+
+        #expect(service.recordManualLift(exerciseName: "Leg Curl", liftDate: Constants.start) == nil)
+        #expect(service.pendingChecks().isEmpty)
+    }
+
+    @Test func backfilledManualLiftLeavesAttemptsAlone() {
+        let clock = Clock()
+        let service = makeService(context: createContext(), clock: clock)
+        service.recordAttempt(id: UUID(), heardName: "レッグカーブ")
+        clock.now += Constants.shortGap
+
+        let yesterday = clock.now.addingTimeInterval(-Constants.backfillAge)
+        #expect(service.recordManualLift(exerciseName: "レッグカール", liftDate: yesterday) == nil)
+        #expect(service.pendingChecks().isEmpty)
+        #expect(service.recentAttempts().map(\.heardName) == ["レッグカーブ"])
+    }
+
+    @Test func manualLiftMishearingsAreStored() async {
+        let context = createContext()
+        createExercise("Leg Curl", liftCount: 3, context: context)
+        let checker = FakeChecker()
+        let service = makeService(context: context, checker: checker)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+        service.recordManualLift(exerciseName: "Leg Curl", liftDate: Constants.start)
+
+        await service.sendPendingChecks()
+
+        #expect(checker.sent.map(\.recordedVia) == [.app])
+        #expect(corrections(context) == ["drag curl": "Leg Curl"])
+    }
+
+    @Test func siriSuccessIsRecordedViaSiri() throws {
+        let service = makeService(context: createContext())
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+
+        let check = try #require(service.recordSuccess(id: UUID(), exerciseName: "Leg Curl"))
+
+        #expect(check.recordedVia == .siri)
+    }
+
+    @Test func checkQueuedBeforeRecordedViaDecodesAsSiri() throws {
+        let defaults = makeDefaults()
+        let legacy = """
+        [{"id":"\(UUID().uuidString)","exerciseName":"Leg Curl","date":\(Constants.start.timeIntervalSinceReferenceDate),
+          "attempts":[{"heardName":"drag curl","liftCount":0,"secondsBefore":\(Constants.shortGap)}]}]
+        """
+        defaults.set(Data(legacy.utf8), forKey: "SiriExerciseCorrection.pendingChecks")
+
+        let checks = makeService(context: createContext(), defaults: defaults).pendingChecks()
+
+        #expect(checks.map(\.recordedVia) == [.siri])
     }
 
     @Test func confirmedMishearingsAreStored() async {
@@ -299,6 +390,19 @@ struct SiriExerciseCorrectionServiceTests {
         #expect(payload["exercise_name"] as? String == "Leg Curl")
         let attempts = payload["attempts"] as? [[String: Any]]
         #expect(attempts?.first?["heard_name"] as? String == "drag curl")
+        #expect(payload["recorded_via"] as? String == "siri")
+    }
+
+    @Test func checkPayloadSaysWhenRecordedInTheApp() {
+        let check = SiriExerciseCorrectionService.Check(
+            id: UUID(),
+            exerciseName: "Leg Curl",
+            attempts: [.init(heardName: "drag curl", liftCount: 0, secondsBefore: Constants.manualEntryGap)],
+            date: Constants.start,
+            recordedVia: .app
+        )
+        let payload = SiriExerciseCorrectionService.checkPayload(check, pool: false, preferredLanguage: "en")
+        #expect(payload["recorded_via"] as? String == "app")
     }
 
     @Test func checkPayloadPoolOff() {

@@ -166,6 +166,10 @@ struct LiftView: View {
             // This cancels any existing notification and reschedules
             NotificationManager.shared.scheduleWorkoutSummaryNotification()
 
+            if mode == .creating {
+                learnFromSiriRetries()
+            }
+
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "UI"])
             Task {
@@ -176,6 +180,19 @@ struct LiftView: View {
         } catch (_) {
             print("error saving")
         }
+    }
+
+    /// A new lift was just recorded by hand. If Siri failed to record it moments ago, ask the
+    /// cloud whether those attempts were Siri mishearing this exercise, so a later Siri run
+    /// gets it right (`SiriExerciseCorrectionService.recordManualLift`).
+    private func learnFromSiriRetries() {
+#if !APPCLIP
+        guard let exerciseName = exercise.name else { return }
+        let corrections = SiriExerciseCorrectionService(context: PersistenceController.shared.container.viewContext)
+        if corrections.recordManualLift(exerciseName: exerciseName, liftDate: dateObserved.value) != nil {
+            Task { await corrections.sendPendingChecks() }
+        }
+#endif
     }
 
 #if !APPCLIP
@@ -223,6 +240,7 @@ struct LiftView: View {
             presented.toggle()
 
             NotificationManager.shared.scheduleWorkoutSummaryNotification()
+            learnFromSiriRetries()
             UserFeatureMessaging.shared.userDidInteract()
             HeavierAnalytics.sendEvent("Lift", properties: ["action": "recorded", "source": "speech"])
             Task {

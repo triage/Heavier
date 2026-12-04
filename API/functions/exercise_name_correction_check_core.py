@@ -2,7 +2,9 @@
 
 The app calls this after the user confirms a Siri-recorded lift, sending the
 exercise name that finally worked plus up to five attempts from the previous
-five minutes that did not. For each attempt the answer is whether the name Siri
+five minutes that did not. It also calls it when Siri failed and the user then
+recorded the lift by hand in the app (`recorded_via` "app"): fail, fail, then
+log it themselves is the same retry streak, ended a different way. For each attempt the answer is whether the name Siri
 heard was a speech-recognition mishearing of that exercise ("drag curl" for
 "leg curl"), as opposed to an unrelated retry: the user changing exercise,
 fixing the weight, or giving up on a different lift. Attempts judged yes become
@@ -24,6 +26,7 @@ when Jev fails, judging the remaining attempts in a single call.
 from __future__ import annotations
 
 import json
+from enum import Enum
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -52,6 +55,16 @@ class Constants:
     # rest >= 0.83). 0.5 sits in that gap with margin on both sides; recheck
     # those numbers before moving it or pinning a new Jev model.
     MISHEARING_THRESHOLD = 0.5
+
+
+class RecordedVia(str, Enum):
+    """How the lift that ended the failed attempts was recorded (the app's `recorded_via`)."""
+
+    # A later Siri attempt worked.
+    SIRI = "siri"
+    # The user gave up on Siri and recorded it by hand in the app. They may also
+    # have switched to a different exercise, so this is weaker evidence.
+    APP = "app"
 
 
 class Attempt(BaseModel):
@@ -100,11 +113,22 @@ def _unwrap_number(value: Any) -> Any:
     return value
 
 
-def parse_request(data: Any) -> tuple[str, list[Attempt]]:
-    """Validate the callable's payload into the recorded name and its attempts."""
+def _recorded_via(value: Any) -> RecordedVia:
+    """The `recorded_via` code; Siri when absent (apps from before it existed)."""
+    if value is None:
+        return RecordedVia.SIRI
+    try:
+        return RecordedVia(value)
+    except ValueError:
+        raise RequestError(f"recorded_via must be one of {[v.value for v in RecordedVia]}") from None
+
+
+def parse_request(data: Any) -> tuple[str, list[Attempt], RecordedVia]:
+    """Validate the callable's payload into the recorded name, its attempts and how it was recorded."""
     if not isinstance(data, dict):
         raise RequestError("request must be an object")
     exercise_name = _clean_name(data.get("exercise_name"), "exercise_name")
+    recorded_via = _recorded_via(data.get("recorded_via"))
 
     raw_attempts = data.get("attempts")
     if not isinstance(raw_attempts, list):
@@ -127,7 +151,7 @@ def parse_request(data: Any) -> tuple[str, list[Attempt]]:
             lift_count=lift_count,
             seconds_before=seconds_before,
         ))
-    return exercise_name, attempts
+    return exercise_name, attempts, recorded_via
 
 
 def _ruled_out_in_code(exercise_name: str, attempt: Attempt) -> bool:
@@ -135,7 +159,11 @@ def _ruled_out_in_code(exercise_name: str, attempt: Attempt) -> bool:
     return attempt.lift_count > 0 or attempt.heard_name.casefold() == exercise_name.casefold()
 
 
-def judge_attempts(exercise_name: str, attempts: list[Attempt]) -> list[AttemptJudgement]:
+def judge_attempts(
+    exercise_name: str,
+    attempts: list[Attempt],
+    recorded_via: RecordedVia = RecordedVia.SIRI,
+) -> list[AttemptJudgement]:
     """One judgement per attempt, in the order given."""
     candidates = [a for a in attempts if not _ruled_out_in_code(exercise_name, a)]
     verdicts: dict[int, bool] = {}
@@ -143,7 +171,7 @@ def judge_attempts(exercise_name: str, attempts: list[Attempt]) -> list[AttemptJ
     if candidates:
         try:
             for attempt in candidates:
-                scores[id(attempt)] = jev_mishearing_probability(exercise_name, attempt)
+                scores[id(attempt)] = jev_mishearing_probability(exercise_name, attempt, recorded_via)
             verdicts = {key: score >= Constants.MISHEARING_THRESHOLD for key, score in scores.items()}
         except Exception as e:  # noqa: BLE001 — any Jev failure falls back to Claude
             log_exception(
@@ -152,7 +180,7 @@ def judge_attempts(exercise_name: str, attempts: list[Attempt]) -> list[AttemptJ
                 message=f"{FUNCTION_NAME}: Jev failed; falling back to Claude",
                 severity="WARNING",
             )
-            claude = _judge_with_claude(exercise_name, candidates)
+            claude = _judge_with_claude(exercise_name, candidates, recorded_via)
             verdicts = {id(a): v for a, v in zip(candidates, claude)}
             scores = {}
 
@@ -175,8 +203,12 @@ _JEV_INSTRUCTIONS = "\n".join([
     "`recorded_exercise` is the exercise the user finally recorded.",
     "`heard_name` is what Siri transcribed on an attempt that failed shortly before; "
     "`seconds_before` is how long before the recording it happened.",
+    "`recorded_via` is how `recorded_exercise` was recorded: `siri` when a later Siri attempt worked, "
+    "`app` when the user gave up on Siri and recorded it by hand in the app.",
     "`times_user_recorded_heard_name` is how often this user has ever recorded `heard_name`: "
-    "they have never done it, then retried and recorded `recorded_exercise` within seconds.",
+    "they have never done it, then recorded `recorded_exercise` shortly after.",
+    "With `app` the user may also have changed their mind and recorded a different exercise, "
+    "so judge by sound alone and do not assume the attempt was for `recorded_exercise`.",
     "Names can be in any language or script (e.g. \"leg curl\", \"Beinbeuger\", \"レッグカール\", \"сгибание ног\").",
     "Judge by sound: Siri often turns what was said into a different phrase, sometimes one that is itself "
     "a real exercise name (\"leg curl\" heard as \"drag curl\"). If `heard_name` sounds like "
@@ -209,10 +241,15 @@ _JEV_AGENT = jev_client.lazy_jev_agent(
 )
 
 
-def jev_mishearing_probability(exercise_name: str, attempt: Attempt) -> float:
+def jev_mishearing_probability(
+    exercise_name: str,
+    attempt: Attempt,
+    recorded_via: RecordedVia = RecordedVia.SIRI,
+) -> float:
     """Jev's probability (0..1) that `attempt` was a mishearing of `exercise_name`."""
     prompt = json.dumps({
         "recorded_exercise": exercise_name,
+        "recorded_via": recorded_via.value,
         "heard_name": attempt.heard_name,
         "seconds_before": attempt.seconds_before,
         # Always 0 here: attempts that matched an exercise with lifts are ruled
@@ -239,7 +276,17 @@ _CLAUDE_AGENT = lazy_agent(
 )
 
 
-def _claude_prompt(exercise_name: str, attempts: list[Attempt]) -> str:
+_CLAUDE_HOW_RECORDED = {
+    RecordedVia.SIRI: "The user has never recorded any of these attempted names, and retried with Siri within seconds.",
+    RecordedVia.APP: (
+        "The user has never recorded any of these attempted names. Siri never worked: the user gave up and "
+        "recorded the exercise by hand in the app, so they may also have switched to a different exercise. "
+        "Judge by sound alone."
+    ),
+}
+
+
+def _claude_prompt(exercise_name: str, attempts: list[Attempt], recorded_via: RecordedVia = RecordedVia.SIRI) -> str:
     listed = "\n".join(
         f"{i + 1}. {json.dumps(a.heard_name, ensure_ascii=False)}"
         for i, a in enumerate(attempts)
@@ -249,7 +296,7 @@ The user finally recorded this exercise: {json.dumps(exercise_name, ensure_ascii
 Shortly before, these attempts failed. Each is what Siri transcribed:
 {listed}
 
-The user has never recorded any of these attempted names, and retried within seconds.
+{_CLAUDE_HOW_RECORDED[recorded_via]}
 
 For each attempt, answer true if it is most likely Siri mis-transcribing the user saying the recorded exercise:
 judge by sound. Siri often turns what was said into a different phrase, sometimes one that is itself a real exercise
@@ -270,9 +317,13 @@ Examples:
 Return is_mishearing as a list with exactly {len(attempts)} booleans, in the order listed."""
 
 
-def _judge_with_claude(exercise_name: str, attempts: list[Attempt]) -> list[bool]:
+def _judge_with_claude(
+    exercise_name: str,
+    attempts: list[Attempt],
+    recorded_via: RecordedVia = RecordedVia.SIRI,
+) -> list[bool]:
     with track(FUNCTION_NAME, CLAUDE_HAIKU_MODEL) as t:
-        result = _CLAUDE_AGENT().run_sync(_claude_prompt(exercise_name, attempts))
+        result = _CLAUDE_AGENT().run_sync(_claude_prompt(exercise_name, attempts, recorded_via))
         t.record(result.usage)
     verdicts = result.output.is_mishearing
     if len(verdicts) != len(attempts):
