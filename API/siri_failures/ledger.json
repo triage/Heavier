@@ -1,4 +1,12 @@
 {
   "_comment": "Siri record-failure groups the daily triage agent has handled. Key: '<stage>/<reason>' (Crashlytics domain RecordLiftIntent.<stage>, code = reason), or 'server/<function>/<error_type>'. Status: 'fixing' (PR open), 'fixed' (merged), 'wontfix' (ruled out; say why). The agent skips groups listed here unless their count rose >2x since 'last_seen_count'.",
-  "groups": {}
+  "groups": {
+    "server/exercise_add_name/TypeError": {
+      "status": "fixing",
+      "last_seen_count": 26,
+      "first_seen": "2026-12-02",
+      "pr": 173,
+      "note": "Callable returned https_fn.Response -> 'Object of type Response is not JSON serializable' (HTTP 500) on every call. iOS logs this as add_exercise_name/cloud_error with outcome recovered."
+    }
+  }
 }
