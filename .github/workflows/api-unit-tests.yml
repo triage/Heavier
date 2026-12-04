@@ -4,7 +4,11 @@ name: API Unit Tests
 # calls, so they need no secrets (and therefore work on forks), cost nothing,
 # and can run on every push rather than only on PRs into main.
 on:
+  # main is excluded here because deploy-firebase.yml calls this workflow on
+  # every merge to main (as a gate before deploying), so it would run twice.
   push:
+    branches-ignore:
+      - main
     paths:
       - 'API/functions/**'
       - 'API/siri_corrections/**'
@@ -14,6 +18,8 @@ on:
       - 'API/functions/**'
       - 'API/siri_corrections/**'
       - '.github/workflows/api-unit-tests.yml'
+  # Called by deploy-firebase.yml on every merge to main, as a gate before deploying.
+  workflow_call:
 
 jobs:
   unit-tests:
