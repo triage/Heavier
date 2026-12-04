@@ -49,14 +49,19 @@ def _judge(recorded: str, heard: str, recorded_via: RecordedVia = RecordedVia.SI
     return judgement.is_mishearing
 
 
-
-def _explain(backend: str, recorded: str, heard: str) -> str:
+def _explain(
+    backend: str, recorded: str, heard: str, recorded_via: RecordedVia = RecordedVia.SIRI
+) -> str:
     """Failure detail: Jev's raw probability against the threshold, so a miss can be told
-    apart as a threshold to tune or a firm wrong answer."""
+    apart as a threshold to tune or a firm wrong answer. Scored with the same
+    `recorded_via` as the judgement, since Jev's answer depends on it."""
     if backend != "jev":
-        return f"claude judged {heard!r} for {recorded!r}"
-    p = core.jev_mishearing_probability(recorded, Attempt(heard_name=heard, seconds_before=45))
-    return f"jev p={p:.3f} (threshold {core.Constants.MISHEARING_THRESHOLD}) for {heard!r} → {recorded!r}"
+        return f"claude judged {heard!r} for {recorded!r} (recorded_via={recorded_via.value})"
+    p = core.jev_mishearing_probability(recorded, Attempt(heard_name=heard, seconds_before=45), recorded_via)
+    return (
+        f"jev p={p:.3f} (threshold {core.Constants.MISHEARING_THRESHOLD}, recorded_via={recorded_via.value}) "
+        f"for {heard!r} → {recorded!r}"
+    )
 
 
 @pytest.mark.parametrize(
@@ -117,7 +122,7 @@ def test_different_exercises_are_not_learned(backend, recorded, heard):
     ],
 )
 def test_mishearings_are_learned_from_hand_recorded_lifts(backend, recorded, heard):
-    assert _judge(recorded, heard, RecordedVia.APP) is True, _explain(backend, recorded, heard)
+    assert _judge(recorded, heard, RecordedVia.APP) is True, _explain(backend, recorded, heard, RecordedVia.APP)
 
 
 @pytest.mark.parametrize(
@@ -133,4 +138,4 @@ def test_mishearings_are_learned_from_hand_recorded_lifts(backend, recorded, hea
     ],
 )
 def test_switching_exercise_after_siri_fails_is_not_learned(backend, recorded, heard):
-    assert _judge(recorded, heard, RecordedVia.APP) is False, _explain(backend, recorded, heard)
+    assert _judge(recorded, heard, RecordedVia.APP) is False, _explain(backend, recorded, heard, RecordedVia.APP)

@@ -53,7 +53,10 @@ class Constants:
     # "calf extension" for "leg extension"), mishearings 0.59-0.95 (lowest
     # "drag curl" for "leg curl", a real exercise name in its own right; the
     # rest >= 0.83). 0.5 sits in that gap with margin on both sides; recheck
-    # those numbers before moving it or pinning a new Jev model.
+    # those numbers, for both `recorded_via` values, before moving it or
+    # pinning a new Jev model. "drag curl" is the case that falls below it
+    # first, as it did with `app` when the instructions told Jev not to
+    # assume the attempt was for the recorded exercise.
     MISHEARING_THRESHOLD = 0.5
 
 
@@ -207,8 +210,9 @@ _JEV_INSTRUCTIONS = "\n".join([
     "`app` when the user gave up on Siri and recorded it by hand in the app.",
     "`times_user_recorded_heard_name` is how often this user has ever recorded `heard_name`: "
     "they have never done it, then recorded `recorded_exercise` shortly after.",
-    "With `app` the user may also have changed their mind and recorded a different exercise, "
-    "so judge by sound alone and do not assume the attempt was for `recorded_exercise`.",
+    "With `app` the user may also have changed their mind and recorded a different exercise; that shows as a "
+    "`heard_name` whose distinguishing words sound clearly different. Otherwise judge `app` by sound exactly as "
+    "`siri`: a `heard_name` that sounds like `recorded_exercise` spoken aloud is still a mishearing.",
     "Names can be in any language or script (e.g. \"leg curl\", \"Beinbeuger\", \"レッグカール\", \"сгибание ног\").",
     "Judge by sound: Siri often turns what was said into a different phrase, sometimes one that is itself "
     "a real exercise name (\"leg curl\" heard as \"drag curl\"). If `heard_name` sounds like "
