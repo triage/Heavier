@@ -12,7 +12,7 @@
       "status": "fixing",
       "last_seen_count": 1,
       "first_seen": "2026-12-05",
-      "pr": null,
+      "pr": 179,
       "note": "Cold start of every function is 20-35 s (median ~26 s across 107 cold starts on 2026-12-05; whole main.py import graph). A cold lift_resolve_params took 33 s at 13:58:49 UTC and the user re-invoked 8 s after it returned; warm calls take ~1.5-2 s. Fix: min_instances=1 on lift_resolve_params. Crashlytics was unavailable to this run, so the matching iOS group (likely parse/interrupted) was not confirmed."
     }
   }
