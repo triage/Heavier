@@ -54,7 +54,8 @@ def exercise_name_correction_check(req: https_fn.CallableRequest) -> dict:
     Parameters:
         exercise_name: The exercise the user just recorded a lift for.
         recorded_via: Optional. "siri" (the default) when a later Siri attempt
-            recorded it, "app" when the user recorded it by hand in the app.
+            recorded it, "app" when the user recorded it by hand in the app,
+            "app_viewed" when the user opened it in the app without recording.
         attempts: Up to 5 failed attempts from the previous 5 minutes, each
             `{heard_name, lift_count, seconds_before}`.
         pool: Optional. True when the user opted in to sharing mishearings;

@@ -105,7 +105,10 @@ def test_different_exercises_are_not_learned(backend, recorded, heard):
     assert _judge(recorded, heard) is False, _explain(backend, recorded, heard)
 
 
-# Siri failed, then the user recorded the lift by hand in the app.
+# Siri failed, then the user recorded the lift by hand in the app (`app`), or
+# only opened the exercise in the app (`app_viewed`, after Siri lookups too).
+
+_GAVE_UP_ON_SIRI = pytest.mark.parametrize("via", [RecordedVia.APP, RecordedVia.APP_VIEWED])
 
 
 @pytest.mark.parametrize(
@@ -121,8 +124,9 @@ def test_different_exercises_are_not_learned(backend, recorded, heard):
         ("レッグカール", "レッグカーブ"),
     ],
 )
-def test_mishearings_are_learned_from_hand_recorded_lifts(backend, recorded, heard):
-    assert _judge(recorded, heard, RecordedVia.APP) is True, _explain(backend, recorded, heard, RecordedVia.APP)
+@_GAVE_UP_ON_SIRI
+def test_mishearings_are_learned_after_giving_up_on_siri(backend, recorded, heard, via):
+    assert _judge(recorded, heard, via) is True, _explain(backend, recorded, heard, via)
 
 
 @pytest.mark.parametrize(
@@ -137,5 +141,6 @@ def test_mishearings_are_learned_from_hand_recorded_lifts(backend, recorded, hea
         ("становая тяга", "жим лёжа"),
     ],
 )
-def test_switching_exercise_after_siri_fails_is_not_learned(backend, recorded, heard):
-    assert _judge(recorded, heard, RecordedVia.APP) is False, _explain(backend, recorded, heard, RecordedVia.APP)
+@_GAVE_UP_ON_SIRI
+def test_switching_exercise_after_siri_fails_is_not_learned(backend, recorded, heard, via):
+    assert _judge(recorded, heard, via) is False, _explain(backend, recorded, heard, via)
