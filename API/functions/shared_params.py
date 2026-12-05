@@ -34,3 +34,14 @@ FUNCTION_MEMORY = options.MemoryOption.MB_512
 # them would mean an instance (and a cold start paying the full import cost)
 # per concurrent user.
 FUNCTION_CONCURRENCY = 10
+
+# Warm instances kept for `lift_resolve_params`, the first cloud call (and the
+# one the user waits on) of every Siri "record a lift". Because of the import
+# graph described above, a cold start took 20-35 s (median ~26 s) in production,
+# against ~1.5-2 s for the call itself on a warm instance. The app waits on this
+# call with no timeout of its own, so a cold call can outlast Siri and end the
+# first record after the function has gone idle in "Something went wrong". One instance is enough: Siri
+# traffic is a handful of calls per session, well under FUNCTION_CONCURRENCY.
+# Idle min instances are billed; raise only with evidence of concurrent cold
+# starts.
+SIRI_ENTRY_MIN_INSTANCES = 1

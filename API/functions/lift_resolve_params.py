@@ -2,7 +2,7 @@ from firebase_functions import https_fn
 
 from vocabulary import exercise_resolve_name_with_source
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY, SIRI_ENTRY_MIN_INSTANCES
 from lift_resolve_params_core import resolve_lift_params
 from name_corrections import correction_for, parse_name_corrections
 from siri_pool import language_key
@@ -17,6 +17,7 @@ USER_CORRECTION_SOURCE = "user_correction"
 @https_fn.on_call(
     memory=FUNCTION_MEMORY,
     concurrency=FUNCTION_CONCURRENCY,
+    min_instances=SIRI_ENTRY_MIN_INSTANCES,
     secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
 )
 def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
