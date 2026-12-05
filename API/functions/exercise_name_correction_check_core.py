@@ -3,8 +3,10 @@
 The app calls this after the user confirms a Siri-recorded lift, sending the
 exercise name that finally worked plus up to five attempts from the previous
 five minutes that did not. It also calls it when Siri failed and the user then
-recorded the lift by hand in the app (`recorded_via` "app"): fail, fail, then
-log it themselves is the same retry streak, ended a different way. For each attempt the answer is whether the name Siri
+recorded the lift by hand in the app (`recorded_via` "app"), or opened the
+exercise in the app without recording one ("app_viewed"): fail, fail, then
+find it themselves is the same retry streak, ended a different way. The
+failed attempts can be Siri lookups as well as recordings. For each attempt the answer is whether the name Siri
 heard was a speech-recognition mishearing of that exercise ("drag curl" for
 "leg curl"), as opposed to an unrelated retry: the user changing exercise,
 fixing the weight, or giving up on a different lift. Attempts judged yes become
@@ -53,7 +55,7 @@ class Constants:
     # "calf extension" for "leg extension"), mishearings 0.59-0.95 (lowest
     # "drag curl" for "leg curl", a real exercise name in its own right; the
     # rest >= 0.83). 0.5 sits in that gap with margin on both sides; recheck
-    # those numbers, for both `recorded_via` values, before moving it or
+    # those numbers, for every `recorded_via` value, before moving it or
     # pinning a new Jev model. "drag curl" is the case that falls below it
     # first, as it did with `app` when the instructions told Jev not to
     # assume the attempt was for the recorded exercise.
@@ -68,6 +70,9 @@ class RecordedVia(str, Enum):
     # The user gave up on Siri and recorded it by hand in the app. They may also
     # have switched to a different exercise, so this is weaker evidence.
     APP = "app"
+    # The user gave up on Siri and opened the exercise in the app without
+    # recording a lift. Weaker still: they may only have been looking around.
+    APP_VIEWED = "app_viewed"
 
 
 class Attempt(BaseModel):
@@ -207,12 +212,15 @@ _JEV_INSTRUCTIONS = "\n".join([
     "`heard_name` is what Siri transcribed on an attempt that failed shortly before; "
     "`seconds_before` is how long before the recording it happened.",
     "`recorded_via` is how `recorded_exercise` was recorded: `siri` when a later Siri attempt worked, "
-    "`app` when the user gave up on Siri and recorded it by hand in the app.",
+    "`app` when the user gave up on Siri and recorded it by hand in the app, "
+    "`app_viewed` when the user gave up on Siri and opened it in the app without recording a lift "
+    "(the failed attempt may have been asking Siri to look it up rather than record it).",
     "`times_user_recorded_heard_name` is how often this user has ever recorded `heard_name`: "
     "they have never done it, then recorded `recorded_exercise` shortly after.",
-    "With `app` the user may also have changed their mind and recorded a different exercise; that shows as a "
-    "`heard_name` whose distinguishing words sound clearly different. Otherwise judge `app` by sound exactly as "
-    "`siri`: a `heard_name` that sounds like `recorded_exercise` spoken aloud is still a mishearing.",
+    "With `app` or `app_viewed` the user may also have changed their mind and turned to a different exercise; "
+    "that shows as a `heard_name` whose distinguishing words sound clearly different. Otherwise judge `app` and "
+    "`app_viewed` by sound exactly as `siri`: a `heard_name` that sounds like `recorded_exercise` spoken aloud "
+    "is still a mishearing.",
     "Names can be in any language or script (e.g. \"leg curl\", \"Beinbeuger\", \"レッグカール\", \"сгибание ног\").",
     "Judge by sound: Siri often turns what was said into a different phrase, sometimes one that is itself "
     "a real exercise name (\"leg curl\" heard as \"drag curl\"). If `heard_name` sounds like "
@@ -286,6 +294,11 @@ _CLAUDE_HOW_RECORDED = {
         "The user has never recorded any of these attempted names. Siri never worked: the user gave up and "
         "recorded the exercise by hand in the app, so they may also have switched to a different exercise. "
         "Judge by sound alone."
+    ),
+    RecordedVia.APP_VIEWED: (
+        "The user has never recorded any of these attempted names. Siri never worked: the user gave up and "
+        "opened the exercise in the app without recording a lift, so they may also have switched to a different "
+        "exercise. Judge by sound alone."
     ),
 }
 

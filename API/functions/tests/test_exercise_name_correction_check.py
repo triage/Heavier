@@ -52,7 +52,11 @@ def test_parse_request_reads_attempts():
     assert recorded_via is RecordedVia.SIRI
 
 
-@pytest.mark.parametrize("code, expected", [("siri", RecordedVia.SIRI), ("app", RecordedVia.APP)])
+@pytest.mark.parametrize("code, expected", [
+    ("siri", RecordedVia.SIRI),
+    ("app", RecordedVia.APP),
+    ("app_viewed", RecordedVia.APP_VIEWED),
+])
 def test_parse_request_reads_recorded_via(code, expected):
     *_, recorded_via = parse_request({
         "exercise_name": "Beinbeuger",
@@ -227,7 +231,19 @@ def test_ruled_out_attempt_has_no_score():
 @pytest.mark.parametrize("recorded_via, phrase", [
     (RecordedVia.SIRI, "retried with Siri"),
     (RecordedVia.APP, "by hand in the app"),
+    (RecordedVia.APP_VIEWED, "opened the exercise in the app without recording"),
 ])
 def test_claude_prompt_says_how_the_lift_was_recorded(recorded_via, phrase):
     prompt = core._claude_prompt("press de banca", [Attempt(heard_name="pres de manca")], recorded_via)
     assert phrase in prompt
+
+
+def test_every_recorded_via_has_a_claude_prompt():
+    assert set(core._CLAUDE_HOW_RECORDED) == set(RecordedVia)
+
+
+def test_jev_is_told_when_the_exercise_was_only_viewed():
+    with _jev(return_value=_noul(YES)) as ask:
+        judge_attempts("Beinbeuger", [Attempt(heard_name="Bein Bäuger", seconds_before=120)], RecordedVia.APP_VIEWED)
+    state, _ = ask.await_args.args
+    assert json.loads(state)["recorded_via"] == "app_viewed"

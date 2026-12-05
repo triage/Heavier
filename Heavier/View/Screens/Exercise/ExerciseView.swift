@@ -114,6 +114,26 @@ struct ExerciseView: View {
         static let duration = 2.0
     }
 
+    /// Opening this exercise right after Siri failed to understand it (fail, fail, then look it
+    /// up by hand) teaches Siri the mishearing, unless a lift recorded here claims it first
+    /// (`SiriExerciseCorrectionService.exerciseViewStarted`).
+    private func siriCorrectionsViewStarted() {
+#if !APPCLIP
+        guard let exerciseName = exercise.name else { return }
+        SiriExerciseCorrectionService(context: PersistenceController.shared.container.viewContext)
+            .exerciseViewStarted(exerciseName: exerciseName)
+#endif
+    }
+
+    private func siriCorrectionsViewEnded() {
+#if !APPCLIP
+        let corrections = SiriExerciseCorrectionService(context: PersistenceController.shared.container.viewContext)
+        if corrections.exerciseViewEnded() != nil {
+            Task { await corrections.sendPendingChecks() }
+        }
+#endif
+    }
+
     func startConfetti() {
         confettiCounter = 300
         withAnimation(.easeOut(duration: Confetti.duration)) {
@@ -205,6 +225,8 @@ struct ExerciseView: View {
             }
         }
         .analyticsScreen(name: "Exercise")
+        .onAppear(perform: siriCorrectionsViewStarted)
+        .onDisappear(perform: siriCorrectionsViewEnded)
         .navigationDestination(item: $dateSelected) { date in
             ExerciseOnDate(exercise: exercise, date: date, context: context)
         }

@@ -34,8 +34,18 @@ struct ExerciseLookupIntent: AppIntent {
 
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup", "query": searchTerm])
 
+        // Learns from mis-heard exercise names, as `RecordLiftIntent` does: this lookup is an
+        // attempt, and only becomes "successful" once it finds an exercise the user lifts.
+        let corrections = SiriExerciseCorrectionService(context: context)
+        // Send any mishearing checks an earlier run queued but couldn't finish.
+        Task { await corrections.sendPendingChecks() }
+        let attemptID = UUID()
+        corrections.recordAttempt(id: attemptID, heardName: searchTerm)
+
         // Resolve the exercise name
-        guard let exercise = try await resolveExercise(name: searchTerm, context: context) else {
+        let resolved = try await resolveExercise(name: searchTerm, context: context, corrections: corrections)
+        corrections.recordMatch(id: attemptID, exercise: resolved)
+        guard let exercise = resolved else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "exercise_not_found"])
             return .result(dialog: IntentDialog(stringLiteral: String(localized: "I couldn't find an exercise called \(searchTerm).")))
         }
@@ -48,6 +58,13 @@ struct ExerciseLookupIntent: AppIntent {
         guard !liftsToday.isEmpty || !liftsOnPreviousDay.isEmpty else {
             HeavierAnalytics.sendEvent("Siri", properties: ["action": "lookup_complete", "found": false, "reason": "no_lifts"])
             return .result(dialog: IntentDialog(stringLiteral: String(localized: "You haven't recorded any lifts for \(exercise.name ?? searchTerm) yet.")))
+        }
+
+        // Found an exercise the user lifts: ask whether earlier failed attempts were Siri
+        // mishearing it.
+        if let exerciseName = exercise.name,
+           corrections.recordSuccess(id: attemptID, exerciseName: exerciseName) != nil {
+            Task { await corrections.sendPendingChecks() }
         }
 
         // Fetch the recommended goal
@@ -77,11 +94,11 @@ struct ExerciseLookupIntent: AppIntent {
     /// `SiriExerciseCorrectionService`) if that found nothing or an exercise with no lifts;
     /// then a disambiguation prompt.
     @MainActor
-    private func resolveExercise(name: String, context: NSManagedObjectContext) async throws -> Exercise? {
-        let corrections = SiriExerciseCorrectionService(context: context)
-        // Send any mishearing checks a Siri recording queued but couldn't finish.
-        Task { await corrections.sendPendingChecks() }
-
+    private func resolveExercise(
+        name: String,
+        context: NSManagedObjectContext,
+        corrections: SiriExerciseCorrectionService
+    ) async throws -> Exercise? {
         let matched = await matchWithoutPrompting(
             name: name,
             context: context,

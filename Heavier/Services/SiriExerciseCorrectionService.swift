@@ -20,7 +20,10 @@ import CoreData
 ///    cloud function, which judges (with Jev) which attempts were mishearings.
 ///    A lift recorded by hand in the app right after failed Siri attempts (the user gave up
 ///    on Siri and logged it themselves, `recordManualLift`) queues the same check, marked
-///    `RecordedVia.app`.
+///    `RecordedVia.app`. Opening an exercise in the app without recording one
+///    (`exerciseViewStarted` / `exerciseViewEnded`) queues it marked `RecordedVia.appViewed`.
+///    `ExerciseLookupIntent` runs count as attempts too, and a lookup that finds an exercise
+///    the user lifts ends the streak like a recording.
 /// 3. Stores each mishearing as an `ExerciseNameCorrection` in Core Data.
 /// 4. Supplies the stored corrections to the Siri name resolvers (`namePayload`), and swaps
 ///    in the learned exercise when Siri hears a known mishearing that has no lifts
@@ -58,6 +61,9 @@ final class SiriExerciseCorrectionService {
         static let maxCorrectionsSent = 50
         /// UserDefaults key holding heard names whose pooled correction the user rejected.
         static let pooledSuppressedKey = "SiriExerciseCorrection.pooledSuppressed"
+        /// UserDefaults key holding the exercise opened in the app while unsuccessful attempts
+        /// were fresh, until the view ends or a lift supersedes it.
+        static let viewedExerciseKey = "SiriExerciseCorrection.viewedExercise"
     }
 
     /// Most heard names kept as rejected pooled corrections, newest kept (the server's limit too).
@@ -92,6 +98,17 @@ final class SiriExerciseCorrectionService {
         case siri
         /// The user recorded it by hand in the app.
         case app
+        /// The user opened the exercise in the app without recording a lift. The weakest
+        /// evidence: they may only have been looking around.
+        case appViewed = "app_viewed"
+    }
+
+    /// An exercise the user opened in the app while unsuccessful attempts were fresh. Kept
+    /// until the view ends, so a lift recorded from that screen can claim the streak instead.
+    struct ViewedExercise: Codable, Equatable {
+        let exerciseName: String
+        /// When the view opened: the streak is measured back from here.
+        let date: Date
     }
 
     /// A successful recording waiting to be checked against its unsuccessful attempts.
@@ -188,25 +205,33 @@ final class SiriExerciseCorrectionService {
     /// Returns the queued check, or nil when there was nothing to check.
     @discardableResult
     func recordSuccess(id attemptID: UUID, exerciseName: String, recordedVia: RecordedVia = .siri) -> Check? {
-        let now = dateProvider()
-        let successKey = Self.key(exerciseName)
-        let others = recentAttempts()
-            .filter { $0.id != attemptID && Self.key($0.heardName) != successKey }
-            .suffix(Constants.maxAttemptsPerCheck)
+        let others = recentAttempts().filter { $0.id != attemptID }
         defaults.removeObject(forKey: Constants.attemptsKey)
+        // A lift (or a successful lookup) is stronger evidence than a view still open.
+        defaults.removeObject(forKey: Constants.viewedExerciseKey)
+        return queueCheck(exerciseName: exerciseName, attempts: others, asOf: dateProvider(), recordedVia: recordedVia)
+    }
 
-        guard !others.isEmpty, !successKey.isEmpty else { return nil }
+    /// Queue a check of `attempts` (unsuccessful ones before `asOf`) against `exerciseName`.
+    /// Attempts that heard the exercise's own name are left out. Returns nil when none remain.
+    private func queueCheck(exerciseName: String, attempts: [Attempt], asOf: Date, recordedVia: RecordedVia) -> Check? {
+        let successKey = Self.key(exerciseName)
+        let checked = attempts
+            .filter { Self.key($0.heardName) != successKey }
+            .suffix(Constants.maxAttemptsPerCheck)
+        guard !checked.isEmpty, !successKey.isEmpty else { return nil }
         let check = Check(
             id: UUID(),
             exerciseName: exerciseName,
-            attempts: others.map {
+            attempts: checked.map {
                 Check.CheckedAttempt(
                     heardName: $0.heardName,
                     liftCount: $0.liftCount,
-                    secondsBefore: now.timeIntervalSince($0.date)
+                    secondsBefore: asOf.timeIntervalSince($0.date)
                 )
             },
-            date: now,
+            // Queued now, so it gets the full retry lifetime.
+            date: dateProvider(),
             recordedVia: recordedVia
         )
         save(pendingChecks() + [check], forKey: Constants.pendingChecksKey)
@@ -230,7 +255,55 @@ final class SiriExerciseCorrectionService {
         guard abs(dateProvider().timeIntervalSince(liftDate)) <= Constants.attemptWindow else {
             return nil
         }
+        // Recorded from the screen the user opened after the failures: that view's streak,
+        // now with the stronger evidence, even if the user took a while to log it.
+        if let viewed = viewedExercise(), Self.key(viewed.exerciseName) == Self.key(exerciseName) {
+            return queueViewedCheck(recordedVia: .app)
+        }
         return recordSuccess(id: UUID(), exerciseName: exerciseName, recordedVia: .app)
+    }
+
+    // MARK: - Viewing an exercise in the app
+
+    /// The user opened `exerciseName` in the app.
+    ///
+    /// After unsuccessful Siri attempts (fail, fail, then open the app and look the exercise
+    /// up by hand), the exercise they open is most likely what Siri kept mishearing. It's
+    /// held as a candidate rather than checked at once, so a lift recorded from this screen
+    /// (`recordManualLift`) can claim the streak with stronger evidence. The first exercise
+    /// opened after the failures is the one checked; any older candidate is queued first.
+    func exerciseViewStarted(exerciseName: String) {
+        queueViewedCheck(recordedVia: .appViewed)
+        guard !recentAttempts().isEmpty, !Self.key(exerciseName).isEmpty else { return }
+        save(ViewedExercise(exerciseName: exerciseName, date: dateProvider()), forKey: Constants.viewedExerciseKey)
+    }
+
+    /// The user left the exercise screen. If it was opened after unsuccessful attempts and no
+    /// lift claimed them, queues the check marked `RecordedVia.appViewed`.
+    ///
+    /// Returns the queued check, or nil when there was nothing to check.
+    @discardableResult
+    func exerciseViewEnded() -> Check? {
+        queueViewedCheck(recordedVia: .appViewed)
+    }
+
+    /// The exercise opened after unsuccessful attempts, waiting for its view to end.
+    func viewedExercise() -> ViewedExercise? {
+        load(ViewedExercise.self, forKey: Constants.viewedExerciseKey)
+    }
+
+    /// Turn the held viewed exercise, if any, into a check of the attempts made in the
+    /// `attemptWindow` before it was opened. Those attempts are cleared; later ones (a new
+    /// streak) are kept.
+    @discardableResult
+    private func queueViewedCheck(recordedVia: RecordedVia) -> Check? {
+        guard let viewed = viewedExercise() else { return nil }
+        defaults.removeObject(forKey: Constants.viewedExerciseKey)
+        let stored = load([Attempt].self, forKey: Constants.attemptsKey) ?? []
+        let cutoff = viewed.date.addingTimeInterval(-Constants.attemptWindow)
+        let streak = stored.filter { $0.date <= viewed.date && $0.date >= cutoff }
+        save(stored.filter { $0.date > viewed.date }, forKey: Constants.attemptsKey)
+        return queueCheck(exerciseName: viewed.exerciseName, attempts: streak, asOf: viewed.date, recordedVia: recordedVia)
     }
 
     // MARK: - Checks
@@ -238,6 +311,9 @@ final class SiriExerciseCorrectionService {
     /// Send every queued check, storing the corrections the cloud judges to be mishearings.
     /// A check that fails stays queued for the next call.
     func sendPendingChecks() async {
+        // A Siri run (or the app being killed) can arrive while an exercise screen was still
+        // open: the user moved on, so its streak is decided as viewed.
+        queueViewedCheck(recordedVia: .appViewed)
         for check in pendingChecks() {
             do {
                 let verdicts = try await checker(check)

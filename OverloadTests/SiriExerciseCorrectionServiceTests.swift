@@ -24,6 +24,9 @@ struct SiriExerciseCorrectionServiceTests {
         static let manualEntryGap: TimeInterval = 90
         /// How far back a backfilled lift is dated: yesterday's workout.
         static let backfillAge: TimeInterval = 24 * 60 * 60
+        /// Time spent on an exercise screen: longer than the attempt window, so a test can
+        /// show the streak is measured from when the screen opened, not when it closed.
+        static let viewDwell: TimeInterval = 10 * 60
     }
 
     /// Mutable clock so a test can move "now" between calls.
@@ -156,6 +159,108 @@ struct SiriExerciseCorrectionServiceTests {
 
         #expect(check?.attempts.count == Constants.maxAttemptsPerCheck)
         #expect(check?.attempts.last?.heardName == "attempt \(Constants.tooManyAttempts - 1)")
+    }
+
+    // MARK: - Opened in the app after failed Siri attempts
+
+    @Test func viewedExerciseIsCheckedWhenItsScreenCloses() throws {
+        let clock = Clock()
+        let service = makeService(context: createContext(), clock: clock)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+        clock.now += Constants.shortGap
+        service.recordAttempt(id: UUID(), heardName: "drag curls")
+        clock.now += Constants.manualEntryGap
+
+        service.exerciseViewStarted(exerciseName: "Leg Curl")
+        #expect(service.pendingChecks().isEmpty)
+        clock.now += Constants.viewDwell
+        let check = try #require(service.exerciseViewEnded())
+
+        typealias CheckedAttempt = SiriExerciseCorrectionService.Check.CheckedAttempt
+        #expect(check.recordedVia == .appViewed)
+        #expect(check.exerciseName == "Leg Curl")
+        #expect(check.attempts == [
+            CheckedAttempt(heardName: "drag curl", liftCount: 0, secondsBefore: Constants.shortGap + Constants.manualEntryGap),
+            CheckedAttempt(heardName: "drag curls", liftCount: 0, secondsBefore: Constants.manualEntryGap),
+        ])
+        #expect(service.pendingChecks() == [check])
+        #expect(service.recentAttempts().isEmpty)
+        #expect(service.viewedExercise() == nil)
+    }
+
+    @Test func viewWithoutFailedAttemptsChecksNothing() {
+        let service = makeService(context: createContext())
+
+        service.exerciseViewStarted(exerciseName: "Leg Curl")
+
+        #expect(service.viewedExercise() == nil)
+        #expect(service.exerciseViewEnded() == nil)
+        #expect(service.pendingChecks().isEmpty)
+    }
+
+    @Test func liftRecordedFromTheViewedScreenClaimsTheStreak() throws {
+        let clock = Clock()
+        let service = makeService(context: createContext(), clock: clock)
+        service.recordAttempt(id: UUID(), heardName: "Bein Bäuger")
+        clock.now += Constants.shortGap
+        service.exerciseViewStarted(exerciseName: "Beinbeuger")
+        // Longer than the attempt window: the streak still counts from when the screen opened.
+        clock.now += Constants.viewDwell
+
+        let check = try #require(service.recordManualLift(exerciseName: "Beinbeuger", liftDate: clock.now))
+
+        #expect(check.recordedVia == .app)
+        #expect(check.attempts.map(\.secondsBefore) == [Constants.shortGap])
+        #expect(service.exerciseViewEnded() == nil)
+        #expect(service.pendingChecks() == [check])
+    }
+
+    @Test func liftForAnotherExerciseSupersedesTheView() throws {
+        let service = makeService(context: createContext())
+        service.recordAttempt(id: UUID(), heardName: "レッグカーブ")
+        service.exerciseViewStarted(exerciseName: "レッグプレス")
+
+        let check = try #require(service.recordManualLift(exerciseName: "レッグカール", liftDate: Constants.start))
+
+        #expect(check.exerciseName == "レッグカール")
+        #expect(service.viewedExercise() == nil)
+        #expect(service.exerciseViewEnded() == nil)
+        #expect(service.pendingChecks() == [check])
+    }
+
+    @Test func onlyTheFirstExerciseViewedAfterAStreakIsChecked() {
+        let service = makeService(context: createContext())
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+
+        service.exerciseViewStarted(exerciseName: "Leg Curl")
+        #expect(service.exerciseViewEnded() != nil)
+        service.exerciseViewStarted(exerciseName: "Leg Press")
+
+        #expect(service.viewedExercise() == nil)
+        #expect(service.exerciseViewEnded() == nil)
+        #expect(service.pendingChecks().map(\.exerciseName) == ["Leg Curl"])
+    }
+
+    @Test func siriRunWhileAScreenIsOpenDecidesItAndKeepsTheNewAttempt() async {
+        let context = createContext()
+        createExercise("Leg Curl", liftCount: 3, context: context)
+        let clock = Clock()
+        let checker = FakeChecker()
+        let service = makeService(context: context, clock: clock, checker: checker)
+        service.recordAttempt(id: UUID(), heardName: "drag curl")
+        clock.now += Constants.shortGap
+        service.exerciseViewStarted(exerciseName: "Leg Curl")
+        // The user leaves the app on that screen and asks Siri again later.
+        clock.now += Constants.shortGap
+        service.recordAttempt(id: UUID(), heardName: "станова тяга")
+
+        await service.sendPendingChecks()
+
+        #expect(checker.sent.map(\.recordedVia) == [.appViewed])
+        #expect(checker.sent.first?.attempts.map(\.heardName) == ["drag curl"])
+        #expect(corrections(context) == ["drag curl": "Leg Curl"])
+        #expect(service.recentAttempts().map(\.heardName) == ["станова тяга"])
+        #expect(service.viewedExercise() == nil)
     }
 
     // MARK: - Recorded by hand after failed Siri attempts
@@ -403,6 +508,18 @@ struct SiriExerciseCorrectionServiceTests {
         )
         let payload = SiriExerciseCorrectionService.checkPayload(check, pool: false, preferredLanguage: "en")
         #expect(payload["recorded_via"] as? String == "app")
+    }
+
+    @Test func checkPayloadSaysWhenOnlyViewedInTheApp() {
+        let check = SiriExerciseCorrectionService.Check(
+            id: UUID(),
+            exerciseName: "Leg Curl",
+            attempts: [.init(heardName: "drag curl", liftCount: 0, secondsBefore: Constants.manualEntryGap)],
+            date: Constants.start,
+            recordedVia: .appViewed
+        )
+        let payload = SiriExerciseCorrectionService.checkPayload(check, pool: false, preferredLanguage: "en")
+        #expect(payload["recorded_via"] as? String == "app_viewed")
     }
 
     @Test func checkPayloadPoolOff() {
