@@ -62,4 +62,66 @@ platform :ios do
       precheck_include_in_app_purchases: false
     )
   end
+
+  desc "Create a new iOS version in App Store Connect, without uploading metadata or a build.
+        Does nothing if the version already exists. Fails, rather than renaming it, if another
+        version is still open for editing (App Store Connect allows only one at a time).
+
+        Required parameters:
+          version:          Version number (e.g. 1.34.0)
+          asc_key_id:       App Store Connect API Key ID
+          asc_issuer_id:    App Store Connect API Issuer ID
+          asc_key_filepath: Path to the .p8 key file
+
+        Usage: bundle exec fastlane create_app_store_version version:1.34.0 asc_key_id:ABC123 asc_issuer_id:xyz-456 asc_key_filepath:~/AuthKey.p8"
+  lane :create_app_store_version do |options|
+    version = options[:version]
+    UI.user_error!("Pass the version: fastlane create_app_store_version version:x.y.z") unless version
+    UI.user_error!("Invalid version '#{version}': expected e.g. 1.34.0") unless version.match?(/\A\d+(\.\d+){0,2}\z/)
+
+    %i[asc_key_id asc_issuer_id asc_key_filepath].each do |key|
+      UI.user_error!("Missing required parameter: #{key}") unless options[key]
+    end
+
+    # Also sets the token Spaceship uses below.
+    app_store_connect_api_key(
+      key_id: options[:asc_key_id],
+      issuer_id: options[:asc_issuer_id],
+      key_filepath: options[:asc_key_filepath],
+      duration: 1200,
+      in_house: false
+    )
+
+    app_identifier = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
+    app = Spaceship::ConnectAPI::App.find(app_identifier)
+    UI.user_error!("No app with bundle id #{app_identifier} in App Store Connect") unless app
+
+    platform = Spaceship::ConnectAPI::Platform::IOS
+    summary = lambda do |line|
+      UI.success(line)
+      File.write(ENV["GITHUB_STEP_SUMMARY"], "#{line}\n", mode: "a") if ENV["GITHUB_STEP_SUMMARY"]
+    end
+
+    existing = app.get_app_store_versions(filter: { versionString: version, platform: platform }).first
+    if existing
+      summary.call("Version #{version} already exists in App Store Connect (state: #{existing.app_store_state}). Nothing to do.")
+      next
+    end
+
+    # Only one version can be open for editing. Fastlane's own helpers rename it
+    # to the requested version, which would hijack a version someone is working on.
+    editable = app.get_edit_app_store_version(platform: platform)
+    if editable
+      UI.user_error!(
+        "Version #{editable.version_string} is still open in App Store Connect (state: #{editable.app_store_state}). " \
+        "Release, remove or rename it before creating #{version}."
+      )
+    end
+
+    Spaceship::ConnectAPI.post_app_store_version(
+      app_id: app.id,
+      attributes: { versionString: version, platform: platform }
+    )
+    summary.call("Created version #{version} in App Store Connect.")
+  end
 end
