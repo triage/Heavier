@@ -2,10 +2,11 @@ from firebase_functions import https_fn
 
 from vocabulary import exercise_resolve_name_with_source
 
-from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY, SIRI_ENTRY_MIN_INSTANCES
+from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from lift_resolve_params_core import resolve_lift_params
 from name_corrections import correction_for, parse_name_corrections
 from siri_pool import language_key
+from warmup import is_warmup_request, warmup_response
 from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client_supports_pooled, parse_suppressed, pooled_match
 
 # nameSource for a name taken from the user's learned Siri corrections. The
@@ -17,11 +18,14 @@ USER_CORRECTION_SOURCE = "user_correction"
 @https_fn.on_call(
     memory=FUNCTION_MEMORY,
     concurrency=FUNCTION_CONCURRENCY,
-    min_instances=SIRI_ENTRY_MIN_INSTANCES,
     secrets=[ANTHROPIC_API_KEY, LOGFIRE_TOKEN],
 )
 def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     """Parse voice input into structured lift parameters and resolve the exercise name."""
+
+    # The app warms this function before Siri needs it (see `warmup`).
+    if is_warmup_request(req.data):
+        return warmup_response()
 
     query = req.data.get("query")
     if not query:

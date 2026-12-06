@@ -134,6 +134,9 @@ struct RecordLiftIntent: AppIntent {
         let pooledSuppressed = corrections.suppressedPooledNames()
         HeavierAnalytics.sendEvent("Siri", properties: ["action": "invoke", "message": message])
         tracker.heard = String(message.characters)
+        // Today's goal is fetched only after the parse and the user's confirmation. Start its
+        // instance now so a cold start overlaps that wait instead of following it.
+        Task { await SiriFunctionWarmer.shared.warm([.exerciseGoal]) }
         do {
             // try with chatgpt. If chatgpt fails for any reason, continue normally.
             if let parsed = await RecordLiftIntent.resolveParamsFromInput(String(message.characters), context: context, nameCorrections: nameCorrections, pooledSuppressed: pooledSuppressed, attemptID: attemptID) {

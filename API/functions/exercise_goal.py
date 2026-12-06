@@ -11,6 +11,7 @@ from usage_logger import track
 from utils import unwrap_protobuf_wrappers, response_language_name
 from error_logging import log_exception
 from lift_goal_progress_core import evaluate_goal_progress_payload
+from warmup import is_warmup_request, warmup_response
 
 FUNCTION_NAME = "exercise_goal"
 CACHE_TTL = "5m"
@@ -145,6 +146,10 @@ def exercise_goal(req: https_fn.CallableRequest) -> dict:
 
     Returns fields: goal, targetWeight, reps, sets, exercise (resolved), movementType, timeframe
     """
+
+    # The app warms this function before Siri needs it (see `warmup`).
+    if is_warmup_request(req.data):
+        return warmup_response()
 
     logger.info("starting")
 

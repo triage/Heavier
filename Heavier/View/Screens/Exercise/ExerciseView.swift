@@ -81,6 +81,7 @@ struct ExerciseView: View {
     @State private var recommendedLiftService: RecommendedLiftService
 
     @Environment(\.managedObjectContext) var context
+    @Environment(\.scenePhase) private var scenePhase
 
     init?(
         exercise: Exercise?,
@@ -122,6 +123,14 @@ struct ExerciseView: View {
         guard let exerciseName = exercise.name else { return }
         SiriExerciseCorrectionService(context: PersistenceController.shared.container.viewContext)
             .exerciseViewStarted(exerciseName: exerciseName)
+#endif
+    }
+
+    /// Looking at an exercise usually comes just before recording it with Siri, so start the
+    /// functions Siri waits on now (`SiriFunctionWarmer`).
+    private func warmSiriFunctions() {
+#if !APPCLIP
+        Task { await SiriFunctionWarmer.shared.warmIfNeeded() }
 #endif
     }
 
@@ -226,6 +235,10 @@ struct ExerciseView: View {
         }
         .analyticsScreen(name: "Exercise")
         .onAppear(perform: siriCorrectionsViewStarted)
+        .onAppear(perform: warmSiriFunctions)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { warmSiriFunctions() }
+        }
         .onDisappear(perform: siriCorrectionsViewEnded)
         .navigationDestination(item: $dateSelected) { date in
             ExerciseOnDate(exercise: exercise, date: date, context: context)

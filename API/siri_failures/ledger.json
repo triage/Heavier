@@ -13,7 +13,7 @@
       "last_seen_count": 1,
       "first_seen": "2026-12-05",
       "pr": 179,
-      "note": "Cold start of every function is 20-35 s (median ~26 s across 107 cold starts on 2026-12-05; whole main.py import graph). A cold lift_resolve_params took 33 s at 13:58:49 UTC and the user re-invoked 8 s after it returned; warm calls take ~1.5-2 s. Fix: min_instances=1 on lift_resolve_params. Crashlytics was unavailable to this run, so the matching iOS group (likely parse/interrupted) was not confirmed."
+      "note": "Cold start of every function is 20-35 s (median ~26 s across 107 cold starts on 2026-12-05; whole main.py import graph). A cold lift_resolve_params took 33 s at 13:58:49 UTC and the user re-invoked 8 s after it returned; warm calls take ~1.5-2 s. Fix: the app pre-warms lift_resolve_params and exercise_goal with a {\"warmup\": true} ping when the user opens Today or an exercise (throttled to once per 10 min), and the Siri intent warms exercise_goal while the parse runs; replaces the min_instances=1 first proposed. Siri invoked without opening the app first can still hit a cold start. Crashlytics was unavailable to this run, so the matching iOS group (likely parse/interrupted) was not confirmed."
     }
   }
 }
