@@ -126,7 +126,9 @@ struct TodayView: View {
     }
 
     private func warmSiriFunctions() {
+#if !APPCLIP
         Task { await SiriFunctionWarmer.shared.warmIfNeeded() }
+#endif
     }
 }
 
