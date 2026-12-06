@@ -4,6 +4,9 @@ on:
   push:
     tags:
       - 'release-*'
+      # Rebuild tags (release-<version>-<build>) re-run Xcode Cloud for a
+      # version that's already been bumped: see rebuild-release.yml.
+      - '!release-*-*'
   # Called by ios-release.yml: tags it pushes with GITHUB_TOKEN don't trigger
   # the push event above.
   workflow_call:

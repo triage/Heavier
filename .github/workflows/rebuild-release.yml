@@ -1,0 +1,80 @@
+name: Rebuild Release
+
+# Pushes a new `release-<version>-<build>` tag on the tip of an existing
+# `release-<version>` branch, so Xcode Cloud starts another release build.
+# Use it when Xcode Cloud didn't build the release (or the build failed and a
+# fix was pushed to the release branch).
+#
+# The tag is pushed with GITHUB_TOKEN, so it does not trigger
+# bump-ios-version.yml: a rebuild must not bump the version on main. (Xcode
+# Cloud is notified by its GitHub App, not by Actions, so it still sees it.)
+#
+# <build> starts at 2 (the plain `release-<version>` tag is the first build)
+# and goes up by one for each rebuild of the same version.
+#
+# Start it with the rebuild-release Claude skill, or:
+#   - Actions tab: "Rebuild Release" → "Run workflow"
+#   - gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=release-rebuild \
+#       -F 'client_payload[version]=1.49.0'
+#     (works from Claude cloud sessions, where the Actions API is blocked)
+# Leave the version out to rebuild the newest release branch.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to rebuild, e.g. 1.49.0 (default: the newest release branch)'
+        required: false
+        default: ''
+  repository_dispatch:
+    types: [release-rebuild]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Push rebuild tag
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Push tag
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version || github.event.client_payload.version || '' }}
+        run: |
+          git fetch --force --tags origin '+refs/heads/release-*:refs/remotes/origin/release-*'
+
+          VERSION="$INPUT_VERSION"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(git for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/release-*' \
+              | sed -n 's/^release-\([0-9]*\.[0-9]*\.[0-9]*\)$/\1/p' | sort -V | tail -n 1)
+          fi
+          if ! echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'${VERSION}' is not a version like 1.49.0"
+            exit 1
+          fi
+
+          BRANCH="release-${VERSION}"
+          if ! git rev-parse --verify --quiet "refs/remotes/origin/${BRANCH}" > /dev/null; then
+            echo "::error::Branch ${BRANCH} does not exist. Only a version that has been released can be rebuilt."
+            exit 1
+          fi
+          SHA=$(git rev-parse "refs/remotes/origin/${BRANCH}")
+
+          # Next build number: one more than the highest release-<version>-<n> tag, at least 2.
+          LAST=$(git tag -l "release-${VERSION}-*" | sed -n "s/^release-${VERSION//./\\.}-\([0-9]*\)$/\1/p" | sort -n | tail -n 1)
+          BUILD=$(( ${LAST:-1} + 1 ))
+          TAG="release-${VERSION}-${BUILD}"
+
+          git push origin "${SHA}:refs/tags/${TAG}"
+          echo "Pushed tag \`${TAG}\` at ${SHA} (tip of \`${BRANCH}\`)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Pushed ${TAG} at ${SHA}"
