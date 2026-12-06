@@ -12,6 +12,7 @@ struct TodayView: View {
     let movementTypes: [MovementType]
     var onSettingsChanged: (() -> Void)?
     @Environment(\.managedObjectContext) var context
+    @Environment(\.scenePhase) private var scenePhase
 
     /// Whether the full plan is presented as a sheet (after tapping the inline card).
     @State private var showPlanSheet = false
@@ -116,6 +117,16 @@ struct TodayView: View {
             .presentationDragIndicator(.visible)
             .navigationTransition(.zoom(sourceID: "trends", in: trendsNamespace))
         }
+        // Checking today's plan usually comes just before recording the first lift with Siri,
+        // so start the functions Siri waits on now (`SiriFunctionWarmer`).
+        .onAppear(perform: warmSiriFunctions)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { warmSiriFunctions() }
+        }
+    }
+
+    private func warmSiriFunctions() {
+        Task { await SiriFunctionWarmer.shared.warmIfNeeded() }
     }
 }
 

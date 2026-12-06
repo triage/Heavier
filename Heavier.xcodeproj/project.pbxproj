@@ -147,6 +147,8 @@
 		07CACCA92F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */; };
 		07CACCAA2F2FD2280039E0AB /* TodayWorkoutStatusService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */; };
 		07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */; };
+		07CA5EED000000000000B002 /* SiriFunctionWarmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CA5EED000000000000B001 /* SiriFunctionWarmer.swift */; };
+		07CA5EED000000000000B004 /* SiriFunctionWarmerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CA5EED000000000000B003 /* SiriFunctionWarmerTests.swift */; };
 		07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */; };
 		777EE0A9E7CC947810F2862F /* ListServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */; };
 		7A3C51E2B94D4F0E8A16C2D2 /* TrainingSplitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */; };
@@ -504,6 +506,8 @@
 		07BE017C254D170C007E2BB7 /* Lift+ShortDescription.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Lift+ShortDescription.swift"; sourceTree = "<group>"; };
 		07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusService.swift; sourceTree = "<group>"; };
 		07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWorkoutStatusServiceTests.swift; sourceTree = "<group>"; };
+		07CA5EED000000000000B001 /* SiriFunctionWarmer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriFunctionWarmer.swift; sourceTree = "<group>"; };
+		07CA5EED000000000000B003 /* SiriFunctionWarmerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriFunctionWarmerTests.swift; sourceTree = "<group>"; };
 		07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutTrendsServiceTests.swift; sourceTree = "<group>"; };
 		FE49927A836B1776D3DE2BC1 /* ListServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListServiceTests.swift; sourceTree = "<group>"; };
 		7A3C51E2B94D4F0E8A16C2D1 /* TrainingSplitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingSplitTests.swift; sourceTree = "<group>"; };
@@ -777,6 +781,7 @@
 				07E0A1B40000000000000101 /* RecommendedLiftServiceProgressTests.swift */,
 				07E0A1B30000000000000003 /* SpokenWeightUnitsTests.swift */,
 				07CACCAB2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift */,
+				07CA5EED000000000000B003 /* SiriFunctionWarmerTests.swift */,
 				8112E2CFB0381E27E966962D /* DaySummaryServiceTests.swift */,
 				41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */,
 				07CACCAF2F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift */,
@@ -1139,6 +1144,7 @@
 				0784FF632F2C5CC80037EECF /* NotificationManager.swift */,
 				07A11500000000000000BB04 /* PushTokenService.swift */,
 				07C0FFEE000000000000A001 /* SiriExerciseCorrectionService.swift */,
+				07CA5EED000000000000B001 /* SiriFunctionWarmer.swift */,
 				07C0FFEE000000000000B001 /* AnonymousAuth.swift */,
 				07E1A2000000000000000014 /* YearInReviewEligibilityService.swift */,
 				07CACCA82F2FD2280039E0AB /* TodayWorkoutStatusService.swift */,
@@ -1660,6 +1666,7 @@
 				0784FF642F2C5CC80037EECF /* NotificationManager.swift in Sources */,
 				07A11500000000000000BB05 /* PushTokenService.swift in Sources */,
 				07C0FFEE000000000000A002 /* SiriExerciseCorrectionService.swift in Sources */,
+				07CA5EED000000000000B002 /* SiriFunctionWarmer.swift in Sources */,
 				07C0FFEE000000000000B002 /* AnonymousAuth.swift in Sources */,
 				0705CFB425373AAA00756220 /* Exercise+FetchRequest.swift in Sources */,
 				3A217D2428B1590400E4EA29 /* Binding+MapToBool.swift in Sources */,
@@ -1742,6 +1749,7 @@
 				07E0A1B30000000000000004 /* SpokenWeightUnitsTests.swift in Sources */,
 				070EC67C2EEF639E00C6D8CD /* RecommendedLiftServiceTests.swift in Sources */,
 				07CACCAC2F2FD2370039E0AB /* TodayWorkoutStatusServiceTests.swift in Sources */,
+				07CA5EED000000000000B004 /* SiriFunctionWarmerTests.swift in Sources */,
 				24D0A73A9687540966C5A911 /* DaySummaryServiceTests.swift in Sources */,
 				E9C261E9BB6308F1EF293B43 /* ExerciseBackfillWorkTests.swift in Sources */,
 				07CACCB02F2FD2370039E0AB /* WorkoutTrendsServiceTests.swift in Sources */,
