@@ -79,23 +79,24 @@ final class LaunchCrashTests: XCTestCase {
         )
     }
 
-    /// Fails as soon as the app leaves the foreground: nothing in these tests sends it
-    /// away, so leaving means the process died.
+    /// Fails as soon as the app's process dies. Only `.notRunning` counts: the simulator
+    /// sometimes moves an app to the background on its own (seen on CI after `activate()`),
+    /// and that isn't a crash.
     private func assertStaysRunning(
         _ app: XCUIApplication,
         phase: String,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
-        let leftForeground = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue),
+        let died = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "state == %d", XCUIApplication.State.notRunning.rawValue),
             object: app
         )
-        let result = XCTWaiter().wait(for: [leftForeground], timeout: Constants.survivalSeconds)
+        let result = XCTWaiter().wait(for: [died], timeout: Constants.survivalSeconds)
         XCTAssertEqual(
             result,
             .timedOut,
-            "The app stopped running \(phase) (state: \(app.state.rawValue)). It probably crashed: " +
+            "The app stopped running \(phase). It probably crashed: " +
                 "check the crash log in the test results or ~/Library/Logs/DiagnosticReports.",
             file: file,
             line: line
