@@ -1,0 +1,39 @@
+{
+  "batch": "2026-12-07-2328",
+  "min_users": 1,
+  "model": "claude-sonnet-5-5",
+  "considered": [
+    {
+      "pairId": "99e806aea343e040d9f3d1253958a0d5de9b670d01615ebe335b921cbaa09c31",
+      "lang": "en"
+    },
+    {
+      "pairId": "a130eb84f21716e23adf7edc27f17a255d3ebe1a7cb346bd5aac2ceffb759e38",
+      "lang": "en"
+    }
+  ],
+  "approve": [
+    {
+      "pairId": "a130eb84f21716e23adf7edc27f17a255d3ebe1a7cb346bd5aac2ceffb759e38",
+      "lang": "en",
+      "heard": "Play machine",
+      "exercise": "Fly machine",
+      "users": 1,
+      "confirmations": 4,
+      "lastScore": 0.8,
+      "reason": "Fly/play sound similar; plausible misrecognition of 'fly machine'."
+    }
+  ],
+  "dropped": [
+    {
+      "pairId": "99e806aea343e040d9f3d1253958a0d5de9b670d01615ebe335b921cbaa09c31",
+      "lang": "en",
+      "heard": "cable side bend",
+      "exercise": "Side Lateral Raise",
+      "users": 1,
+      "confirmations": 1,
+      "lastScore": 0.59,
+      "reason": "Cable side bend is a different exercise; not a sound-alike of side lateral raise."
+    }
+  ]
+}
