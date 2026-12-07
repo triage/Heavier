@@ -335,6 +335,7 @@
 		B0AA985E4EC006E65290E030 /* DaySummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */; };
 		1A90B1E9FFE3824ECC8181D7 /* DaySummarySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */; };
 		E9C261E9BB6308F1EF293B43 /* ExerciseBackfillWorkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */; };
+		07E2E0C4A500000000000002 /* LaunchCrashTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E2E0C4A500000000000001 /* LaunchCrashTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -351,6 +352,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 79B687F8259A87B500845127;
 			remoteInfo = HeavierAppClip;
+		};
+		07E2E0C4A500000000000009 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 071E38F7251AF3F800A35799 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 071E38FE251AF3F800A35799;
+			remoteInfo = Heavier;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -611,9 +619,18 @@
 		24A85646726F6DE116FE82EA /* DayMusclesCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayMusclesCard.swift; sourceTree = "<group>"; };
 		45AC5BEAECD2BC6AB8FC9C7E /* DaySummarySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DaySummarySection.swift; sourceTree = "<group>"; };
 		41EA6E5643B30D52008426BF /* ExerciseBackfillWorkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseBackfillWorkTests.swift; sourceTree = "<group>"; };
+		07E2E0C4A500000000000001 /* LaunchCrashTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchCrashTests.swift; sourceTree = "<group>"; };
+		07E2E0C4A500000000000003 /* HeavierUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HeavierUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		07E2E0C4A500000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		071E38FC251AF3F800A35799 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -664,6 +681,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		07E2E0C4A500000000000004 /* HeavierUITests */ = {
+			isa = PBXGroup;
+			children = (
+				07E2E0C4A500000000000001 /* LaunchCrashTests.swift */,
+			);
+			path = HeavierUITests;
+			sourceTree = "<group>";
+		};
 		0702217F2571566300456C4C /* LiftsCalendarView */ = {
 			isa = PBXGroup;
 			children = (
@@ -713,6 +738,7 @@
 			children = (
 				071E3901251AF3F800A35799 /* Heavier */,
 				071E3918251AF3F900A35799 /* OverloadTests */,
+				07E2E0C4A500000000000004 /* HeavierUITests */,
 				79B687FA259A87B500845127 /* HeavierAppClip */,
 				79B68812259A87B700845127 /* HeavierAppClipTests */,
 				79B6881D259A87B700845127 /* HeavierAppClipUITests */,
@@ -726,6 +752,7 @@
 			children = (
 				071E38FF251AF3F800A35799 /* Heavier.app */,
 				071E3915251AF3F900A35799 /* HeavierTests.xctest */,
+				07E2E0C4A500000000000003 /* HeavierUITests.xctest */,
 				79B687F9259A87B500845127 /* HeavierAppClip.app */,
 			);
 			name = Products;
@@ -1419,6 +1446,24 @@
 			productReference = 79B687F9259A87B500845127 /* HeavierAppClip.app */;
 			productType = "com.apple.product-type.application.on-demand-install-capable";
 		};
+		071E391F251AF3F900A35799 /* HeavierUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 07E2E0C4A50000000000000A /* Build configuration list for PBXNativeTarget "HeavierUITests" */;
+			buildPhases = (
+				07E2E0C4A500000000000005 /* Sources */,
+				07E2E0C4A500000000000006 /* Frameworks */,
+				07E2E0C4A500000000000007 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				07E2E0C4A500000000000008 /* PBXTargetDependency */,
+			);
+			name = HeavierUITests;
+			productName = HeavierUITests;
+			productReference = 07E2E0C4A500000000000003 /* HeavierUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -1434,6 +1479,10 @@
 					};
 					071E3914251AF3F900A35799 = {
 						CreatedOnToolsVersion = 12.0;
+						TestTargetID = 071E38FE251AF3F800A35799;
+					};
+					071E391F251AF3F900A35799 = {
+						CreatedOnToolsVersion = 26.2;
 						TestTargetID = 071E38FE251AF3F800A35799;
 					};
 					79B687F8259A87B500845127 = {
@@ -1478,11 +1527,19 @@
 				071E38FE251AF3F800A35799 /* Heavier */,
 				071E3914251AF3F900A35799 /* HeavierTests */,
 				79B687F8259A87B500845127 /* HeavierAppClip */,
+				071E391F251AF3F900A35799 /* HeavierUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		07E2E0C4A500000000000007 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		071E38FD251AF3F800A35799 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1565,6 +1622,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		07E2E0C4A500000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				07E2E0C4A500000000000002 /* LaunchCrashTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		071E38FB251AF3F800A35799 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1881,6 +1946,11 @@
 			target = 79B687F8259A87B500845127 /* HeavierAppClip */;
 			targetProxy = 79B68821259A87B700845127 /* PBXContainerItemProxy */;
 		};
+		07E2E0C4A500000000000008 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 071E38FE251AF3F800A35799 /* Heavier */;
+			targetProxy = 07E2E0C4A500000000000009 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -2172,6 +2242,44 @@
 			};
 			name = Release;
 		};
+		07E2E0C4A50000000000000B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.overload.HeavierUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Heavier;
+			};
+			name = Debug;
+		};
+		07E2E0C4A50000000000000C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.strategicinformationservices.overload.HeavierUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Heavier;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -2207,6 +2315,15 @@
 			buildConfigurations = (
 				79B68825259A87B700845127 /* Debug */,
 				79B68826259A87B700845127 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		07E2E0C4A50000000000000A /* Build configuration list for PBXNativeTarget "HeavierUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				07E2E0C4A50000000000000B /* Debug */,
+				07E2E0C4A50000000000000C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
