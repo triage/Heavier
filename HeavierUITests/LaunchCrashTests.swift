@@ -16,10 +16,13 @@ import XCTest
 ///
 /// ```
 /// PATH="/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild test \
-///   -project Heavier.xcodeproj -scheme Heavier -configuration Release \
+///   -project Heavier.xcodeproj -scheme HeavierLaunchTest -configuration Release \
 ///   -destination 'platform=iOS Simulator,name=iPhone 17' \
 ///   -only-testing:HeavierUITests
 /// ```
+///
+/// (`HeavierLaunchTest` holds only these UI tests: the unit tests use `@testable import`,
+/// which doesn't build in Release.)
 ///
 /// App Review installs the app fresh, so a simulator that has never run the app (or
 /// `xcrun simctl erase`) is the closest match.

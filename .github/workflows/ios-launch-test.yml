@@ -76,7 +76,7 @@ jobs:
           set -o pipefail
           PATH="/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild test \
             -project Heavier.xcodeproj \
-            -scheme Heavier \
+            -scheme HeavierLaunchTest \
             -configuration "$CONFIGURATION" \
             -destination "id=$UDID" \
             -only-testing:HeavierUITests \
