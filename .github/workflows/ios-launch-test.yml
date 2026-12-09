@@ -1,0 +1,111 @@
+name: iOS Launch Test
+
+# Does the app crash on launch? Runs HeavierUITests/LaunchCrashTests on a fresh
+# iOS simulator, which never has the app installed, like App Review's device.
+#
+# Built in both configurations: Release is what ships (and what App Review
+# runs), and some crashes only happen in optimized builds. Debug runs alongside
+# so a Release-only failure stands out.
+#
+# Crash logs from the simulator are uploaded as an artifact when a test fails.
+on:
+  pull_request:
+    paths:
+      - 'Heavier/**'
+      - 'HeavierUITests/**'
+      - 'Heavier.xcodeproj/**'
+      - '.github/workflows/ios-launch-test.yml'
+  push:
+    branches:
+      - main
+      - 'claude/**'
+    paths:
+      - 'Heavier/**'
+      - 'HeavierUITests/**'
+      - 'Heavier.xcodeproj/**'
+      - '.github/workflows/ios-launch-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-launch-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  launch-test:
+    name: Launch test (${{ matrix.configuration }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Release, Debug]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | grep -v -i beta | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Create a fresh simulator
+        id: sim
+        run: |
+          # Newest iOS runtime and the newest iPhone it supports.
+          RUNTIME=$(xcrun simctl list runtimes --json \
+            | jq -r '[.runtimes[] | select(.platform == "iOS" and .isAvailable)] | sort_by(.version | split(".") | map(tonumber)) | last | .identifier')
+          DEVICE_TYPE=$(xcrun simctl list runtimes --json \
+            | jq -r --arg rt "$RUNTIME" '.runtimes[] | select(.identifier == $rt) | [.supportedDeviceTypes[] | select(.productFamily == "iPhone")] | last | .identifier')
+          echo "Runtime: $RUNTIME"
+          echo "Device type: $DEVICE_TYPE"
+          UDID=$(xcrun simctl create "LaunchTest" "$DEVICE_TYPE" "$RUNTIME")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Run the launch test
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: |
+          # SwiftLint off PATH: its build phase fails on pre-existing violations.
+          # Simulator builds don't need a signing identity.
+          set -o pipefail
+          PATH="/usr/bin:/bin:/usr/sbin:/sbin" xcodebuild test \
+            -project Heavier.xcodeproj \
+            -scheme HeavierLaunchTest \
+            -configuration "$CONFIGURATION" \
+            -destination "id=$UDID" \
+            -only-testing:HeavierUITests \
+            -resultBundlePath "LaunchTest-$CONFIGURATION.xcresult" \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee xcodebuild.log | grep -E '^(Test |\*\* |.*error:|.*Testing failed|.*crash)' || exit 1
+
+      - name: Collect crash logs
+        if: failure()
+        run: |
+          mkdir -p crash-logs
+          # The runner is fresh, so every report here is from this run.
+          find ~/Library/Logs/DiagnosticReports -name 'Heavier*' -exec cp {} crash-logs/ \; 2>/dev/null || true
+          ls -la crash-logs
+          # Print the crashed thread of each report straight into the job log.
+          for f in crash-logs/*; do
+            echo "===== $f"
+            head -c 20000 "$f"
+          done
+
+      - name: Upload results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-test-${{ matrix.configuration }}
+          path: |
+            crash-logs
+            xcodebuild.log
+            LaunchTest-${{ matrix.configuration }}.xcresult
+          retention-days: 14
