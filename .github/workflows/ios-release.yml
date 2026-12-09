@@ -13,8 +13,10 @@ name: iOS Release
 #        c. pushes branch `release-<version>` and tag `release-<version>` on
 #           that commit (Xcode Cloud builds from there);
 #        d. bumps the minor version on main (bump-ios-version.yml);
-#        e. creates the version in App Store Connect if needed and uploads the
-#           notes as its "What's New" text.
+#        e. creates the version in App Store Connect if needed, uploads the
+#           notes as its "What's New" text and copies the App Clip default
+#           experience from the previous version.
+# Attaching a build and submitting for review: submit-app-store-release.yml.
 #
 # It can also be started by hand, e.g. to retry after fixing a failure:
 #   - Actions tab: "iOS Release" → "Run workflow" (from main)
@@ -164,10 +166,12 @@ jobs:
           KEY_FILE="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
           printf '%s\n' "$ASC_KEY_P8" > "$KEY_FILE"
           chmod 600 "$KEY_FILE"
+          trap 'rm -f "$KEY_FILE"' EXIT
           bundle exec fastlane upload_release_notes \
             version:"$VERSION" \
             asc_key_id:"$ASC_KEY_ID" \
             asc_issuer_id:"$ASC_ISSUER_ID" \
             asc_key_filepath:"$KEY_FILE"
-          rm -f "$KEY_FILE"
           echo "Created version ${VERSION} in App Store Connect and uploaded its release notes." >> "$GITHUB_STEP_SUMMARY"
+          # Same as "use content from a previous version" for the App Clip in App Store Connect.
+          ASC_KEY_FILEPATH="$KEY_FILE" bundle exec ruby scripts/asc_release.rb copy-app-clip "$VERSION"

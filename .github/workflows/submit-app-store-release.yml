@@ -1,0 +1,159 @@
+name: Submit App Store Release
+
+# Gets an iOS version ready in App Store Connect and submits it for App Review:
+#   1. creates the version if it doesn't exist yet (fastlane create_app_store_version);
+#   2. gives it an App Clip default experience copied from the latest earlier
+#      version, unless it already has one (subtitles, action, header image,
+#      App Review invocation URLs);
+#   3. attaches a processed build: the given build number, or the newest valid
+#      build of the version;
+#   4. sets the release choice: release by hand after approval (manual), or
+#      automatically as soon as it's approved (after_approval);
+#   5. submits it for review, unless "submit" is off.
+# Each step leaves alone what is already done, so a failed run can be re-run.
+# The steps are in scripts/asc_release.rb (tests: scripts/test/asc_release_test.rb).
+#
+# Submitting can't be undone from here: to pull it back, remove it from review
+# in App Store Connect.
+#
+# How to run it:
+#   - Actions tab: "Submit App Store Release" → "Run workflow"
+#   - gh workflow run submit-app-store-release.yml --ref main -f version=1.34.0 \
+#       [-f build_number=123] [-f release=after_approval] [-f submit=false]
+#   - gh api -X POST repos/{owner}/{repo}/dispatches -f event_type=submit-app-store-release \
+#       -F 'client_payload[version]=1.34.0' [-F 'client_payload[build_number]=123'] \
+#       [-F 'client_payload[release]=after_approval'] [-F 'client_payload[submit]=false']
+#     (works from Claude cloud sessions, where the Actions API is blocked)
+#
+# Secrets used (the same as ios-release.yml):
+#   ASC_KEY_ID          App Store Connect API key id
+#   ASC_ISSUER_ID       App Store Connect API issuer id
+#   ASC_KEY_P8          contents of the AuthKey_<id>.p8 file
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to submit (e.g. 1.34.0)'
+        required: true
+      build_number:
+        description: 'Build number to attach. Leave empty for the newest processed build of the version.'
+        required: false
+        default: ''
+      release:
+        description: 'Once approved: release by hand (manual) or right away (after_approval)'
+        type: choice
+        options: [manual, after_approval]
+        default: manual
+      submit:
+        description: 'Submit for review. Turn off to only prepare the version and attach the build.'
+        type: boolean
+        default: true
+  repository_dispatch:
+    types: [submit-app-store-release]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: submit-app-store-release
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: Prepare and submit in App Store Connect
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Read inputs
+        id: inputs
+        env:
+          VERSION: ${{ inputs.version || github.event.client_payload.version }}
+          BUILD_NUMBER: ${{ inputs.build_number || github.event.client_payload.build_number }}
+          RELEASE: ${{ inputs.release || github.event.client_payload.release || 'manual' }}
+          # "false" (boolean or string) turns submitting off; anything else, or nothing, leaves it on.
+          SUBMIT_INPUT: ${{ github.event_name == 'workflow_dispatch' && format('{0}', inputs.submit) || format('{0}', github.event.client_payload.submit) }}
+        run: |
+          if [ "$SUBMIT_INPUT" = "false" ]; then SUBMIT=false; else SUBMIT=true; fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
+            echo "::error::Invalid version '${VERSION}': expected e.g. 1.34.0"
+            exit 1
+          fi
+          if [ -n "$BUILD_NUMBER" ] && ! printf '%s' "$BUILD_NUMBER" | grep -Eq '^[0-9]+(\.[0-9]+)*$'; then
+            echo "::error::Invalid build number '${BUILD_NUMBER}'"
+            exit 1
+          fi
+          case "$RELEASE" in
+            manual|after_approval) ;;
+            *) echo "::error::release must be manual or after_approval, not '${RELEASE}'"; exit 1 ;;
+          esac
+          {
+            echo "version=$VERSION"
+            echo "build_number=$BUILD_NUMBER"
+            echo "release=$RELEASE"
+            echo "submit=$SUBMIT"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $VERSION, build ${BUILD_NUMBER:-newest}, release $RELEASE, submit $SUBMIT"
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Write API key
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::Set the ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 repository secrets."
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_KEY_P8" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          echo "ASC_KEY_FILEPATH=$KEY_FILE" >> "$GITHUB_ENV"
+
+      - name: Create version if needed
+        env:
+          VERSION: ${{ steps.inputs.outputs.version }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          bundle exec fastlane create_app_store_version \
+            version:"$VERSION" \
+            asc_key_id:"$ASC_KEY_ID" \
+            asc_issuer_id:"$ASC_ISSUER_ID" \
+            asc_key_filepath:"$ASC_KEY_FILEPATH"
+
+      - name: Copy App Clip experience from the previous version
+        env:
+          VERSION: ${{ steps.inputs.outputs.version }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bundle exec ruby scripts/asc_release.rb copy-app-clip "$VERSION"
+
+      - name: Attach build and submit for review
+        env:
+          VERSION: ${{ steps.inputs.outputs.version }}
+          BUILD_NUMBER: ${{ steps.inputs.outputs.build_number }}
+          RELEASE: ${{ steps.inputs.outputs.release }}
+          SUBMIT: ${{ steps.inputs.outputs.submit }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          ARGS=(submit "$VERSION" --release "$RELEASE")
+          [ -n "$BUILD_NUMBER" ] && ARGS+=(--build "$BUILD_NUMBER")
+          [ "$SUBMIT" = "true" ] || ARGS+=(--no-submit)
+          bundle exec ruby scripts/asc_release.rb "${ARGS[@]}"
+
+      - name: Remove API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8
