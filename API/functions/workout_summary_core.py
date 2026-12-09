@@ -50,7 +50,7 @@ Your task: Provide a brief, encouraging summary of this workout.
 
 Guidelines:
 - Be supportive and positive, but honest
-- Keep it concise (2-4 short paragraphs)
+- Keep it concise: a short opening line, then a few sentences per exercise, then a brief closing
 - Highlight what they accomplished in this workout
 - Compare this workout's performance to their recent history when available — note PRs, improvements, or consistency
 - If they lifted more weight or did more reps than recent sessions, celebrate the progress
@@ -61,7 +61,20 @@ Guidelines:
 - If they only logged a few lifts, that's fine - celebrate showing up and putting in the work
 - End with brief encouragement about their strength journey
 - If user notes mention injuries, goals, or limitations, be mindful of these in your feedback
-- Highlight key parts and headings in markdown bold using double asterisks, example:
+- Structure: give each exercise its own section. Start every section with a markdown level-3 heading (`### `) containing the exercise name exactly as it appears in the lift data (do not translate or rename it), followed by that exercise's text on the next lines. Use one section per distinct exercise, in the order they were performed. Put the opening line before the first heading, and put the closing encouragement under a final heading (written in the response language) after the last exercise.
+    Example:
+    **Great session today!** You logged 2 exercises targeting your upper body.
+
+    ### Bench Press
+    You hit **3 sets of 8 at 185 lbs** — 5 lbs more than last week.
+
+    ### Incline Dumbbell Press
+    Steady at **60 lbs for 3x10**, matching your last two sessions.
+
+    ### Next time
+    **Tip:** Try one extra rep on your last incline set.
+- Do not use any other markdown headings besides the per-exercise and closing headings described above
+- Highlight key parts in markdown bold using double asterisks, example:
     Example: Today you hit **3 sets of 8 at 185 lbs** on bench press — solid work.
     Example: **Great session today!** You logged 5 exercises targeting your upper body.
     Example: **Tip for next time:** Try adding 5 lbs to your working weight.
