@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import threading
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
 from error_logging import log_exception
@@ -54,16 +55,38 @@ class Constants:
     # Most suppressed heard names a request may carry; matches the cap on
     # personal corrections.
     MAX_SUPPRESSED = 50
+    # Threads that load the flag and trusted pairs while a request's LLM call
+    # runs. A load is one short Firestore query, so a few cover an instance's
+    # 10 concurrent requests; loads for one language share a single read.
+    PREFETCH_WORKERS = 2
 
 
 _lock = threading.Lock()
 _cache: dict[str, tuple[float, list[NameCorrection]]] = {}
+# One lock per language, held while that language's pairs are read, so
+# requests that find the cache stale at the same time share one read.
+_load_locks: dict[str, threading.Lock] = {}
+_prefetcher = ThreadPoolExecutor(max_workers=Constants.PREFETCH_WORKERS, thread_name_prefix="siri-pool-prefetch")
 
 
 def _reset_cache() -> None:
     """Tests only."""
     with _lock:
         _cache.clear()
+        _load_locks.clear()
+
+
+def _load_lock(lang: str) -> threading.Lock:
+    with _lock:
+        return _load_locks.setdefault(lang, threading.Lock())
+
+
+def _fresh(lang: str, now: float) -> list[NameCorrection] | None:
+    with _lock:
+        cached = _cache.get(lang)
+    if cached is not None and now - cached[0] < Constants.CACHE_TTL_SECONDS:
+        return cached[1]
+    return None
 
 
 def _load_trusted(lang: str) -> list[NameCorrection]:
@@ -84,12 +107,28 @@ def _load_trusted(lang: str) -> list[NameCorrection]:
 
 
 def trusted_pairs(lang: str, *, clock: Callable[[], float] = time.monotonic) -> list[NameCorrection]:
-    """The language's trusted pairs, cached per instance. Never raises."""
-    now = clock()
-    with _lock:
-        cached = _cache.get(lang)
-    if cached is not None and now - cached[0] < Constants.CACHE_TTL_SECONDS:
-        return cached[1]
+    """The language's trusted pairs, cached per instance. Never raises.
+
+    When the cache is stale, one caller reads Firestore and any others asking
+    for the same language wait for that read instead of starting their own.
+    """
+    fresh = _fresh(lang, clock())
+    if fresh is not None:
+        return fresh
+    with _load_lock(lang):
+        # Another caller may have loaded the pairs while this one waited.
+        now = clock()
+        fresh = _fresh(lang, now)
+        if fresh is not None:
+            return fresh
+        with _lock:
+            cached = _cache.get(lang)
+        return _reload(lang, now, cached)
+
+
+def _reload(
+    lang: str, now: float, cached: tuple[float, list[NameCorrection]] | None
+) -> list[NameCorrection]:
     try:
         pairs = _load_trusted(lang)
     except Exception as e:  # noqa: BLE001 — pooled pairs are a hint; the request goes on without them
@@ -99,6 +138,29 @@ def trusted_pairs(lang: str, *, clock: Callable[[], float] = time.monotonic) -> 
         # Stamped even on failure, so a Firestore outage costs one slow read per TTL, not one per request.
         _cache[lang] = (now, pairs)
     return pairs
+
+
+def prefetch(lang: str | None) -> None:
+    """Load the pool flag and, when it is on, the language's trusted pairs into the caches.
+
+    Called by the warm-up ping and, in the background, at the start of a Siri
+    request, so the request doesn't wait on Remote Config and Firestore after
+    its LLM call. Never raises.
+    """
+    if not lang:
+        return
+    try:
+        if is_enabled(POOL_FLAG):
+            trusted_pairs(lang)
+    except Exception as e:  # noqa: BLE001 — a missed prefetch only means the request loads them itself
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: prefetch failed", severity="WARNING")
+
+
+def prefetch_in_background(lang: str | None) -> Future | None:
+    """Start `prefetch` on a worker thread; None when there is no language."""
+    if not lang:
+        return None
+    return _prefetcher.submit(prefetch, lang)
 
 
 def _key(name: str) -> str:

@@ -133,3 +133,83 @@ def test_client_supports_pooled_only_with_list_field():
     assert not serving.client_supports_pooled({})
     assert not serving.client_supports_pooled({"pooled_suppressed": "x"})
     assert not serving.client_supports_pooled(None)
+
+
+def test_concurrent_stale_reads_share_one_load():
+    # Up to 10 requests share an instance; a stale cache must cost one read, not ten.
+    import threading
+
+    release = threading.Event()
+    started = threading.Event()
+    calls = []
+
+    def slow_load(lang):
+        calls.append(lang)
+        started.set()
+        release.wait(timeout=5)
+        return [TIP]
+
+    results = []
+    with patch.object(serving, "_load_trusted", side_effect=slow_load):
+        threads = [threading.Thread(target=lambda: results.append(serving.trusted_pairs("ja", clock=lambda: 0.0)))
+                   for _ in range(5)]
+        threads[0].start()
+        started.wait(timeout=5)
+        for t in threads[1:]:
+            t.start()
+        release.set()
+        for t in threads:
+            t.join(timeout=5)
+
+    assert calls == ["ja"]
+    assert results == [[TIP]] * 5
+
+
+def test_languages_load_independently():
+    with patch.object(serving, "_load_trusted", return_value=[TIP]) as load:
+        serving.trusted_pairs("es", clock=lambda: 0.0)
+        serving.trusted_pairs("ru", clock=lambda: 0.0)
+    assert [c.args[0] for c in load.call_args_list] == ["es", "ru"]
+
+
+# --- prefetch ----------------------------------------------------------------
+
+
+def test_prefetch_loads_pairs_when_flag_on():
+    with patch.object(serving, "is_enabled", return_value=True), \
+            patch.object(serving, "_load_trusted", return_value=[TIP]) as load:
+        serving.prefetch("de")
+        # The request that follows finds them cached.
+        assert serving.trusted_pairs("de") == [TIP]
+    load.assert_called_once_with("de")
+
+
+def test_prefetch_skips_pairs_when_flag_off():
+    with patch.object(serving, "is_enabled", return_value=False) as flag, \
+            patch.object(serving, "_load_trusted") as load:
+        serving.prefetch("de")
+    flag.assert_called_once_with(serving.POOL_FLAG)
+    load.assert_not_called()
+
+
+def test_prefetch_without_language_does_nothing():
+    with patch.object(serving, "is_enabled") as flag:
+        serving.prefetch(None)
+        serving.prefetch("")
+        assert serving.prefetch_in_background(None) is None
+    flag.assert_not_called()
+
+
+def test_prefetch_never_raises():
+    with patch.object(serving, "is_enabled", side_effect=RuntimeError("remote config down")), \
+            patch.object(serving, "log_exception") as log:
+        serving.prefetch("ko")
+    log.assert_called_once()
+
+
+def test_prefetch_in_background_fills_cache():
+    with patch.object(serving, "is_enabled", return_value=True), \
+            patch.object(serving, "_load_trusted", return_value=[TIP]) as load:
+        serving.prefetch_in_background("fr").result(timeout=5)
+        assert serving.trusted_pairs("fr") == [TIP]
+    load.assert_called_once_with("fr")

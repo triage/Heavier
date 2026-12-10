@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import re
+import threading
+import time
+from typing import Callable
 
 # firebase_admin.firestore and rapidfuzz are imported inside the functions that
 # need them, not at module scope. `main.py` imports every function module into
@@ -19,19 +22,55 @@ import re
 
 MINIMUM_FUZZY_SCORE = 70
 
+
+class Constants:
+    # How long one instance reuses the vocabulary document before reading it
+    # again. Every Siri name resolution that reaches the vocabulary used to
+    # read the whole document; names are added rarely, and a name added on
+    # another instance only needs to reach this one before the next workout.
+    CACHE_TTL_SECONDS = 300.0
+
+
+# Guards `_cached`: (when it was read, its `exercises`), or None before the first read.
+_cache_lock = threading.Lock()
+_cached: tuple[float, list[str] | None] | None = None
+
+
+def _reset_cache() -> None:
+    """Drop the cached vocabulary. Also used after this instance adds a name."""
+    global _cached
+    with _cache_lock:
+        _cached = None
+
+
 def vocabulary_document() -> firestore.DocumentReference:
     from firebase_admin import firestore
 
     db = firestore.client()
     return db.collection("vocabulary").document("vocabulary")
 
-def vocabulary_get_exercises() -> [str]:
-    return vocabulary_document().get().to_dict().get("exercises")
+def vocabulary_get_exercises(*, clock: Callable[[], float] = time.monotonic) -> list[str] | None:
+    """The vocabulary's exercise names, cached per instance for `Constants.CACHE_TTL_SECONDS`.
+
+    A failed read raises, as before, and is not cached.
+    """
+    global _cached
+    now = clock()
+    with _cache_lock:
+        cached = _cached
+    if cached is not None and now - cached[0] < Constants.CACHE_TTL_SECONDS:
+        return list(cached[1]) if cached[1] is not None else None
+    exercises = vocabulary_document().get().to_dict().get("exercises")
+    with _cache_lock:
+        _cached = (now, exercises)
+    return list(exercises) if exercises is not None else None
 
 def vocabulary_add_exercise(exercise: str) -> None:
     from firebase_admin import firestore
 
     vocabulary_document().update({"exercises": firestore.ArrayUnion([exercise])})
+    # This instance sees the new name on its next lookup; others within the TTL.
+    _reset_cache()
 
 # Apostrophes (ASCII and curly) are stripped before tokenization so that
 # "let's" becomes one token "lets" instead of splitting into ["let", "s"].

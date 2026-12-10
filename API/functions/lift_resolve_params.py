@@ -1,13 +1,24 @@
 from firebase_functions import https_fn
 
-from vocabulary import exercise_resolve_name_with_source
+from error_logging import log_exception
+from vocabulary import exercise_resolve_name_with_source, vocabulary_get_exercises
 
 from shared_params import ANTHROPIC_API_KEY, LOGFIRE_TOKEN, FUNCTION_MEMORY, FUNCTION_CONCURRENCY
 from lift_resolve_params_core import resolve_lift_params
 from name_corrections import correction_for, parse_name_corrections
 from siri_pool import language_key
 from warmup import is_warmup_request, warmup_response
-from siri_pool_serving import POOLED_CORRECTION_SOURCE, SUPPRESSED_FIELD, client_supports_pooled, parse_suppressed, pooled_match
+from siri_pool_serving import (
+    POOLED_CORRECTION_SOURCE,
+    SUPPRESSED_FIELD,
+    client_supports_pooled,
+    parse_suppressed,
+    pooled_match,
+    prefetch,
+    prefetch_in_background,
+)
+
+FUNCTION_NAME = "lift_resolve_params"
 
 # nameSource for a name taken from the user's learned Siri corrections. The
 # client treats it like an exact match: the user recorded that exercise after
@@ -25,6 +36,7 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
 
     # The app warms this function before Siri needs it (see `warmup`).
     if is_warmup_request(req.data):
+        _warm_caches(req.data)
         return warmup_response()
 
     query = req.data.get("query")
@@ -41,6 +53,10 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     pooled_suppressed = parse_suppressed(req.data.get(SUPPRESSED_FIELD))
     supports_pooled = client_supports_pooled(req.data)
     lang = language_key(req.data.get("preferredLanguage"))
+    if supports_pooled:
+        # Load the pool flag and trusted pairs while the model parses the
+        # input, so `pooled_match` below finds them cached.
+        prefetch_in_background(lang)
 
     try:
         parsed = resolve_lift_params(
@@ -112,3 +128,17 @@ def lift_resolve_params(req: https_fn.CallableRequest) -> dict:
     if pooled:
         response["pooledCorrection"] = {"heard": pooled.heard, "exercise": pooled.exercise}
     return response
+
+
+def _warm_caches(data: dict) -> None:
+    """Fill the caches a Siri request reads, so the first one after a warm-up doesn't wait on them.
+
+    The ping's caller isn't waiting on it, so loading here costs the user
+    nothing. Never raises: a warm-up must always succeed.
+    """
+    prefetch(language_key(data.get("preferredLanguage")))
+    try:
+        vocabulary_get_exercises()
+    except Exception as e:  # noqa: BLE001 — the Siri request reads it itself if this failed
+        log_exception(FUNCTION_NAME, e, message=f"{FUNCTION_NAME}: warming the vocabulary failed",
+                      severity="WARNING")

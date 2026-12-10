@@ -42,6 +42,8 @@ def test_only_a_json_true_is_a_warmup():
     exercise_goal.exercise_goal,
 ])
 def test_warmup_returns_without_parsing_or_calling_the_model(callable_, monkeypatch):
+    monkeypatch.setattr(lift_resolve_params, "prefetch", lambda lang: None)
+    monkeypatch.setattr(lift_resolve_params, "vocabulary_get_exercises", lambda: [])
     model_calls = []
     monkeypatch.setattr(lift_resolve_params, "resolve_lift_params", lambda **k: model_calls.append(k))
     monkeypatch.setattr(exercise_goal, "_AGENT", MagicMock(side_effect=AssertionError("model called")))
@@ -62,3 +64,39 @@ def test_a_real_parse_request_is_not_a_warmup(monkeypatch):
 
     assert len(calls) == 1
     assert "warm" not in response
+
+
+def test_warmup_fills_the_siri_caches_for_the_apps_language(monkeypatch):
+    prefetched, vocabulary_reads = [], []
+    monkeypatch.setattr(lift_resolve_params, "prefetch", prefetched.append)
+    monkeypatch.setattr(lift_resolve_params, "vocabulary_get_exercises",
+                        lambda: vocabulary_reads.append(True) or [])
+
+    response = _call(lift_resolve_params.lift_resolve_params, {"warmup": True, "preferredLanguage": "de-DE"})
+
+    assert response == warmup_response()
+    assert prefetched == ["de"]
+    assert vocabulary_reads == [True]
+
+
+def test_warmup_from_an_older_app_still_warms_the_vocabulary(monkeypatch):
+    prefetched, vocabulary_reads = [], []
+    monkeypatch.setattr(lift_resolve_params, "prefetch", prefetched.append)
+    monkeypatch.setattr(lift_resolve_params, "vocabulary_get_exercises",
+                        lambda: vocabulary_reads.append(True) or [])
+
+    assert _call(lift_resolve_params.lift_resolve_params, {"warmup": True}) == warmup_response()
+    assert prefetched == [None]
+    assert vocabulary_reads == [True]
+
+
+def test_warmup_succeeds_when_firestore_is_down(monkeypatch):
+    def down():
+        raise RuntimeError("firestore down")
+
+    monkeypatch.setattr(lift_resolve_params, "prefetch", lambda lang: None)
+    monkeypatch.setattr(lift_resolve_params, "vocabulary_get_exercises", down)
+    monkeypatch.setattr(lift_resolve_params, "log_exception", MagicMock())
+
+    assert _call(lift_resolve_params.lift_resolve_params, {"warmup": True, "preferredLanguage": "ru"}) \
+        == warmup_response()

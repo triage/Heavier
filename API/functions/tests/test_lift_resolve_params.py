@@ -7,6 +7,8 @@ import os
 import sys
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from conftest import stub_firebase_params
@@ -45,6 +47,13 @@ stub_firebase_params()
 import lift_resolve_params as lrp_module
 from lift_resolve_params import lift_resolve_params
 from lift_resolve_params_core import LiftParams
+
+
+@pytest.fixture(autouse=True)
+def _no_background_prefetch():
+    # The prefetch would reach Remote Config and Firestore; tests that care patch it themselves.
+    with patch.object(lrp_module, "prefetch_in_background") as prefetch:
+        yield prefetch
 
 
 def _req(query: str, recent: list[str] | None = None) -> MagicMock:
@@ -295,3 +304,32 @@ def test_old_app_without_pooled_suppressed_gets_no_pooled_correction(mock_pooled
 def test_empty_pooled_suppressed_opts_in(mock_pooled, mock_parse):
     mock_parse.return_value = LiftParams(exercise="weighted tricep tip", sets=3, reps=10)
     assert lift_resolve_params(_pooled_req(suppressed=[]))["nameSource"] == "pooled_correction"
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "pooled_match", return_value=None)
+@patch.object(lrp_module, "exercise_resolve_name_with_source", return_value=(None, "unresolved"))
+def test_pooled_pairs_prefetched_before_the_model_runs(mock_resolve, mock_pooled, mock_parse, _no_background_prefetch):
+    # The flag and pairs load while the model parses, not after it.
+    order = []
+    _no_background_prefetch.side_effect = lambda lang: order.append(("prefetch", lang))
+    mock_parse.side_effect = lambda **k: order.append(("model",)) or LiftParams(
+        exercise="ベンチプレス", sets=3, reps=10)
+    req = _pooled_req()
+    req.data["preferredLanguage"] = "ja-JP"
+
+    lift_resolve_params(req)
+
+    assert order == [("prefetch", "ja"), ("model",)]
+
+
+@patch.object(lrp_module, "resolve_lift_params")
+@patch.object(lrp_module, "exercise_resolve_name_with_source", return_value=(None, "unresolved"))
+def test_old_app_triggers_no_prefetch(mock_resolve, mock_parse, _no_background_prefetch):
+    mock_parse.return_value = LiftParams(exercise="press de banca", sets=3, reps=10)
+    req = _req("press de banca 3 series de 10", ["Press de banca"])
+    req.data["preferredLanguage"] = "es-ES"
+
+    lift_resolve_params(req)
+
+    _no_background_prefetch.assert_not_called()
