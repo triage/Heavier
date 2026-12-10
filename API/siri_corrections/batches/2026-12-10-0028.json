@@ -1,0 +1,38 @@
+{
+  "batch": "2026-12-10-0028",
+  "min_users": 1,
+  "model": "claude-sonnet-5-5",
+  "considered": [
+    {
+      "pairId": "689a2c089d7a821e3fd3ce9382d9e2e07ea4e8b8ccc633bac6b1a6fe6c97bfb3",
+      "lang": "en"
+    },
+    {
+      "pairId": "020489cacfa4c49283280d87d779787a2a022104638f49797037252d76064772",
+      "lang": "en"
+    }
+  ],
+  "approve": [
+    {
+      "pairId": "689a2c089d7a821e3fd3ce9382d9e2e07ea4e8b8ccc633bac6b1a6fe6c97bfb3",
+      "lang": "en",
+      "heard": "Close grip cable Road",
+      "exercise": "Close grip cable row",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.93,
+      "reason": "'Road' and 'row' sound nearly identical; same exercise."
+    },
+    {
+      "pairId": "020489cacfa4c49283280d87d779787a2a022104638f49797037252d76064772",
+      "lang": "en",
+      "heard": "Single armlet pull down",
+      "exercise": "Single Arm Lat Pull Down",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.96,
+      "reason": "'armlet' is a merge of 'arm lat'; same exercise."
+    }
+  ],
+  "dropped": []
+}
