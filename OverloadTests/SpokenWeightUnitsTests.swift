@@ -6,6 +6,7 @@
 import Testing
 @testable import Heavier
 import Foundation
+import CoreData
 
 struct SpokenWeightUnitsTests {
 
@@ -92,6 +93,76 @@ struct SpokenWeightUnitsTests {
             units: Settings.Units.imperial.spokenName
         )
         #expect(message.contains(decimal("17", "5")))
+    }
+
+    @Test func bodyweightLookupGoalHasNoWeight() {
+        // A goal weight of 0 is a bodyweight exercise: no "at 0 pounds"
+        let goal = RecommendedLiftResponse(weight: 0, reps: 12, sets: 3, change: nil, reason: nil)
+        let units = Settings.Units.imperial.spokenName
+        let message = LiftEntity.buildLookupMessage(
+            exerciseName: "Push-up",
+            liftsToday: [],
+            liftsOnPreviousDay: [],
+            previousDate: nil,
+            recommended: goal,
+            units: units
+        )
+        #expect(!message.contains(units))
+        #expect(message.contains("12"))
+    }
+
+    @Test func bodyweightLookupLiftsHaveNoWeight() {
+        let context = createContext()
+        let lift = Lift(context: context)
+        lift.id = UUID()
+        lift.sets = 3
+        lift.reps = 12
+        lift.weight = 0
+        lift.timestamp = Date()
+        let units = Settings.Units.metric.spokenName
+        let message = LiftEntity.buildLookupMessage(
+            exerciseName: "Push-up",
+            liftsToday: [lift],
+            liftsOnPreviousDay: [],
+            previousDate: nil,
+            recommended: nil,
+            units: units
+        )
+        #expect(!message.contains(units))
+        #expect(message.contains("12"))
+    }
+
+    @Test func weightedLookupLiftsKeepTheirWeight() {
+        let context = createContext()
+        let lift = Lift(context: context)
+        lift.id = UUID()
+        lift.sets = 3
+        lift.reps = 8
+        lift.weight = 20
+        lift.timestamp = Date()
+        let units = Settings.Units.metric.spokenName
+        let message = LiftEntity.buildLookupMessage(
+            exerciseName: "Curl",
+            liftsToday: [lift],
+            liftsOnPreviousDay: [],
+            previousDate: nil,
+            recommended: nil,
+            units: units
+        )
+        #expect(message.contains(units))
+    }
+
+    private func createContext() -> NSManagedObjectContext {
+        let description = NSPersistentStoreDescription()
+        description.type = NSInMemoryStoreType
+        let container = NSPersistentContainer(name: "Overload", managedObjectModel: sharedCoreDataTestModel)
+        container.persistentStoreDescriptions = [description]
+        container.loadPersistentStores { _, error in
+            if let error = error as NSError? {
+                fatalError("Unresolved error \(error), \(error.userInfo)")
+            }
+        }
+        return container.newBackgroundContext()
     }
 
     // MARK: - Lift weights

@@ -238,7 +238,14 @@ struct LiftEntity {
         }
 
         // Today's goal
-        if let recommended = recommended {
+        if let recommended = recommended, recommended.weight == 0 {
+            // A goal weight of 0 is a bodyweight exercise: speak sets and reps only, not "at 0 pounds"
+            let goalMessage = String(
+                localized: " Today's goal is \(recommended.sets) sets of \(recommended.reps) reps.",
+                comment: "Part of the lookup message that includes today's recommended goal for a bodyweight exercise (no weight). The first argument is the recommended number of sets. The second argument is the recommended number of reps."
+            )
+            message.append(goalMessage)
+        } else if let recommended = recommended {
             // The goal comes back in the user's unit setting; keep its fraction (17.5 lb), don't truncate it
             let goalWeight = NumberFormatter.Heavier.liftWeightFormatter.string(from: recommended.weight as NSNumber) ?? "\(recommended.weight)"
             let goalMessage = String(
@@ -263,6 +270,13 @@ struct LiftEntity {
             guard let firstLift = lifts.first else { return "" }
             let totalSets = lifts.reduce(0) { $0 + Int($1.sets) }
             let reps = Int(firstLift.reps)
+            guard !firstLift.isBodyweight else {
+                // Bodyweight: speak sets and reps only, not "at 0 pounds"
+                return String(
+                    localized: "\(Lift.setsDescription(totalSets)) of \(reps) reps",
+                    comment: "One group of identical bodyweight lifts (no weight) in the Siri lookup message, e.g. \"3 sets of 12 reps\". The first argument is the number of sets, already worded (e.g. \"3 sets\"). The second argument is the reps per set."
+                )
+            }
             let localizedWeight = Lift.localize(weight: firstLift.weight)
             let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: localizedWeight as NSNumber) ?? "\(localizedWeight)"
             return String(
