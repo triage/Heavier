@@ -15,7 +15,10 @@ name: iOS Release
 #        d. bumps the minor version on main (bump-ios-version.yml);
 #        e. creates the version in App Store Connect if needed, uploads the
 #           notes as its "What's New" text and copies the App Clip default
-#           experience from the previous version.
+#           experience from the previous version;
+#        f. checks the App Clip doesn't crash on launch, built in Release from
+#           the release branch (ios-launch-test.yml). PRs only test the full
+#           app, so check this run before submitting for review.
 # Attaching a build and submitting for review: submit-app-store-release.yml.
 #
 # It can also be started by hand, e.g. to retry after fixing a failure:
@@ -134,6 +137,16 @@ jobs:
     uses: ./.github/workflows/bump-ios-version.yml
     permissions:
       contents: write
+
+  app-clip-launch-test:
+    name: App Clip launch test
+    needs: release
+    uses: ./.github/workflows/ios-launch-test.yml
+    with:
+      target: App Clip
+      ref: refs/heads/release-${{ needs.release.outputs.version }}
+    permissions:
+      contents: read
 
   upload-release-notes:
     name: Upload release notes to App Store Connect
