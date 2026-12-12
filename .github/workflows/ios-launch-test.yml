@@ -3,9 +3,13 @@ name: iOS Launch Test
 # Does the app crash on launch? Runs HeavierUITests/LaunchCrashTests on a fresh
 # iOS simulator, which never has the app installed, like App Review's device.
 #
-# Built in both configurations: Release is what ships (and what App Review
-# runs), and some crashes only happen in optimized builds. Debug runs alongside
-# so a Release-only failure stands out.
+# Built in Release: it is what ships (and what App Review runs), and some
+# crashes only happen in optimized builds. To compare against Debug (e.g. to
+# tell whether a failure is Release-only), run the workflow by hand and pick
+# the Debug configuration.
+#
+# Pushes to branches other than main don't trigger it: their PRs already run it
+# through pull_request, and a push run would duplicate that job.
 #
 # Crash logs from the simulator are uploaded as an artifact when a test fails.
 on:
@@ -18,13 +22,18 @@ on:
   push:
     branches:
       - main
-      - 'claude/**'
     paths:
       - 'Heavier/**'
       - 'HeavierUITests/**'
       - 'Heavier.xcodeproj/**'
       - '.github/workflows/ios-launch-test.yml'
   workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build configuration to test
+        type: choice
+        options: [Release, Debug]
+        default: Release
 
 permissions:
   contents: read
@@ -35,13 +44,12 @@ concurrency:
 
 jobs:
   launch-test:
-    name: Launch test (${{ matrix.configuration }})
+    name: Launch test (${{ inputs.configuration || 'Release' }})
     runs-on: macos-26
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        configuration: [Release, Debug]
+    env:
+      # Release unless a manual run chose otherwise.
+      CONFIGURATION: ${{ inputs.configuration || 'Release' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -69,7 +77,6 @@ jobs:
       - name: Run the launch test
         env:
           UDID: ${{ steps.sim.outputs.udid }}
-          CONFIGURATION: ${{ matrix.configuration }}
         run: |
           # SwiftLint off PATH: its build phase fails on pre-existing violations.
           # Simulator builds don't need a signing identity.
@@ -103,9 +110,9 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: launch-test-${{ matrix.configuration }}
+          name: launch-test-${{ env.CONFIGURATION }}
           path: |
             crash-logs
             xcodebuild.log
-            LaunchTest-${{ matrix.configuration }}.xcresult
+            LaunchTest-${{ env.CONFIGURATION }}.xcresult
           retention-days: 14
