@@ -24,6 +24,10 @@ import XCTest
 /// (`HeavierLaunchTest` holds only these UI tests: the unit tests use `@testable import`,
 /// which doesn't build in Release.)
 ///
+/// The App Clip runs the same tests: this file is also compiled into `HeavierAppClipUITests`,
+/// whose `TEST_TARGET_NAME` is `HeavierAppClip`, so `XCUIApplication()` launches the clip.
+/// Use `-scheme HeavierAppClipLaunchTest` in the command above.
+///
 /// App Review installs the app fresh, so a simulator that has never run the app (or
 /// `xcrun simctl erase`) is the closest match.
 final class LaunchCrashTests: XCTestCase {
