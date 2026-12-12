@@ -80,6 +80,20 @@ struct SpokenWeightUnitsTests {
         #expect(RecordLiftIntent.goalWeightDescription(goal, in: .imperial, goalUnits: .imperial) == decimal("17", "5"))
     }
 
+    @Test func lookupGoalKeepsItsFraction() {
+        // The goal was spoken as Int(weight), which truncated 17.5 to 17
+        let goal = RecommendedLiftResponse(weight: 17.5, reps: 8, sets: 3, change: nil, reason: nil)
+        let message = LiftEntity.buildLookupMessage(
+            exerciseName: "Curl",
+            liftsToday: [],
+            liftsOnPreviousDay: [],
+            previousDate: nil,
+            recommended: goal,
+            units: Settings.Units.imperial.spokenName
+        )
+        #expect(message.contains(decimal("17", "5")))
+    }
+
     // MARK: - Lift weights
 
     @Test func liftWeightKeepsFractionalPounds() {

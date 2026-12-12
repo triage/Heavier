@@ -239,7 +239,12 @@ struct LiftEntity {
 
         // Today's goal
         if let recommended = recommended {
-            let goalMessage = String(localized: " Today's goal is \(recommended.sets) sets of \(recommended.reps) at \(Int(recommended.weight)) \(units).")
+            // The goal comes back in the user's unit setting; keep its fraction (17.5 lb), don't truncate it
+            let goalWeight = NumberFormatter.Heavier.liftWeightFormatter.string(from: recommended.weight as NSNumber) ?? "\(recommended.weight)"
+            let goalMessage = String(
+                localized: " Today's goal is \(recommended.sets) sets of \(recommended.reps) at \(goalWeight) \(units).",
+                comment: "Part of the lookup message that includes today's recommended lift goal. The first argument is the recommended number of sets. The second argument is the recommended number of reps. The third argument is the recommended weight, already formatted for the user's locale (e.g. 17.5). The fourth argument is the units of measurement."
+            )
             message.append(goalMessage)
         }
 
@@ -258,8 +263,12 @@ struct LiftEntity {
             guard let firstLift = lifts.first else { return "" }
             let totalSets = lifts.reduce(0) { $0 + Int($1.sets) }
             let reps = Int(firstLift.reps)
-            let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: Lift.localize(weight: firstLift.weight) as NSNumber) ?? "\(firstLift.weight)"
-            return "\(Lift.setsDescription(totalSets)) of \(reps) at \(weightFormatted) \(units)"
+            let localizedWeight = Lift.localize(weight: firstLift.weight)
+            let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: localizedWeight as NSNumber) ?? "\(localizedWeight)"
+            return String(
+                localized: "\(Lift.setsDescription(totalSets)) of \(reps) at \(weightFormatted) \(units)",
+                comment: "One group of identical lifts in the Siri lookup message, e.g. \"3 sets of 8 at 17.5 pounds\". The first argument is the number of sets, already worded (e.g. \"3 sets\"). The second argument is the reps per set. The third argument is the weight, already formatted for the user's locale. The fourth argument is the units of measurement."
+            )
         }.joined(separator: ", ")
     }
 }
