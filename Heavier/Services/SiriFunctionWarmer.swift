@@ -36,6 +36,9 @@ final class SiriFunctionWarmer {
     private enum Constants {
         /// The request field that marks a warm-up ping (`WARMUP_FIELD` on the server).
         static let warmupField = "warmup"
+        /// The request field carrying the app's language, as in a real Siri request. The server
+        /// uses it to load that language's pooled Siri mishearings during the warm-up.
+        static let preferredLanguageField = "preferredLanguage"
         /// Least time between two warm-ups from the screens. Cloud Run keeps an idle instance
         /// for roughly 15 minutes, so pinging more often than this would only add requests,
         /// while pinging less often could let the instance go before the user calls Siri.
@@ -86,10 +89,20 @@ final class SiriFunctionWarmer {
         }
     }
 
+    /// The body of a warm-up ping. It carries the same `preferredLanguage` a Siri request
+    /// sends, so the server can fill its caches for that language before the user speaks.
+    nonisolated static func pingPayload(preferredLanguage: String?) -> [String: Any] {
+        var payload: [String: Any] = [Constants.warmupField: true]
+        if let preferredLanguage {
+            payload[Constants.preferredLanguageField] = preferredLanguage
+        }
+        return payload
+    }
+
     /// Sends a warm-up ping through Firebase.
     nonisolated static let firebasePing: Ping = { function in
         let callable = Functions.functions().httpsCallable(function.rawValue)
         callable.timeoutInterval = Constants.pingTimeout
-        _ = try? await callable.call([Constants.warmupField: true])
+        _ = try? await callable.call(pingPayload(preferredLanguage: Locale.preferredLanguages.first))
     }
 }

@@ -12,6 +12,11 @@ functions when the user is plainly about to train: it opens the Today view
 first Siri record. The app sends `{"warmup": true}`; the callable returns at
 once, before any validation or LLM call, and the instance it started stays up
 for the Siri call that follows.
+
+`lift_resolve_params` also fills its caches during the ping (the pooled Siri
+mishearings for the app's `preferredLanguage`, the Remote Config flag that
+gates them, and the vocabulary), so the Siri call doesn't wait on Remote
+Config or Firestore. Nobody waits on the ping, so that costs the user nothing.
 """
 
 # Request field that marks a warm-up ping. The app sends it alone.

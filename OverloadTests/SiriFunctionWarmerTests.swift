@@ -77,4 +77,18 @@ struct SiriFunctionWarmerTests {
 
         #expect(log.pinged.filter { $0 == .exerciseGoal }.count == 2)
     }
+
+    @Test func pingCarriesTheAppsLanguage() {
+        let payload = SiriFunctionWarmer.pingPayload(preferredLanguage: "ja-JP")
+
+        #expect(payload["warmup"] as? Bool == true)
+        #expect(payload["preferredLanguage"] as? String == "ja-JP")
+    }
+
+    @Test func pingWithoutALanguageIsAPlainWarmup() {
+        let payload = SiriFunctionWarmer.pingPayload(preferredLanguage: nil)
+
+        #expect(payload["warmup"] as? Bool == true)
+        #expect(payload["preferredLanguage"] == nil)
+    }
 }
