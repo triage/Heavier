@@ -75,6 +75,36 @@ struct SpokenWeightUnitsTests {
         #expect(RecordLiftIntent.goalWeightDescription(goal, in: .imperial, goalUnits: .imperial) == "135")
     }
 
+    @Test func fractionalGoalInSettingUnitsKeepsItsFraction() {
+        let goal = RecommendedLiftResponse(weight: 17.5, reps: 8, sets: 3, change: nil, reason: nil)
+        #expect(RecordLiftIntent.goalWeightDescription(goal, in: .imperial, goalUnits: .imperial) == decimal("17", "5"))
+    }
+
+    // MARK: - Lift weights
+
+    @Test func liftWeightKeepsFractionalPounds() {
+        // 17.5 lb is stored as kilograms and converted back to 17.4999…; it must be spoken as 17.5, not 18
+        let stored = Settings.Units.imperial.storedWeight(fromWeight: 17.5)
+        let spoken = Settings.Units.imperial.weight(fromStoredWeight: stored)
+        #expect(NumberFormatter.Heavier.liftWeightFormatter.string(from: spoken as NSNumber) == decimal("17", "5"))
+    }
+
+    @Test func liftWeightKeepsQuarterKilograms() {
+        #expect(NumberFormatter.Heavier.liftWeightFormatter.string(from: 11.25 as NSNumber) == decimal("11", "25"))
+    }
+
+    @Test func wholeLiftWeightHasNoFraction() {
+        let stored = Settings.Units.imperial.storedWeight(fromWeight: 135)
+        let spoken = Settings.Units.imperial.weight(fromStoredWeight: stored)
+        #expect(NumberFormatter.Heavier.liftWeightFormatter.string(from: spoken as NSNumber) == "135")
+    }
+
+    /// `whole` and `fraction` joined with the current locale's decimal separator, so the
+    /// expectations hold whatever locale the tests run in
+    private func decimal(_ whole: String, _ fraction: String) -> String {
+        "\(whole)\(Locale.current.decimalSeparator ?? ".")\(fraction)"
+    }
+
     @Test func poundGoalIsSpokenInKilograms() {
         // 135 lb ≈ 61.2 kg
         let goal = RecommendedLiftResponse(weight: 135, reps: 8, sets: 3, change: nil, reason: nil)

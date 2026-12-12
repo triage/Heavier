@@ -28,7 +28,7 @@ struct LiftEntity {
                 return DisplayRepresentation(title: LocalizedStringResource(stringLiteral: String(message.characters)))
             }
         case .searchFound:
-            if let weight = weight, let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: weight) as NSNumber) {
+            if let weight = weight, let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: Lift.localize(weight: weight) as NSNumber) {
                 if let reps = reps,
                    let sets = sets,
                    let units = units,
@@ -258,7 +258,7 @@ struct LiftEntity {
             guard let firstLift = lifts.first else { return "" }
             let totalSets = lifts.reduce(0) { $0 + Int($1.sets) }
             let reps = Int(firstLift.reps)
-            let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: Lift.localize(weight: firstLift.weight) as NSNumber) ?? "\(firstLift.weight)"
+            let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: Lift.localize(weight: firstLift.weight) as NSNumber) ?? "\(firstLift.weight)"
             return "\(Lift.setsDescription(totalSets)) of \(reps) at \(weightFormatted) \(units)"
         }.joined(separator: ", ")
     }

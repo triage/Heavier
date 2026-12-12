@@ -151,7 +151,7 @@ extension RecordLiftIntent {
     /// Today's goal weight, spoken in `units`.
     ///
     /// The goal comes back from the recommendation service in the user's unit setting
-    /// (`goalUnits`). In that unit it's spoken as-is; in the other unit it's converted and
+    /// (`goalUnits`). In that unit it's spoken as-is, fractions included; in the other unit it's converted and
     /// rounded to a whole number, since 61.23 kilograms isn't a weight anyone loads.
     static func goalWeightDescription(
         _ goal: RecommendedLiftResponse,
@@ -159,9 +159,9 @@ extension RecordLiftIntent {
         goalUnits: Settings.Units = Settings().units
     ) -> String {
         guard units != goalUnits else {
-            // Rounded rather than truncated: an adjusted goal is a lift's weight converted
-            // back from kilograms, e.g. 184.99 for 185 lb
-            return NumberFormatter.Heavier.weightFormatter.string(from: goal.weight as NSNumber) ?? "\(Int(goal.weight.rounded()))"
+            // Kept to two decimals: a goal can be 17.5 lb, and an adjusted goal is a lift's
+            // weight converted back from kilograms (184.9999 for 185 lb), which this rounds away
+            return NumberFormatter.Heavier.liftWeightFormatter.string(from: goal.weight as NSNumber) ?? "\(Int(goal.weight.rounded()))"
         }
         let converted = goalUnits.convert(weight: goal.weight, to: units)
         return NumberFormatter.Heavier.weightFormatter.string(from: converted as NSNumber) ?? "\(Int(converted.rounded()))"
@@ -196,7 +196,7 @@ extension RecordLiftIntent {
         var maximumLiftMessage = ""
         if shouldAddMaximumMessage(lifts: liftsToday ?? []),
            let maximumLift = previousDate.lifts.maximumWeightLift,
-           let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: units.weight(fromStoredWeight: maximumLift.weight) as NSNumber) {
+           let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: units.weight(fromStoredWeight: maximumLift.weight) as NSNumber) {
             maximumLiftMessage = String(localized: ", and your biggest lift was \(Lift.setsDescription(Int(maximumLift.sets))) of \(maximumLift.reps) at \(weightFormatted) \(unitsName)")
         }
         return String(localized: "On \(dateFormatted), you lifted \(volumeMessage) \(unitsName)\(maximumLiftMessage).")

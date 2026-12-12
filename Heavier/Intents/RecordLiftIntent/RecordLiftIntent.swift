@@ -74,7 +74,7 @@ struct RecordLiftIntent: AppIntent {
         if weight == 0 {
             return String(localized: "Confirm \(name) \(Lift.setsDescription(sets)) of \(reps).")
         }
-        guard let weightFormatted = NumberFormatter.Heavier.weightFormatter.string(from: weight as NSNumber) else {
+        guard let weightFormatted = NumberFormatter.Heavier.liftWeightFormatter.string(from: weight as NSNumber) else {
             return nil
         }
         return String(localized: "Confirm \(name) \(Lift.setsDescription(sets)) of \(reps) at \(weightFormatted) \(units).")
