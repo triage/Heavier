@@ -1,1 +1,1 @@
-Treinador de musculação com IA
+Treinador de musculação baseado em dados

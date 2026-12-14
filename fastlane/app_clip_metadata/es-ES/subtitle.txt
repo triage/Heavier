@@ -1,1 +1,1 @@
-Entrenador de pesas asistido por IA
+Entrenador de pesas basado en datos

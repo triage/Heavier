@@ -38,16 +38,16 @@ app_clip_metadata/
 
 | Language | Locale | Subtitle |
 |----------|--------|----------|
-| English | en-US | AI-Assisted Weightlifting Coach |
-| German | de-DE | KI-gestützter Krafttraining-Coach |
-| Spanish | es-ES | Entrenador de pesas asistido por IA |
-| French | fr-FR | Coach de musculation assisté par IA |
-| Italian | it | Coach di sollevamento pesi con IA |
-| Japanese | ja | AI搭載のウェイトリフティングコーチ |
-| Korean | ko | AI 기반 웨이트리프팅 코치 |
-| Portuguese | pt-PT | Treinador de musculação com IA |
-| Romanian | ro | Antrenor de haltere asistat de IA |
-| Swedish | sv | AI-assisterad tyngdlyftningscoach |
+| English | en-US | Data-Backed Weightlifting Coach |
+| German | de-DE | Datenbasierter Krafttraining-Coach |
+| Spanish | es-ES | Entrenador de pesas basado en datos |
+| French | fr-FR | Coach de musculation basé sur les données |
+| Italian | it | Coach di pesi basato sui dati |
+| Japanese | ja | データに基づくウェイトリフティングコーチ |
+| Korean | ko | 데이터 기반 웨이트리프팅 코치 |
+| Portuguese | pt-PT | Treinador de musculação baseado em dados |
+| Romanian | ro | Antrenor de haltere bazat pe date |
+| Swedish | sv | Databaserad tyngdlyftningscoach |
 
 ## Usage
 

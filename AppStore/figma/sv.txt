@@ -1,7 +1,7 @@
 SV:
 SIRI
 "SPELA IN ETT LYFT I HEAVIER"
-din virtuella AI-coach
+din databaserade virtuella coach
 DAGLIG ANALYS, REKOMMENDATIONER OCH MÅL.
 omedelbar feedback
 VI MEDDELAR DIG MEDAN DU FORTFARANDE ÄR SVETTIG.TACK FÖR ATT DU KÄMPAR!

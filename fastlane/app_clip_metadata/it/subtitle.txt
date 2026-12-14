@@ -1,1 +1,1 @@
-Coach di sollevamento pesi con IA
+Coach di pesi basato sui dati

@@ -1,7 +1,7 @@
 PT:
 SIRI
 "REGISTRA UM LEVANTAMENTO NO HEAVIER"
-o teu treinador virtual com IA
+o teu treinador virtual baseado em dados
 ANÁLISE DIÁRIA, RECOMENDAÇÕES E OBJETIVOS.
 feedback imediato
 VAMOS AVISAR-TE ENQUANTO AINDA ESTÁS A SUAR.OBRIGADO PELO TEU ESFORÇO!

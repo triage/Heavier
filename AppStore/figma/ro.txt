@@ -1,7 +1,7 @@
 RO:
 SIRI
 "ÎNREGISTREAZĂ O RIDICARE ÎN HEAVIER"
-antrenorul tău virtual AI
+antrenorul tău virtual bazat pe date
 ANALIZĂ ZILNICĂ, RECOMANDĂRI ȘI OBIECTIVE.
 feedback imediat
 ÎȚI VOM TRIMITE UN MESAJ CÂT EȘTI ÎNCĂ TRANSPIRAT.MULȚUMIM CĂ TE-AI STRĂDUIT!
