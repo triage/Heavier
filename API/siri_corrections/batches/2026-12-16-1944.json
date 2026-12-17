@@ -36,9 +36,7 @@
       "confirmations": 2,
       "lastScore": 0.93,
       "reason": "Flies/flyes are homophones; spelling variant."
-    }
-  ],
-  "dropped": [
+    },
     {
       "pairId": "d599dc508df1d710f846f9aadcbd07c5108d544f2b0a130a16507fd02c5b17cc",
       "lang": "en",
@@ -49,5 +47,6 @@
       "lastScore": 0.61,
       "reason": "'slide' is not a close sound match for 'flyes'; unclear."
     }
-  ]
+  ],
+  "dropped": []
 }
