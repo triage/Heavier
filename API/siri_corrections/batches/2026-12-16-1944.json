@@ -1,0 +1,52 @@
+{
+  "batch": "2026-12-16-1944",
+  "min_users": 1,
+  "model": "claude-sonnet-5-5",
+  "considered": [
+    {
+      "pairId": "8efbbf18d054e7e5baad3cc69f18985a631f28eb04eeb8f194492d2a2430efe6",
+      "lang": "en"
+    },
+    {
+      "pairId": "65fc354399558abaa7c4aa0b09b585f89a7bcd4e07509fce09339a452cac5b38",
+      "lang": "en"
+    },
+    {
+      "pairId": "d599dc508df1d710f846f9aadcbd07c5108d544f2b0a130a16507fd02c5b17cc",
+      "lang": "en"
+    }
+  ],
+  "approve": [
+    {
+      "pairId": "8efbbf18d054e7e5baad3cc69f18985a631f28eb04eeb8f194492d2a2430efe6",
+      "lang": "en",
+      "heard": "Decline weighted setup",
+      "exercise": "Decline weighted sit-up",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.96,
+      "reason": "'sit-up' vs 'setup' sound nearly identical; plausible mishearing."
+    },
+    {
+      "pairId": "65fc354399558abaa7c4aa0b09b585f89a7bcd4e07509fce09339a452cac5b38",
+      "lang": "en",
+      "heard": "Dumbbell flies",
+      "exercise": "Dumbbell Flyes",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.93,
+      "reason": "Flies/flyes are homophones; spelling variant."
+    },
+    {
+      "pairId": "d599dc508df1d710f846f9aadcbd07c5108d544f2b0a130a16507fd02c5b17cc",
+      "lang": "en",
+      "heard": "dumbbell slide",
+      "exercise": "Dumbbell Flyes",
+      "users": 1,
+      "confirmations": 1,
+      "lastScore": 0.61,
+      "reason": "'slide' is not a close sound match for 'flyes'; unclear."
+    }
+  ],
+  "dropped": []
+}
