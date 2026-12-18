@@ -1,6 +1,6 @@
 # Heavier
 
-No-Frills Progressive Overload Weightlifting Tracker/Journal
+AI-assisted, Siri-integrated Progressive Overload Weightlifting Tracker/Journal
 
 Available on the App Store:
 https://apps.apple.com/us/app/heavier/id1543576981
