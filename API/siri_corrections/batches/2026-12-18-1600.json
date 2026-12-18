@@ -1,0 +1,24 @@
+{
+  "batch": "2026-12-18-1600",
+  "min_users": 1,
+  "model": "claude-sonnet-5-5",
+  "considered": [
+    {
+      "pairId": "d54f8ea6b223ddb4cfc056431403f3a08689741446f955c873d2531ba0b71d60",
+      "lang": "en"
+    }
+  ],
+  "approve": [
+    {
+      "pairId": "d54f8ea6b223ddb4cfc056431403f3a08689741446f955c873d2531ba0b71d60",
+      "lang": "en",
+      "heard": "Bilateral lap pool",
+      "exercise": "Bilateral lat pull",
+      "users": 1,
+      "confirmations": 2,
+      "lastScore": 0.79,
+      "reason": "'lap pool' sounds nearly identical to 'lat pull'; same exercise."
+    }
+  ],
+  "dropped": []
+}
